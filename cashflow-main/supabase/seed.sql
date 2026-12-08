@@ -1,0 +1,1 @@
+-- Local development seed. Users sign up through Better Auth; nothing to seed yet.

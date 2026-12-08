@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@cashflow/tokens/tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--cf-font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-inflow: var(--cf-color-inflow);
+  --color-outflow: var(--cf-color-outflow);
+  --color-savings: var(--cf-color-savings);
+  --color-spent: var(--cf-color-spent);
+  --color-edit: var(--cf-color-edit);
+  --color-bubble-in: var(--cf-color-bubble-in);
+  --color-bubble-out: var(--cf-color-bubble-out);
+  --color-bubble-payer: var(--cf-color-bubble-payer);
+  --color-timestamp: var(--cf-color-timestamp);
+  --color-thread: var(--cf-color-thread-bg);
+  --color-surface: var(--cf-color-surface);
+  --color-surface-raised: var(--cf-color-surface-raised);
+  --color-chip-active: var(--cf-color-chip-active);
+  --color-accent-yellow: var(--cf-accent-yellow);
+  --color-accent-orange: var(--cf-accent-orange);
+  --color-accent-green: var(--cf-accent-green);
+  --color-accent-teal: var(--cf-accent-teal);
+
+  --radius-bubble: var(--cf-radius-bubble);
+  --radius-card: var(--cf-radius-card);
+  --radius-input: var(--cf-radius-input);
+  --radius-pill: var(--cf-radius-pill);
+
+  --text-body: var(--cf-text-body);
+  --text-body--line-height: var(--cf-text-body-leading);
+  --text-body--letter-spacing: var(--cf-tracking-ios);
+  --text-label: var(--cf-text-label);
+  --text-label--line-height: var(--cf-text-label-leading);
+  --text-label--letter-spacing: var(--cf-tracking-ios);
+  --shadow-sheet: 0 -4px 15px rgb(0 0 0 / 0.5);
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --container-pane: 24rem;
+  --container-bubble: 34rem;
+}
+
+:root,
+.dark {
+  --background: var(--cf-color-bg);
+  --foreground: var(--cf-color-fg);
+  --card: var(--cf-color-surface);
+  --card-foreground: var(--cf-color-fg);
+  --popover: var(--cf-color-surface-raised);
+  --popover-foreground: var(--cf-color-fg);
+  --primary: var(--cf-color-primary);
+  --primary-foreground: var(--cf-color-primary-fg);
+  --secondary: var(--cf-color-secondary);
+  --secondary-foreground: var(--cf-color-secondary-fg);
+  --muted: var(--cf-color-surface);
+  --muted-foreground: var(--cf-color-muted);
+  --accent: var(--cf-color-surface-raised);
+  --accent-foreground: var(--cf-color-fg);
+  --destructive: var(--cf-color-destructive);
+  --border: var(--cf-color-border);
+  --input: var(--cf-color-surface-raised);
+  --ring: var(--cf-color-primary);
+  --chart-1: var(--cf-color-primary);
+  --chart-2: var(--cf-color-inflow);
+  --chart-3: var(--cf-color-outflow);
+  --chart-4: var(--cf-color-muted);
+  --chart-5: var(--cf-color-border);
+  --radius: var(--cf-radius-card);
+  --sidebar: var(--cf-color-bg);
+  --sidebar-foreground: var(--cf-color-fg);
+  --sidebar-primary: var(--cf-color-primary);
+  --sidebar-primary-foreground: var(--cf-color-primary-fg);
+  --sidebar-accent: var(--cf-color-bg);
+  --sidebar-accent-foreground: var(--cf-color-fg);
+  --sidebar-border: var(--cf-color-border);
+  --sidebar-ring: var(--cf-color-primary);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    overscroll-behavior: none;
+  }
+
+  #root {
+    height: 100dvh;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"],
+  [role="tab"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility pb-safe-* {
+  padding-bottom: calc(--spacing(--value(integer)) + env(safe-area-inset-bottom, 0px));
+}

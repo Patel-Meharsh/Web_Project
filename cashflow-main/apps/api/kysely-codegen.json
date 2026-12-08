@@ -1,0 +1,13 @@
+{
+  "dialect": "postgres",
+  "includePattern": "public.*",
+  "outFile": "src/db/types.ts",
+  "overrides": {
+    "columns": {
+      "entries.kind": "\"inflow\" | \"outflow\" | \"expense\" | \"settlement\" | \"note\" | \"system\"",
+      "ledgers.kind": "\"category\" | \"friend\" | \"group\"",
+      "ledger_members.role": "Generated<\"owner\" | \"member\">",
+      "push_tokens.platform": "\"ios\" | \"android\" | \"web\""
+    }
+  }
+}

@@ -1,0 +1,37 @@
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.mock
+.DS_Store
+
+# expo
+.expo/
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# playwright
+test-results/
+playwright-report/
+
+# local dev artefacts (sms outbox)
+.dev/
+
+# /verify proof output
+evidence/
+
+# playwright-cli session output
+.playwright-cli/
+
+# graphify code graph (rebuilt locally: pnpm graph)
+graphify-out/

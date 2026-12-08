@@ -1,0 +1,290 @@
+import {
+  createLedgerInput,
+  money,
+  type ledgerBalances,
+  type ledgerDetail,
+  type ledgerList,
+  type markReadOutput,
+  type settleUp,
+} from "@cashflow/shared";
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { sql, type Kysely } from "kysely";
+import type { z } from "zod";
+import type { AppDeps, AppEnv } from "../context";
+import type { DB } from "../db/types";
+import { badRequest, ledgerParam, requireMember, validate } from "../http";
+
+async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
+  return trx
+    .selectFrom("ledger_members as m")
+    .innerJoin("profiles as p", "p.id", "m.profile_id")
+    .leftJoin("ledger_balances as b", (join) =>
+      join.onRef("b.ledger_id", "=", "m.ledger_id").onRef("b.profile_id", "=", "m.profile_id"),
+    )
+    .select([
+      "m.profile_id as userId",
+      "p.name",
+      sql<string>`coalesce(b.balance_minor, 0)::text`.as("balance"),
+    ])
+    .where("m.ledger_id", "=", ledgerId)
+    .orderBy("p.name")
+    .execute();
+}
+
+/** The caller's balance; expects the ledger aliased `l` and the caller's membership `m`. */
+const myBalance = sql<string>`case when l.kind = 'category' then (
+  select coalesce(sum(case t.kind when 'inflow' then t.amount_minor
+                                  when 'outflow' then -t.amount_minor else 0 end), 0)
+  from entries t where t.ledger_id = l.id and t.deleted_at is null
+) else (
+  select coalesce(sum(b.balance_minor), 0) from ledger_balances b
+  where b.ledger_id = l.id and b.profile_id = m.profile_id
+) end::text`;
+
+async function ledgerDetailOf(
+  trx: Kysely<DB>,
+  ledgerId: string,
+  userId: string,
+): Promise<z.input<typeof ledgerDetail>> {
+  const [ledger, members] = await Promise.all([
+    trx
+      .selectFrom("ledgers as l")
+      .innerJoin("ledger_members as m", "m.ledger_id", "l.id")
+      .select([
+        "l.id",
+        "l.kind",
+        "l.name",
+        "l.icon",
+        "l.color",
+        "l.currency",
+        "l.created_at",
+        "m.muted",
+        myBalance.as("my_balance"),
+      ])
+      .where("l.id", "=", ledgerId)
+      .where("m.profile_id", "=", userId)
+      .executeTakeFirstOrThrow(),
+    trx
+      .selectFrom("ledger_members as m")
+      .innerJoin("profiles as p", "p.id", "m.profile_id")
+      .innerJoin("user as u", "u.id", "m.profile_id")
+      .select([
+        "p.id",
+        "p.name",
+        "p.avatar_url",
+        sql<string | null>`coalesce(p.phone, u."phoneNumber")`.as("phone"),
+      ])
+      .where("m.ledger_id", "=", ledgerId)
+      .orderBy("m.joined_at")
+      .execute(),
+  ]);
+  return {
+    id: ledger.id,
+    kind: ledger.kind,
+    name: ledger.name,
+    icon: ledger.icon,
+    color: ledger.color,
+    currency: ledger.currency,
+    muted: ledger.muted,
+    myBalance: ledger.my_balance,
+    createdAt: ledger.created_at.toISOString(),
+    members: members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      phone: m.phone,
+      avatarUrl: m.avatar_url,
+    })),
+  };
+}
+
+export function ledgerRoutes({ db }: AppDeps) {
+  return new Hono<AppEnv>()
+    .get("/", async (c) => {
+      const userId = c.get("user").id;
+      const rows = await db
+        .selectFrom("ledger_members as m")
+        .innerJoin("ledgers as l", "l.id", "m.ledger_id")
+        .leftJoinLateral(
+          (eb) =>
+            eb
+              .selectFrom("entries as e")
+              .innerJoin("profiles as author", "author.id", "e.created_by")
+              .select([
+                "e.id",
+                "e.kind",
+                "e.amount_minor",
+                "e.currency",
+                "e.note",
+                "e.occurred_at",
+                "e.created_by",
+                "author.name as created_by_name",
+              ])
+              .whereRef("e.ledger_id", "=", "l.id")
+              .where("e.deleted_at", "is", null)
+              .orderBy("e.seq", "desc")
+              .limit(1)
+              .as("last"),
+          (join) => join.onTrue(),
+        )
+        .select([
+          "l.id",
+          "l.kind",
+          "l.name",
+          "l.icon",
+          "l.color",
+          "l.currency",
+          "l.last_entry_at",
+          "m.muted",
+          "last.id as last_id",
+          "last.kind as last_kind",
+          "last.amount_minor as last_amount",
+          "last.currency as last_currency",
+          "last.note as last_note",
+          "last.occurred_at as last_occurred_at",
+          "last.created_by as last_created_by",
+          "last.created_by_name as last_created_by_name",
+          sql<string>`(
+            select count(*) from entries u
+            where u.ledger_id = l.id and u.deleted_at is null
+              and u.created_at > m.last_read_at and u.created_by <> m.profile_id
+          )`.as("unread_count"),
+          myBalance.as("my_balance"),
+        ])
+        .where("m.profile_id", "=", userId)
+        .where("l.archived_at", "is", null)
+        .orderBy(sql`l.last_entry_at desc nulls last`)
+        .orderBy("l.created_at", "desc")
+        .execute();
+
+      const body: z.input<typeof ledgerList> = {
+        ledgers: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          name: r.name,
+          icon: r.icon,
+          color: r.color,
+          currency: r.currency,
+          muted: r.muted,
+          lastEntryAt: r.last_entry_at?.toISOString() ?? null,
+          unreadCount: Number(r.unread_count),
+          myBalance: r.my_balance,
+          lastEntry:
+            r.last_id &&
+            r.last_kind &&
+            r.last_amount &&
+            r.last_currency &&
+            r.last_occurred_at &&
+            r.last_created_by &&
+            r.last_created_by_name
+              ? {
+                  id: r.last_id,
+                  kind: r.last_kind,
+                  amount: r.last_amount,
+                  currency: r.last_currency,
+                  note: r.last_note,
+                  occurredAt: r.last_occurred_at.toISOString(),
+                  createdBy: r.last_created_by,
+                  createdByName: r.last_created_by_name,
+                }
+              : null,
+        })),
+      };
+      return c.json(body, 200);
+    })
+
+    .post("/", validate("json", createLedgerInput), async (c) => {
+      const userId = c.get("user").id;
+      const input = c.req.valid("json");
+      const others = [...new Set(input.memberIds)].filter((id) => id !== userId);
+      if (input.kind === "category" && others.length > 0) {
+        badRequest("category ledgers are personal and take no members");
+      }
+      if (input.kind === "friend" && others.length !== 1) {
+        badRequest("friend ledgers need exactly one other member");
+      }
+
+      const ledger = await db.transaction().execute(async (trx) => {
+        if (others.length > 0) {
+          const found = await trx
+            .selectFrom("profiles")
+            .select("id")
+            .where("id", "in", others)
+            .execute();
+          if (found.length !== others.length) badRequest("unknown member");
+        }
+        const created = await trx
+          .insertInto("ledgers")
+          .values({
+            kind: input.kind,
+            name: input.name,
+            currency: input.currency,
+            icon: input.icon ?? null,
+            color: input.color ?? null,
+            owner_id: userId,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .insertInto("ledger_members")
+          .values([
+            { ledger_id: created.id, profile_id: userId, role: "owner" },
+            ...others.map((id) => ({ ledger_id: created.id, profile_id: id })),
+          ])
+          .execute();
+        return ledgerDetailOf(trx, created.id, userId);
+      });
+
+      return c.json({ ledger }, 201);
+    })
+
+    .get("/:id", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const ledger = await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, userId);
+        return ledgerDetailOf(trx, id, userId);
+      });
+      return c.json({ ledger }, 200);
+    })
+
+    .get("/:id/balances", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const balances = await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, c.get("user").id);
+        return memberBalances(trx, id);
+      });
+      return c.json({ balances } satisfies z.input<typeof ledgerBalances>, 200);
+    })
+
+    .get("/:id/settle-up", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const balances = await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, c.get("user").id);
+        return memberBalances(trx, id);
+      });
+      const transfers = money.simplifyDebts(
+        new Map(balances.map((b) => [b.userId, BigInt(b.balance)])),
+      );
+      const body: z.input<typeof settleUp> = {
+        transfers: transfers.map((t) => ({ from: t.from, to: t.to, amount: t.amount.toString() })),
+      };
+      return c.json(body, 200);
+    })
+
+    .post("/:id/read", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const updated = await db
+        .updateTable("ledger_members")
+        .set({ last_read_at: sql<Date>`now()` })
+        .where("ledger_id", "=", id)
+        .where("profile_id", "=", c.get("user").id)
+        .returning("last_read_at")
+        .executeTakeFirst();
+      if (!updated) throw new HTTPException(404, { message: "ledger not found" });
+      const body: z.input<typeof markReadOutput> = {
+        lastReadAt: updated.last_read_at.toISOString(),
+      };
+      return c.json(body, 200);
+    });
+}

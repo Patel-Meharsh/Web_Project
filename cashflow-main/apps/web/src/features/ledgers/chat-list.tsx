@@ -1,0 +1,146 @@
+import { useMyId } from "@/features/auth";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
+import { Kbd } from "@/shared/ui/kbd";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { useParams } from "@tanstack/react-router";
+import { PlusIcon, SearchIcon } from "lucide-react";
+import type { LedgerListItem } from "@/shared/api";
+import { useState, type ReactNode } from "react";
+import { Virtuoso } from "react-virtuoso";
+import { LedgerRow } from "./ledger-row";
+import { LedgerSearch } from "./ledger-search";
+import { NewLedgerDialog } from "./new-ledger-dialog";
+import { useLedgers } from "./queries";
+
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "category", label: "My money" },
+  { value: "friend", label: "Friends" },
+  { value: "group", label: "Groups" },
+] as const;
+
+type Filter = (typeof FILTERS)[number]["value"];
+
+function RowSkeleton() {
+  return (
+    <div className="flex items-center gap-3 px-5 py-4">
+      <Skeleton className="size-10.5 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-3 w-3/4" />
+      </div>
+    </div>
+  );
+}
+
+export function ChatList({
+  className,
+  navigation,
+}: {
+  className?: string;
+  navigation?: ReactNode;
+}) {
+  const myId = useMyId();
+  const ledgers = useLedgers();
+  const { ledgerId } = useParams({ strict: false });
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const visible =
+    filter === "all"
+      ? ledgers.data
+      : ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === filter);
+
+  return (
+    <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
+      <header className="flex items-center gap-1 px-5 pt-safe">
+        <h1 className="flex-1 py-4 font-heading text-xl font-bold">Cashflow</h1>
+        {navigation}
+      </header>
+      <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            aria-pressed={filter === f.value}
+            onClick={() => setFilter(f.value)}
+            className="h-6.5 shrink-0 rounded-input bg-surface px-3 text-xs transition-colors aria-pressed:bg-chip-active"
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2 px-5 pb-2">
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="flex h-12.5 min-w-0 flex-1 items-center gap-2 rounded-input bg-surface-raised px-4 text-left text-base text-muted-foreground transition-colors active:bg-accent"
+        >
+          <SearchIcon className="size-4 shrink-0" />
+          <span className="flex-1 truncate">Ledgers, transactions…</span>
+          <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
+        </button>
+        <Button
+          className="h-12.5 rounded-input px-4 text-base font-bold"
+          aria-label="New ledger"
+          onClick={() => setNewOpen(true)}
+        >
+          <PlusIcon data-icon="inline-start" />
+          New
+        </Button>
+      </div>
+
+      {ledgers.isPending ? (
+        <div className="flex flex-col" aria-busy>
+          {Array.from({ length: 8 }, (_, i) => (
+            <RowSkeleton key={i} />
+          ))}
+        </div>
+      ) : ledgers.isError ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>Couldn't load your ledgers</EmptyTitle>
+            <EmptyDescription>Check your connection and try again.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" onClick={() => void ledgers.refetch()}>
+              Retry
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : ledgers.data.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No ledgers yet</EmptyTitle>
+            <EmptyDescription>Start one for a category, a friend or a trip.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={() => setNewOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              New ledger
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <Virtuoso
+          className="flex-1 overscroll-contain"
+          data={visible}
+          computeItemKey={(_, ledger) => ledger.id}
+          itemContent={(_, ledger) => (
+            <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} />
+          )}
+        />
+      )}
+
+      <LedgerSearch
+        ledgers={ledgers.data ?? []}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        onNewLedger={() => setNewOpen(true)}
+      />
+      <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} />
+    </section>
+  );
+}

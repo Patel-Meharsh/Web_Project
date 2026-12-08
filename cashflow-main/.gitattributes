@@ -1,0 +1,6 @@
+# Keep LF everywhere so formatting checks and shell hooks behave the same on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.webm binary

@@ -1,0 +1,7 @@
+{
+  "name": "@cashflow/tokens",
+  "private": true,
+  "exports": {
+    "./tokens.css": "./src/tokens.css"
+  }
+}

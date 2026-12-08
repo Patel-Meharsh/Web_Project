@@ -1,0 +1,117 @@
+import { createEntryInput, type CreateEntryInput } from "@cashflow/shared";
+import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry } from "@/shared/api";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+
+export function useEntries(ledgerId: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKeys.entries(ledgerId),
+    queryFn: ({ pageParam }) => api.entries.list(ledgerId, { before: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    select: (data) => data.pages.toReversed().flatMap((page) => page.entries.toReversed()),
+  });
+}
+
+type CreateVariables = { input: CreateEntryInput; attachments: Attachment[]; createdBy: string };
+
+const createKey = (ledgerId: string) => ["create-entry", ledgerId] as const;
+
+function replaceEntry(
+  data: InfiniteData<EntriesPage> | undefined,
+  id: string,
+  next: Entry | null,
+): InfiniteData<EntriesPage> | undefined {
+  if (!data) return data;
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      entries: page.entries.flatMap((e) => (e.id === id ? (next ? [next] : []) : [e])),
+    })),
+  };
+}
+
+export function useCreateEntry(ledgerId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.entries(ledgerId);
+
+  const mutation = useMutation({
+    mutationKey: createKey(ledgerId),
+    mutationFn: ({ input }: CreateVariables) => api.entries.create(input),
+    onMutate: async ({ input, attachments, createdBy }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const data = createEntryInput.parse(input);
+      const optimistic: Entry = {
+        id: data.idempotencyKey,
+        seq: "",
+        ledgerId: data.ledgerId,
+        kind: data.kind,
+        amount: data.amount,
+        currency: data.currency,
+        occurredAt: data.occurredAt,
+        note: data.note ?? null,
+        categoryTag: data.categoryTag ?? null,
+        createdBy,
+        createdAt: new Date().toISOString(),
+        version: 1,
+        shares: data.shares,
+        attachments,
+      };
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => {
+        if (!current) return current;
+        const [newest, ...rest] = current.pages;
+        if (!newest) return current;
+        return {
+          ...current,
+          pages: [{ ...newest, entries: [optimistic, ...newest.entries] }, ...rest],
+        };
+      });
+    },
+    onSuccess: (entry, { input }) => {
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
+        replaceEntry(current, input.idempotencyKey, entry),
+      );
+    },
+    onError: (_error, variables) => {
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
+        replaceEntry(current, variables.input.idempotencyKey, null),
+      );
+      toast.error("Couldn't add that entry", {
+        action: { label: "Retry", onClick: () => mutation.mutate(variables) },
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.balances(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+    },
+  });
+  return mutation;
+}
+
+export function usePendingEntryIds(ledgerId: string) {
+  return new Set(
+    useMutationState({
+      filters: { mutationKey: createKey(ledgerId), status: "pending" },
+      select: (m) => (m.state.variables as CreateVariables | undefined)?.input.idempotencyKey,
+    }),
+  );
+}
+
+export function useUploadAttachment(ledgerId: string) {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (file: File) => api.attachments.upload(ledgerId, file),
+    onError: () => toast.error("Upload failed"),
+  });
+}

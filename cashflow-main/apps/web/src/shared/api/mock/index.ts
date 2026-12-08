@@ -1,0 +1,264 @@
+import {
+  activityPage,
+  attachment,
+  createEntryInput,
+  createLedgerInput,
+  entriesPage,
+  entry as entrySchema,
+  ledgerBalances,
+  ledgerDetail,
+  ledgerListItem,
+  money,
+  settleUp,
+  type Attachment,
+  type Entry,
+} from "@cashflow/shared";
+import type { z } from "zod";
+import { ApiError, type ApiClient } from "../client";
+import type { Session } from "../session";
+import { createSeed, type MockDb, type MockLedger } from "./seed";
+
+export type MockApiOptions = {
+  latencyMs?: number;
+  signedIn?: boolean;
+  db?: MockDb;
+};
+
+const PAGE_SIZE = 60;
+
+/** Sends a value through JSON and the shared schema, exactly as the HTTP client receives it. */
+const overWire = <S extends z.ZodType>(schema: S, value: unknown): z.output<S> =>
+  schema.parse(
+    JSON.parse(JSON.stringify(value, (_key, v: unknown) => (typeof v === "bigint" ? `${v}` : v))),
+  );
+
+export function createMockApi({
+  latencyMs = 200,
+  signedIn = true,
+  db = createSeed(),
+}: MockApiOptions = {}): ApiClient {
+  const uploads = new Map<string, Attachment>();
+  let session: Session | null = signedIn ? { user: { id: db.me.id, name: db.me.name } } : null;
+  let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
+
+  const wait = <T>(value: T) =>
+    latencyMs > 0
+      ? new Promise<T>((resolve) => setTimeout(() => resolve(value), latencyMs))
+      : Promise.resolve(value);
+
+  const requireSession = () => {
+    if (!session) throw new ApiError(401, "Not signed in");
+  };
+
+  const ledgerOf = (ledgerId: string) => {
+    const ledger = db.ledgers.get(ledgerId);
+    if (!ledger) throw new ApiError(404, `Ledger ${ledgerId} not found`);
+    return ledger;
+  };
+
+  const entriesOf = (ledgerId: string) => db.entries.get(ledgerId) ?? [];
+  const nameOf = (userId: string) => db.people.get(userId)?.name ?? "Someone";
+
+  const balancesOf = (ledger: MockLedger) => {
+    const totals = new Map<string, bigint[]>(ledger.memberIds.map((id) => [id, []]));
+    for (const entry of entriesOf(ledger.id)) {
+      for (const share of entry.shares) {
+        totals.get(share.userId)?.push(share.paid, -share.owed);
+      }
+    }
+    return new Map([...totals].map(([id, parts]) => [id, money.sum(parts)]));
+  };
+
+  const myBalance = (ledger: MockLedger) => {
+    if (ledger.kind === "category") {
+      return money.sum(
+        entriesOf(ledger.id).map((e) =>
+          e.kind === "inflow" ? e.amount : e.kind === "outflow" ? -e.amount : 0n,
+        ),
+      );
+    }
+    return balancesOf(ledger).get(db.me.id) ?? 0n;
+  };
+
+  const listItem = (ledger: MockLedger) => {
+    const last = entriesOf(ledger.id).at(-1);
+    return overWire(ledgerListItem, {
+      id: ledger.id,
+      kind: ledger.kind,
+      name: ledger.name,
+      icon: ledger.icon,
+      color: null,
+      currency: ledger.currency,
+      muted: false,
+      lastEntryAt: last?.createdAt ?? null,
+      unreadCount: ledger.unreadCount,
+      myBalance: myBalance(ledger),
+      lastEntry: last ? { ...last, createdByName: nameOf(last.createdBy) } : null,
+    });
+  };
+
+  const detail = (ledger: MockLedger) =>
+    overWire(ledgerDetail, {
+      id: ledger.id,
+      kind: ledger.kind,
+      name: ledger.name,
+      icon: ledger.icon,
+      color: null,
+      currency: ledger.currency,
+      muted: false,
+      myBalance: myBalance(ledger),
+      createdAt: new Date(0).toISOString(),
+      members: ledger.memberIds.map((id) => db.people.get(id)!),
+    });
+
+  const lastActivity = (ledger: MockLedger) => entriesOf(ledger.id).at(-1)?.occurredAt ?? "";
+
+  return {
+    auth: {
+      getSession: () => wait(session),
+      async sendOtp(phoneNumber) {
+        if (!/^\+\d{10,15}$/.test(phoneNumber)) throw new ApiError(400, "Invalid phone number");
+        await wait(undefined);
+      },
+      async verifyOtp(_phoneNumber, code) {
+        if (!/^\d{6}$/.test(code) || code === "000000") throw new ApiError(401, "Invalid code");
+        session = { user: { id: db.me.id, name: db.me.name } };
+        return wait(session);
+      },
+      async signOut() {
+        session = null;
+        await wait(undefined);
+      },
+    },
+    ledgers: {
+      async list() {
+        requireSession();
+        const all = [...db.ledgers.values()].sort((a, b) =>
+          lastActivity(b).localeCompare(lastActivity(a)),
+        );
+        return wait(all.map(listItem));
+      },
+      async get(ledgerId) {
+        requireSession();
+        return wait(detail(ledgerOf(ledgerId)));
+      },
+      async create(input) {
+        requireSession();
+        const data = createLedgerInput.parse(input);
+        const ledger: MockLedger = {
+          id: crypto.randomUUID(),
+          kind: data.kind,
+          name: data.name,
+          icon: data.icon ?? null,
+          currency: data.currency,
+          memberIds: [db.me.id, ...data.memberIds.filter((id) => id !== db.me.id)],
+          unreadCount: 0,
+        };
+        db.ledgers.set(ledger.id, ledger);
+        db.entries.set(ledger.id, []);
+        return wait(detail(ledger));
+      },
+      async markRead(ledgerId) {
+        requireSession();
+        ledgerOf(ledgerId).unreadCount = 0;
+        await wait(undefined);
+      },
+      async balances(ledgerId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        const balances = balancesOf(ledger);
+        const { balances: rows } = overWire(ledgerBalances, {
+          balances: [...balances].map(([userId, balance]) => ({
+            userId,
+            name: nameOf(userId),
+            balance,
+          })),
+        });
+        const { transfers } = overWire(settleUp, {
+          transfers: money.simplifyDebts(balances),
+        });
+        return wait({ balances: rows, transfers });
+      },
+    },
+    entries: {
+      async list(ledgerId, { before, limit = PAGE_SIZE } = {}) {
+        requireSession();
+        ledgerOf(ledgerId);
+        const all = entriesOf(ledgerId);
+        const end = before ? all.findIndex((e) => e.seq === before) : all.length;
+        const start = Math.max(0, end - limit);
+        return wait(
+          overWire(entriesPage, {
+            entries: all.slice(start, end).toReversed(),
+            nextCursor: start > 0 ? all[start]!.seq : null,
+          }),
+        );
+      },
+      async create(input) {
+        requireSession();
+        const data = createEntryInput.parse(input);
+        const ledger = ledgerOf(data.ledgerId);
+        const list = entriesOf(ledger.id);
+        const existing = list.find((e) => e.id === data.idempotencyKey);
+        if (existing) return wait(existing);
+        const entry: Entry = overWire(entrySchema, {
+          id: data.idempotencyKey,
+          seq: String(++seq),
+          ledgerId: ledger.id,
+          kind: data.kind,
+          amount: data.amount,
+          currency: data.currency,
+          occurredAt: data.occurredAt,
+          note: data.note ?? null,
+          categoryTag: data.categoryTag ?? null,
+          createdBy: db.me.id,
+          createdAt: new Date().toISOString(),
+          version: 1,
+          shares: data.shares,
+          attachments: data.attachmentIds.flatMap((id) => uploads.get(id) ?? []),
+        });
+        db.entries.set(ledger.id, [...list, entry]);
+        return wait(entry);
+      },
+    },
+    attachments: {
+      async upload(_ledgerId, file) {
+        requireSession();
+        const uploaded = overWire(attachment, {
+          id: crypto.randomUUID(),
+          name: file.name,
+          mime: file.type,
+          size: file.size,
+          width: null,
+          height: null,
+          url: URL.createObjectURL(file),
+        });
+        uploads.set(uploaded.id, uploaded);
+        return wait(uploaded);
+      },
+    },
+    activity: {
+      async list({ before, limit = PAGE_SIZE } = {}) {
+        requireSession();
+        const all = [...db.ledgers.values()]
+          .flatMap((ledger) =>
+            entriesOf(ledger.id).map((entry) => ({
+              entry,
+              ledgerName: ledger.name,
+              ledgerKind: ledger.kind,
+              actorName: nameOf(entry.createdBy),
+            })),
+          )
+          .sort((a, b) => Number(b.entry.seq) - Number(a.entry.seq))
+          .filter((item) => !before || Number(item.entry.seq) < Number(before));
+        const items = all.slice(0, limit);
+        return wait(
+          overWire(activityPage, {
+            items,
+            nextCursor: all.length > limit ? (items.at(-1)?.entry.seq ?? null) : null,
+          }),
+        );
+      },
+    },
+  };
+}

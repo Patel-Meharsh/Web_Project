@@ -1,0 +1,255 @@
+import { useMyId } from "@/features/auth";
+import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
+import { AddExpenseDrawer } from "@/features/splits";
+import type { Attachment, LedgerDetail } from "@/shared/api";
+import { canShare, haptic, share } from "@/shared/bridge";
+import { formatDateDivider } from "@/shared/lib/dates";
+import { cn } from "@/shared/lib/utils";
+import { useIsDesktop } from "@/shared/lib/use-media-query";
+import { Money } from "@/shared/ui/money";
+import { Button } from "@/shared/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
+import { Marker, MarkerContent } from "@/shared/ui/marker";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { Spinner } from "@/shared/ui/spinner";
+import type { CreateEntryInput } from "@cashflow/shared";
+import { Link } from "@tanstack/react-router";
+import { ChevronLeftIcon, ChevronRightIcon, Share2Icon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
+import { Composer } from "./composer";
+import { EntryBubble } from "./entry-bubble";
+import { useCreateEntry, useEntries, usePendingEntryIds, useUploadAttachment } from "./queries";
+import { buildThreadRows } from "./thread-rows";
+
+const FIRST_INDEX = 1_000_000;
+
+function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
+  const amount = ledger.myBalance;
+  const label =
+    ledger.kind === "category"
+      ? "Net"
+      : amount > 0n
+        ? "You're owed"
+        : amount < 0n
+          ? "You owe"
+          : "Settled up";
+  const content = (
+    <>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-2xs">{label}</span>
+        <Money
+          amount={amount}
+          currency={ledger.currency}
+          signed={ledger.kind === "category"}
+          className={cn("text-xl font-bold", ledger.kind !== "category" && balanceTone(amount))}
+        />
+      </span>
+      {ledger.kind !== "category" && <ChevronRightIcon className="size-5" aria-hidden />}
+    </>
+  );
+  const className = "flex items-center justify-between border-t bg-surface px-5 py-3";
+  return ledger.kind === "category" ? (
+    <div className={className}>{content}</div>
+  ) : (
+    <Link
+      to="/l/$ledgerId/balances"
+      params={{ ledgerId: ledger.id }}
+      aria-label="Balances and settle up"
+      className={cn(className, "transition-colors active:bg-surface-raised")}
+    >
+      {content}
+    </Link>
+  );
+}
+
+function ThreadHeader({ ledger }: { ledger: LedgerDetail }) {
+  const isDesktop = useIsDesktop();
+  const subtitle =
+    ledger.kind === "category"
+      ? "Personal category"
+      : ledger.members.map((m) => m.name.split(" ")[0]).join(", ");
+  return (
+    <header className="bg-surface pt-safe">
+      <div className="flex items-center gap-2 px-2 py-2 lg:px-4">
+        {!isDesktop && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Back to ledgers"
+            nativeButton={false}
+            render={<Link to="/" />}
+          >
+            <ChevronLeftIcon className="size-6" />
+          </Button>
+        )}
+        {ledger.kind !== "category" && <LedgerAvatar ledger={ledger} className="size-11 text-xl" />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="truncate text-xl font-bold" title={ledger.name}>
+            {ledger.name}
+          </h1>
+          {ledger.kind !== "category" && (
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
+        {ledger.kind === "group" && canShare() && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Invite to group"
+            onClick={() =>
+              void share({
+                text: `Join "${ledger.name}" on Cashflow`,
+                url: `${window.location.origin}/l/${ledger.id}`,
+              }).catch(() => undefined)
+            }
+          >
+            <Share2Icon />
+          </Button>
+        )}
+      </div>
+      <BalanceStrip ledger={ledger} />
+    </header>
+  );
+}
+
+function ThreadSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col justify-end gap-3 bg-thread p-4" aria-busy>
+      {[48, 64, 40, 56, 52].map((w, i) => (
+        <Skeleton
+          key={i}
+          className={i % 2 ? "h-14 self-end rounded-bubble" : "h-14 rounded-bubble"}
+          style={{ width: `${w}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function Thread({ ledgerId }: { ledgerId: string }) {
+  const myId = useMyId();
+  const ledger = useLedger(ledgerId);
+  const entries = useEntries(ledgerId);
+  const createEntry = useCreateEntry(ledgerId);
+  const pending = usePendingEntryIds(ledgerId);
+  const upload = useUploadAttachment(ledgerId);
+  const markRead = useMarkRead();
+  const virtuoso = useRef<VirtuosoHandle>(null);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+
+  const { mutate: markReadMutate } = markRead;
+  useEffect(() => {
+    markReadMutate(ledgerId);
+  }, [ledgerId, markReadMutate]);
+
+  const rows = useMemo(() => buildThreadRows(entries.data ?? []), [entries.data]);
+
+  const send = (input: CreateEntryInput, attachments: Attachment[]) => {
+    haptic("light");
+    createEntry.mutate({ input, attachments, createdBy: myId });
+    requestAnimationFrame(() =>
+      virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
+    );
+  };
+
+  if (ledger.isError) {
+    return (
+      <Empty className="flex-1">
+        <EmptyHeader>
+          <EmptyTitle>Ledger not found</EmptyTitle>
+          <EmptyDescription>It may have been deleted, or you're not a member.</EmptyDescription>
+        </EmptyHeader>
+        <Button variant="outline" nativeButton={false} render={<Link to="/" />}>
+          Back to ledgers
+        </Button>
+      </Empty>
+    );
+  }
+
+  if (!ledger.data) return <ThreadSkeleton />;
+
+  const layout = ledger.data.kind === "category" ? "transactions" : "chat";
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col" aria-label={ledger.data.name}>
+      <ThreadHeader ledger={ledger.data} />
+
+      <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
+        {entries.isPending ? (
+          <ThreadSkeleton />
+        ) : rows.length === 0 ? (
+          <Empty className="flex-1">
+            <EmptyHeader>
+              <EmptyTitle>No entries yet</EmptyTitle>
+              <EmptyDescription>
+                {ledger.data.kind === "category"
+                  ? "Add money in or out below."
+                  : "Add an expense to start splitting."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <Virtuoso
+            ref={virtuoso}
+            className="flex-1 overscroll-contain"
+            data={rows}
+            firstItemIndex={FIRST_INDEX - rows.length}
+            initialTopMostItemIndex={{ index: "LAST", align: "end" }}
+            alignToBottom
+            followOutput={(atBottom) => (atBottom ? "smooth" : false)}
+            increaseViewportBy={{ top: 600, bottom: 200 }}
+            startReached={() => {
+              if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
+            }}
+            computeItemKey={(_, row) => row.id}
+            components={{
+              Header: () =>
+                entries.isFetchingNextPage ? (
+                  <div className="flex justify-center py-3">
+                    <Spinner />
+                  </div>
+                ) : (
+                  <div className="h-3" />
+                ),
+              Footer: () => <div className="h-3" />,
+            }}
+            itemContent={(_, row) =>
+              row.type === "date" ? (
+                <Marker className="justify-center px-4 pt-4 pb-1">
+                  <MarkerContent className="rounded-lg bg-background/90 px-3 py-1 text-xs font-medium shadow-xs">
+                    {formatDateDivider(row.date)}
+                  </MarkerContent>
+                </Marker>
+              ) : (
+                <EntryBubble
+                  entry={row.entry}
+                  myId={myId}
+                  members={ledger.data.members}
+                  layout={layout}
+                  firstOfRun={row.firstOfRun}
+                  pending={pending.has(row.entry.id)}
+                />
+              )
+            }
+          />
+        )}
+      </div>
+
+      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
+
+      {ledger.data.kind !== "category" && (
+        <AddExpenseDrawer
+          open={expenseOpen}
+          onOpenChange={setExpenseOpen}
+          ledgerId={ledgerId}
+          currency={ledger.data.currency}
+          members={ledger.data.members}
+          myId={myId}
+          onUpload={upload.mutateAsync}
+          onSubmit={send}
+        />
+      )}
+    </section>
+  );
+}

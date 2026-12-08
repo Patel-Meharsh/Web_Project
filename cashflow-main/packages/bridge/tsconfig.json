@@ -1,0 +1,1 @@
+{ "extends": "@cashflow/tsconfig/base.json", "include": ["src"] }

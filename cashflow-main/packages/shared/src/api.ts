@@ -1,0 +1,166 @@
+import { z } from "zod";
+import { currencyCode, entryKind, ledgerKind, minorAmount } from "./schemas";
+
+/*
+ * Request and response shapes of apps/api as they travel over JSON. The API types its
+ * response bodies with `z.input`; clients parse them, which turns minor-unit strings into bigint.
+ */
+
+const timestamp = z.iso.datetime({ offset: true });
+
+/** Cursors are entry `seq` values, which are bigint in Postgres. */
+const seqCursor = z.string().regex(/^\d{1,19}$/);
+
+export const pageQuery = z.object({
+  before: seqCursor.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const ATTACHMENT_MIME_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/heic",
+  "application/pdf",
+] as const;
+
+export const uploadUrlInput = z.object({
+  ledgerId: z.uuid(),
+  fileName: z.string().trim().min(1).max(200),
+  mime: z.enum(ATTACHMENT_MIME_TYPES),
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(20 * 1024 * 1024),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
+export const uploadUrlOutput = z.object({
+  attachmentId: z.string(),
+  path: z.string(),
+  signedUrl: z.string(),
+  token: z.string(),
+});
+
+export const member = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+});
+
+export const attachment = z.object({
+  id: z.string(),
+  name: z.string(),
+  mime: z.string(),
+  size: z.number(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+  url: z.string(),
+});
+
+export const share = z.object({
+  userId: z.string(),
+  paid: minorAmount,
+  owed: minorAmount,
+});
+
+export const entry = z.object({
+  id: z.string(),
+  seq: z.string(),
+  ledgerId: z.string(),
+  kind: entryKind,
+  amount: minorAmount,
+  currency: currencyCode,
+  occurredAt: timestamp,
+  note: z.string().nullable(),
+  categoryTag: z.string().nullable(),
+  createdBy: z.string(),
+  createdAt: timestamp,
+  version: z.number().int(),
+  shares: z.array(share),
+  attachments: z.array(attachment),
+});
+
+export const entriesPage = z.object({
+  entries: z.array(entry),
+  nextCursor: z.string().nullable(),
+});
+
+export const createEntryOutput = z.object({
+  entry,
+  created: z.boolean(),
+});
+
+export const lastEntryPreview = entry
+  .pick({ id: true, kind: true, amount: true, currency: true, note: true, occurredAt: true })
+  .extend({ createdBy: z.string(), createdByName: z.string() });
+
+export const ledgerListItem = z.object({
+  id: z.string(),
+  kind: ledgerKind,
+  name: z.string(),
+  icon: z.string().nullable(),
+  color: z.string().nullable(),
+  currency: currencyCode,
+  muted: z.boolean(),
+  lastEntryAt: timestamp.nullable(),
+  unreadCount: z.number().int().nonnegative(),
+  myBalance: minorAmount,
+  lastEntry: lastEntryPreview.nullable(),
+});
+
+export const ledgerList = z.object({ ledgers: z.array(ledgerListItem) });
+
+export const ledgerDetail = ledgerListItem
+  .omit({ lastEntry: true, lastEntryAt: true, unreadCount: true })
+  .extend({ createdAt: timestamp, members: z.array(member) });
+
+export const ledgerDetailOutput = z.object({ ledger: ledgerDetail });
+
+export const memberBalance = z.object({
+  userId: z.string(),
+  name: z.string(),
+  balance: minorAmount,
+});
+
+export const ledgerBalances = z.object({ balances: z.array(memberBalance) });
+
+export const transfer = z.object({
+  from: z.string(),
+  to: z.string(),
+  amount: minorAmount,
+});
+
+export const settleUp = z.object({ transfers: z.array(transfer) });
+
+export const activityItem = z.object({
+  entry,
+  ledgerName: z.string(),
+  ledgerKind: ledgerKind,
+  actorName: z.string(),
+});
+
+export const activityPage = z.object({
+  items: z.array(activityItem),
+  nextCursor: z.string().nullable(),
+});
+
+export const markReadOutput = z.object({ lastReadAt: timestamp });
+
+export type Member = z.output<typeof member>;
+export type Attachment = z.output<typeof attachment>;
+export type Share = z.output<typeof share>;
+export type Entry = z.output<typeof entry>;
+export type EntriesPage = z.output<typeof entriesPage>;
+export type LastEntryPreview = z.output<typeof lastEntryPreview>;
+export type LedgerListItem = z.output<typeof ledgerListItem>;
+export type LedgerDetail = z.output<typeof ledgerDetail>;
+export type MemberBalance = z.output<typeof memberBalance>;
+export type Transfer = z.output<typeof transfer>;
+export type ActivityItem = z.output<typeof activityItem>;
+export type ActivityPage = z.output<typeof activityPage>;
+export type UploadUrlInput = z.input<typeof uploadUrlInput>;
+export type UploadUrlOutput = z.output<typeof uploadUrlOutput>;

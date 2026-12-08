@@ -1,0 +1,145 @@
+import type { AppType } from "@cashflow/api";
+import {
+  activityPage,
+  createEntryOutput,
+  entriesPage,
+  ledgerBalances,
+  ledgerDetailOutput,
+  ledgerList,
+  settleUp,
+  uploadUrlInput,
+  uploadUrlOutput,
+} from "@cashflow/shared";
+import { hc } from "hono/client";
+import type { z } from "zod";
+import { ApiError, type ApiClient, type PageQuery } from "./client";
+import { session } from "./session";
+
+type Reply = { ok: boolean; status: number; statusText: string; text(): Promise<string> };
+
+async function failure(response: Reply) {
+  const text = await response.text();
+  try {
+    const body = JSON.parse(text) as { error?: unknown; message?: unknown };
+    const message = body.error ?? body.message;
+    if (typeof message === "string") return new ApiError(response.status, message);
+  } catch {
+    // Not JSON: fall through to the raw text.
+  }
+  return new ApiError(response.status, text || response.statusText);
+}
+
+async function read<S extends z.ZodType>(
+  schema: S,
+  pending: Promise<Reply & { json(): Promise<unknown> }>,
+): Promise<z.output<S>> {
+  const response = await pending;
+  if (!response.ok) throw await failure(response);
+  return schema.parse(await response.json());
+}
+
+async function authRequest(path: string, body?: unknown) {
+  const response = await fetch(`/api/auth${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    credentials: "include",
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw await failure(response);
+  return response;
+}
+
+const pageParams = ({ before, limit }: PageQuery = {}) => ({
+  before: before ?? undefined,
+  limit: limit?.toString(),
+});
+
+export function createHttpApi(origin = window.location.origin): ApiClient {
+  const { api } = hc<AppType>(origin, { init: { credentials: "include" } });
+
+  const getSession = async () =>
+    session.nullable().parse(await (await authRequest("/get-session")).json());
+
+  return {
+    auth: {
+      getSession,
+      async sendOtp(phoneNumber) {
+        await authRequest("/phone-number/send-otp", { phoneNumber });
+      },
+      async verifyOtp(phoneNumber, code) {
+        await authRequest("/phone-number/verify", { phoneNumber, code });
+        const current = await getSession();
+        if (!current) throw new ApiError(401, "Sign-in did not create a session");
+        return current;
+      },
+      async signOut() {
+        await authRequest("/sign-out", {});
+      },
+    },
+    ledgers: {
+      list: async () => (await read(ledgerList, api.ledgers.$get())).ledgers,
+      get: async (id) =>
+        (await read(ledgerDetailOutput, api.ledgers[":id"].$get({ param: { id } }))).ledger,
+      create: async (input) =>
+        (await read(ledgerDetailOutput, api.ledgers.$post({ json: input }))).ledger,
+      async markRead(id) {
+        const response = await api.ledgers[":id"].read.$post({ param: { id } });
+        if (!response.ok) throw await failure(response);
+      },
+      async balances(id) {
+        const [{ balances }, { transfers }] = await Promise.all([
+          read(ledgerBalances, api.ledgers[":id"].balances.$get({ param: { id } })),
+          read(settleUp, api.ledgers[":id"]["settle-up"].$get({ param: { id } })),
+        ]);
+        return { balances, transfers };
+      },
+    },
+    entries: {
+      list: (id, query) =>
+        read(
+          entriesPage,
+          api.ledgers[":id"].entries.$get({ param: { id }, query: pageParams(query) }),
+        ),
+      create: async (input) =>
+        (
+          await read(
+            createEntryOutput,
+            api.ledgers[":id"].entries.$post({ param: { id: input.ledgerId }, json: input }),
+          )
+        ).entry,
+    },
+    attachments: {
+      async upload(ledgerId, file) {
+        const input = uploadUrlInput.safeParse({
+          ledgerId,
+          fileName: file.name,
+          mime: file.type,
+          size: file.size,
+        });
+        if (!input.success) throw new ApiError(400, "Unsupported file");
+        const ticket = await read(
+          uploadUrlOutput,
+          api.attachments["upload-url"].$post({ json: input.data }),
+        );
+        const upload = await fetch(ticket.signedUrl, {
+          method: "PUT",
+          headers: { "content-type": file.type },
+          body: file,
+        });
+        if (!upload.ok) throw await failure(upload);
+        return {
+          id: ticket.attachmentId,
+          name: file.name,
+          mime: file.type,
+          size: file.size,
+          width: null,
+          height: null,
+          url: api.attachments[":id"].file.$url({ param: { id: ticket.attachmentId } }).pathname,
+        };
+      },
+    },
+    activity: {
+      list: (query) => read(activityPage, api.activity.$get({ query: pageParams(query) })),
+    },
+  };
+}

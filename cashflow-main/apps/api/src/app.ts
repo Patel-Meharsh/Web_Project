@@ -1,0 +1,38 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
+import type { AppDeps, AppEnv } from "./context";
+import { requireUser } from "./http";
+import { activityRoutes } from "./routes/activity";
+import { attachmentRoutes } from "./routes/attachments";
+import { entryRoutes } from "./routes/entries";
+import { ledgerRoutes } from "./routes/ledgers";
+
+export function createApp(deps: AppDeps) {
+  const authed = requireUser(deps.auth);
+  const app = new Hono<AppEnv>()
+    .basePath("/api")
+    .use(cors({ origin: deps.webOrigin, credentials: true }))
+    .get("/health", (c) => c.json({ ok: true }, 200))
+    .on(["GET", "POST"], "/auth/*", (c) => deps.auth.handler(c.req.raw))
+    .use("/ledgers/*", authed)
+    .use("/attachments/*", authed)
+    .use("/activity/*", authed)
+    .route("/ledgers", ledgerRoutes(deps))
+    .route("/ledgers", entryRoutes(deps))
+    .route("/attachments", attachmentRoutes(deps))
+    .route("/activity", activityRoutes(deps));
+
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) {
+      return c.json({ error: err.message }, err.status);
+    }
+    console.error(err);
+    return c.json({ error: "internal_error" }, 500);
+  });
+
+  return app;
+}
+
+export type AppType = ReturnType<typeof createApp>;
+export type { AppDeps, SessionUser } from "./context";

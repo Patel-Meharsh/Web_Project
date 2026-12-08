@@ -1,0 +1,7 @@
+{
+  "extends": "@cashflow/tsconfig/node.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["*.ts", "helpers", "specs"]
+}

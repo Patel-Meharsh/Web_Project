@@ -1,0 +1,35 @@
+{
+  "name": "cashflow",
+  "private": true,
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "pnpm --filter @cashflow/e2e e2e",
+    "setup": "node scripts/stack.mjs setup",
+    "prepare": "husky",
+    "graph": "graphify update .",
+    "stack": "node scripts/stack.mjs"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "supabase": "^3.5.0",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs,json,md,css,yml,yaml,html}": "prettier --write --ignore-unknown"
+  }
+}

@@ -1,0 +1,52 @@
+import { NewLedgerDialog } from "@/features/ledgers";
+import { Link, useLocation } from "@tanstack/react-router";
+import { ActivityIcon, MessageCircleIcon, PlusIcon, UserIcon } from "lucide-react";
+import { useState } from "react";
+
+const TABS = [
+  { to: "/", label: "Ledgers", icon: MessageCircleIcon },
+  { to: "/activity", label: "Activity", icon: ActivityIcon },
+  { to: "/account", label: "Account", icon: UserIcon },
+] as const;
+
+function Tab({ tab: { to, label, icon: Icon } }: { tab: (typeof TABS)[number] }) {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  return (
+    <Link
+      to={to}
+      aria-label={label}
+      aria-current={pathname === to ? "page" : undefined}
+      className="flex h-16 flex-1 items-center justify-center text-foreground transition duration-150 ease-out select-none active:scale-95 aria-[current=page]:text-primary"
+    >
+      <Icon className="size-7" strokeWidth={1.5} aria-hidden />
+    </Link>
+  );
+}
+
+export function BottomNav() {
+  const [newOpen, setNewOpen] = useState(false);
+  return (
+    <nav
+      aria-label="Main"
+      className="relative border-t border-foreground/10 bg-linear-to-b from-surface/90 to-background/95 pb-safe backdrop-blur-md"
+    >
+      <div className="flex items-center">
+        <Tab tab={TABS[0]} />
+        <Tab tab={TABS[1]} />
+        <div className="flex w-20 shrink-0 justify-center">
+          <button
+            type="button"
+            aria-label="New ledger"
+            onClick={() => setNewOpen(true)}
+            className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-150 ease-out active:scale-95"
+          >
+            <PlusIcon className="size-8" strokeWidth={1.75} />
+          </button>
+        </div>
+        <Tab tab={TABS[2]} />
+        <span aria-hidden className="flex-1" />
+      </div>
+      <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} />
+    </nav>
+  );
+}

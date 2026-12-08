@@ -1,0 +1,78 @@
+import type { LedgerListItem } from "@/shared/api";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/ui/command";
+import { useNavigate } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
+import { useEffect } from "react";
+import { LedgerAvatar } from "./ledger-avatar";
+
+export function LedgerSearch({
+  ledgers,
+  open,
+  onOpenChange,
+  onNewLedger,
+}: {
+  ledgers: LedgerListItem[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onNewLedger: () => void;
+}) {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        onOpenChange(!open);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
+
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Search ledgers"
+      description="Jump to a ledger or create a new one"
+    >
+      <CommandInput placeholder="Search ledgers…" />
+      <CommandList>
+        <CommandEmpty>No ledgers match.</CommandEmpty>
+        <CommandGroup heading="Ledgers">
+          {ledgers.map((ledger) => (
+            <CommandItem
+              key={ledger.id}
+              value={`${ledger.name} ${ledger.id}`}
+              onSelect={() => {
+                onOpenChange(false);
+                void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
+              }}
+            >
+              <LedgerAvatar ledger={ledger} className="size-6 text-sm" />
+              <span className="truncate">{ledger.name}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Actions">
+          <CommandItem
+            onSelect={() => {
+              onOpenChange(false);
+              onNewLedger();
+            }}
+          >
+            <PlusIcon />
+            New ledger
+          </CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  );
+}

@@ -1,0 +1,450 @@
+import { money, type CreateEntryInput } from "@cashflow/shared";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { Attachment as AttachmentData, Member } from "@/shared/api";
+import { pickDocument } from "@/shared/bridge";
+import { useIsDesktop } from "@/shared/lib/use-media-query";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import {
+  Attachment,
+  AttachmentContent,
+  AttachmentMedia,
+  AttachmentTitle,
+} from "@/shared/ui/attachment";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/shared/ui/drawer";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/shared/ui/input-group";
+import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
+import { PersonAvatar } from "@/shared/ui/person-avatar";
+import { Spinner } from "@/shared/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { FileTextIcon, ImageIcon, MinusIcon, PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import { buildShares, computeSplit, type SplitMode } from "./split-logic";
+
+const MODES: { value: SplitMode; label: string }[] = [
+  { value: "equal", label: "Equally" },
+  { value: "exact", label: "Exact" },
+  { value: "shares", label: "Shares" },
+];
+
+const formSchema = z.object({
+  amount: z.string(),
+  note: z.string().trim().min(1, "What was it for?").max(2000),
+  paidBy: z.string(),
+  mode: z.enum(["equal", "exact", "shares"]),
+  participants: z.array(
+    z.object({
+      userId: z.string(),
+      included: z.boolean(),
+      exact: z.string(),
+      shares: z.number().int().min(0).max(99),
+    }),
+  ),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+const fieldClass =
+  "h-12.5 rounded-input border-none bg-surface-raised text-base dark:bg-surface-raised";
+const sectionLabel = "text-sm font-bold";
+
+export function AddExpenseDrawer({
+  open,
+  onOpenChange,
+  ledgerId,
+  currency,
+  members,
+  myId,
+  onUpload,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  ledgerId: string;
+  currency: string;
+  members: Member[];
+  myId: string;
+  onUpload: (file: File) => Promise<AttachmentData>;
+  onSubmit: (input: CreateEntryInput, attachments: AttachmentData[]) => void;
+}) {
+  const isDesktop = useIsDesktop();
+  const [attachments, setAttachments] = useState<AttachmentData[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      amount: "",
+      note: "",
+      paidBy: myId,
+      mode: "equal",
+      participants: [],
+    },
+  });
+  const { fields } = useFieldArray({ control: form.control, name: "participants" });
+
+  useEffect(() => {
+    if (!open) return;
+    form.reset({
+      amount: "",
+      note: "",
+      paidBy: myId,
+      mode: "equal",
+      participants: members.map((m) => ({ userId: m.id, included: true, exact: "", shares: 1 })),
+    });
+  }, [open, members, myId, form]);
+
+  const [amountText, mode, participants] = useWatch({
+    control: form.control,
+    name: ["amount", "mode", "participants"],
+  });
+  const amount = money.parse(amountText, currency);
+  const split = computeSplit(amount, mode, participants, currency);
+  const amountInvalid = amountText.trim() !== "" && (amount === null || amount <= 0n);
+
+  const submit = form.handleSubmit((values) => {
+    if (split.problem || amount === null) return;
+    onSubmit(
+      {
+        ledgerId,
+        kind: "expense",
+        amount: amount.toString(),
+        currency,
+        occurredAt: new Date().toISOString(),
+        note: values.note,
+        idempotencyKey: crypto.randomUUID(),
+        shares: buildShares(values.paidBy, amount, split.owed),
+        attachmentIds: attachments.map((a) => a.id),
+      },
+      attachments,
+    );
+    setAttachments([]);
+    onOpenChange(false);
+  });
+
+  const attach = async () => {
+    const picked = await pickDocument();
+    if (!picked) return;
+    setUploading(true);
+    try {
+      const uploaded = await onUpload(picked.file);
+      setAttachments((current) => [...current, uploaded]);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const memberName = (id: string) =>
+    id === myId ? "You" : (members.find((m) => m.id === id)?.name ?? "Unknown");
+
+  const summary = (() => {
+    switch (split.problem) {
+      case "no-amount":
+        return "Enter an amount to split";
+      case "no-participants":
+        return "Pick at least one person";
+      case "invalid-exact":
+        return "Check the amounts — up to 2 decimals";
+      case "exact-mismatch":
+        return split.remaining > 0n
+          ? `${money.format(split.remaining, currency)} left to assign`
+          : `${money.format(-split.remaining, currency)} over the total`;
+      case null:
+        return `${money.format(amount ?? 0n, currency)} between ${split.owed.size}`;
+    }
+  })();
+
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(next: boolean) => {
+        if (!next) setAttachments([]);
+        onOpenChange(next);
+      }}
+      swipeDirection={isDesktop ? "right" : "down"}
+      showSwipeHandle={!isDesktop}
+    >
+      <DrawerContent
+        className="bg-surface data-[swipe-direction=down]:rounded-t-card lg:max-h-none"
+        aria-describedby={undefined}
+      >
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>Add expense</DrawerTitle>
+            <DrawerDescription>Enter the amount, who paid, and how to split it.</DrawerDescription>
+          </DrawerHeader>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
+            <FieldSet className="min-w-0 gap-3">
+              <FieldLegend className={sectionLabel}>Expense details</FieldLegend>
+              <div className="grid grid-cols-2 gap-2">
+                <Field>
+                  <FieldLabel htmlFor="expense-payer" className="sr-only">
+                    Paid by
+                  </FieldLabel>
+                  <NativeSelect
+                    id="expense-payer"
+                    className="w-full *:data-[slot=native-select]:h-12.5 *:data-[slot=native-select]:rounded-input *:data-[slot=native-select]:border-none *:data-[slot=native-select]:bg-surface-raised *:data-[slot=native-select]:pl-4 *:data-[slot=native-select]:text-base"
+                    {...form.register("paidBy")}
+                  >
+                    {members.map((m) => (
+                      <NativeSelectOption key={m.id} value={m.id}>
+                        {m.id === myId ? "Paid by you" : `Paid by ${memberName(m.id)}`}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field data-invalid={amountInvalid || undefined}>
+                  <FieldLabel htmlFor="expense-amount" className="sr-only">
+                    Amount
+                  </FieldLabel>
+                  <InputGroup className={fieldClass}>
+                    <InputGroupAddon>
+                      <InputGroupText className="text-base text-foreground">₹</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="expense-amount"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      placeholder="Amount"
+                      className="tabular"
+                      aria-invalid={amountInvalid || undefined}
+                      {...form.register("amount")}
+                    />
+                  </InputGroup>
+                </Field>
+              </div>
+              {amountInvalid && <FieldError>Enter a valid amount, up to 2 decimals.</FieldError>}
+
+              <Field data-invalid={!!form.formState.errors.note || undefined}>
+                <FieldLabel htmlFor="expense-note" className="sr-only">
+                  Description
+                </FieldLabel>
+                <InputGroup className={fieldClass}>
+                  <InputGroupInput
+                    id="expense-note"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    placeholder="Description"
+                    aria-invalid={!!form.formState.errors.note || undefined}
+                    {...form.register("note")}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    {uploading ? (
+                      <Spinner aria-label="Uploading" />
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Attach receipt"
+                        onClick={() => void attach()}
+                      >
+                        <PaperclipIcon className="-rotate-45" />
+                      </Button>
+                    )}
+                  </InputGroupAddon>
+                </InputGroup>
+                <FieldError errors={[form.formState.errors.note]} />
+              </Field>
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {attachments.map((item) => (
+                    <Attachment key={item.id} size="xs" className="max-w-48 min-w-0">
+                      <AttachmentMedia>
+                        {item.mime.startsWith("image/") ? <ImageIcon /> : <FileTextIcon />}
+                      </AttachmentMedia>
+                      <AttachmentContent>
+                        <AttachmentTitle>{item.name}</AttachmentTitle>
+                      </AttachmentContent>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Remove ${item.name}`}
+                        onClick={() =>
+                          setAttachments((current) => current.filter((a) => a.id !== item.id))
+                        }
+                      >
+                        <XIcon />
+                      </Button>
+                    </Attachment>
+                  ))}
+                </div>
+              )}
+            </FieldSet>
+
+            <FieldSet className="min-w-0 gap-3">
+              <FieldLegend className={sectionLabel}>Split options</FieldLegend>
+              <Controller
+                control={form.control}
+                name="mode"
+                render={({ field }) => (
+                  <ToggleGroup
+                    spacing={0}
+                    className="h-7.5 w-full rounded-pill bg-surface-raised p-0"
+                    value={[field.value]}
+                    onValueChange={(values: string[]) => {
+                      const next = MODES.find((m) => m.value === values[0]);
+                      if (next) field.onChange(next.value);
+                    }}
+                  >
+                    {MODES.map((m) => (
+                      <ToggleGroupItem
+                        key={m.value}
+                        value={m.value}
+                        className="h-7.5 flex-1 rounded-pill! text-base data-pressed:bg-spent data-pressed:font-bold data-pressed:text-foreground"
+                      >
+                        {m.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                )}
+              />
+            </FieldSet>
+
+            <FieldSet className="min-w-0 gap-3">
+              <FieldLegend className={sectionLabel}>Split among</FieldLegend>
+              {mode === "equal" ? (
+                <ul className="flex flex-wrap gap-2" aria-label="People in this expense">
+                  {fields.map((row, index) => {
+                    const owed = split.owed.get(row.userId);
+                    const name = memberName(row.userId);
+                    return (
+                      <li key={row.id}>
+                        <Controller
+                          control={form.control}
+                          name={`participants.${index}.included`}
+                          render={({ field }) => (
+                            <button
+                              type="button"
+                              aria-pressed={field.value}
+                              aria-label={`Include ${name}`}
+                              onClick={() => field.onChange(!field.value)}
+                              className="flex h-12 items-center gap-2 rounded-pill border bg-background py-1.5 pr-4 pl-1.5 text-base tabular transition duration-150 ease-out not-aria-pressed:opacity-40 active:scale-97"
+                            >
+                              <PersonAvatar name={name} className="size-9" />
+                              {owed ? money.format(owed, currency) : name.split(" ")[0]}
+                            </button>
+                          )}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <ul className="flex flex-col" aria-label="People in this expense">
+                  {fields.map((row, index) => {
+                    const owed = split.owed.get(row.userId);
+                    const name = memberName(row.userId);
+                    return (
+                      <li key={row.id} className="flex min-h-12 items-center gap-3 py-1">
+                        <PersonAvatar name={name} size="sm" />
+                        <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                        {mode === "exact" && (
+                          <InputGroup className="w-32">
+                            <InputGroupAddon>
+                              <InputGroupText>₹</InputGroupText>
+                            </InputGroupAddon>
+                            <InputGroupInput
+                              inputMode="decimal"
+                              autoComplete="off"
+                              placeholder="0"
+                              aria-label={`Amount for ${name}`}
+                              className="tabular"
+                              {...form.register(`participants.${index}.exact`)}
+                            />
+                          </InputGroup>
+                        )}
+                        {mode === "shares" && (
+                          <Controller
+                            control={form.control}
+                            name={`participants.${index}.shares`}
+                            render={({ field }) => (
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label={`Fewer shares for ${name}`}
+                                  disabled={field.value <= 0}
+                                  onClick={() => field.onChange(field.value - 1)}
+                                >
+                                  <MinusIcon />
+                                </Button>
+                                <span
+                                  className="w-6 text-center text-sm tabular"
+                                  aria-live="polite"
+                                >
+                                  {field.value}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label={`More shares for ${name}`}
+                                  disabled={field.value >= 99}
+                                  onClick={() => field.onChange(field.value + 1)}
+                                >
+                                  <PlusIcon />
+                                </Button>
+                              </div>
+                            )}
+                          />
+                        )}
+                        {mode !== "exact" && (
+                          <span
+                            className={cn(
+                              "w-24 shrink-0 text-right text-sm tabular",
+                              owed ? "text-foreground" : "text-muted-foreground",
+                            )}
+                          >
+                            {money.format(owed ?? 0n, currency)}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </FieldSet>
+          </div>
+
+          <DrawerFooter className="pt-3 pb-safe-6">
+            <p
+              className={cn(
+                "text-center text-sm",
+                split.problem && amountText ? "text-destructive" : "text-muted-foreground",
+              )}
+              aria-live="polite"
+            >
+              {summary}
+            </p>
+            <Button
+              type="submit"
+              className="h-12.5 rounded-input text-xl font-bold"
+              disabled={split.problem !== null || uploading}
+            >
+              Add
+            </Button>
+          </DrawerFooter>
+        </form>
+      </DrawerContent>
+    </Drawer>
+  );
+}

@@ -1,0 +1,70 @@
+/*
+ * Design tokens from the Figma file (see design/style-guide.md). The design is dark-only;
+ * `.dark` holds the Figma values and is the app default. The light theme is derived from
+ * the same brand colours and has no Figma screens yet. Apps consume these through the
+ * Tailwind theme only.
+ */
+:root {
+  --cf-color-bg: #ffffff;
+  --cf-color-fg: #1d1e1e;
+  --cf-color-muted: #6b6b70;
+  --cf-color-surface: #f4f4f5;
+  --cf-color-surface-raised: #ebebed;
+  --cf-color-border: #e2e2e5;
+  --cf-color-primary: #07bc64;
+  --cf-color-primary-fg: #ffffff;
+  --cf-color-secondary: #304043;
+  --cf-color-secondary-fg: #ffffff;
+  --cf-color-chip-active: #01563f;
+  --cf-color-inflow: #058a4a;
+  --cf-color-outflow: #c93c3c;
+  --cf-color-savings: #23988a;
+  --cf-color-spent: #9a7f1f;
+  --cf-color-destructive: #e33d47;
+  --cf-color-edit: #4e89e0;
+  --cf-color-bubble-out: #d6f5e4;
+  --cf-color-bubble-in: #f0f0f2;
+  --cf-color-bubble-payer: #01563f;
+  --cf-color-timestamp: #6b6b70;
+  --cf-color-thread-bg: #f7f7f8;
+
+  --cf-accent-yellow: #ffe588;
+  --cf-accent-orange: #f85b33;
+  --cf-accent-green: #71ec85;
+  --cf-accent-teal: #40ac9f;
+
+  --cf-radius-bubble: 10px;
+  --cf-radius-input: 15px;
+  --cf-radius-card: 20px;
+  --cf-radius-pill: 9999px;
+
+  /* iOS Body / Label text styles used by bubbles (style guide §2). */
+  --cf-text-body: 17px;
+  --cf-text-body-leading: 22px;
+  --cf-text-label: 13px;
+  --cf-text-label-leading: 16px;
+  --cf-tracking-ios: -0.408px;
+
+  --cf-font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI",
+    Roboto, sans-serif;
+}
+
+.dark {
+  --cf-color-bg: #000000;
+  --cf-color-fg: #ffffff;
+  --cf-color-muted: #adadad;
+  --cf-color-surface: #242424;
+  --cf-color-surface-raised: #2d2e32;
+  --cf-color-border: #333333;
+  --cf-color-secondary: #304043;
+  --cf-color-chip-active: #01563f;
+  --cf-color-inflow: #07bc64;
+  --cf-color-outflow: #dc4f4f;
+  --cf-color-spent: #c3a63d;
+  --cf-color-bubble-out: #01563f;
+  --cf-color-bubble-in: #313232;
+  --cf-color-bubble-payer: #b8ffc3;
+  --cf-color-timestamp: #9c9ca3;
+  --cf-color-thread-bg: #000000;
+}
