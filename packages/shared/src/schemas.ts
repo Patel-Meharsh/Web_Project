@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const MAX_ATTACHMENT_COUNT = 5;
+export const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024;
+
 export const currencyCode = z.string().regex(/^[A-Z]{3}$/);
 
 /** Minor units travel over JSON as strings to keep bigint precision. */
@@ -37,7 +40,7 @@ export const createEntryInput = z
     categoryTag: z.string().max(40).optional(),
     idempotencyKey: z.string().min(8).max(64),
     shares: z.array(shareInput).default([]),
-    attachmentIds: z.array(z.string().uuid()).max(5).default([]),
+    attachmentIds: z.array(z.string().uuid()).max(MAX_ATTACHMENT_COUNT).default([]),
   })
   .superRefine((entry, ctx) => {
     if (entry.kind !== "expense" && entry.kind !== "settlement") return;
