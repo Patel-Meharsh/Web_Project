@@ -256,15 +256,70 @@ describe.skipIf(!url)("entries against Postgres", () => {
     expect((await page(eve)).items).toEqual([]);
   });
 
-  it("issues an upload URL and links the attachment to a new entry", async () => {
-    const upload = await client.api.attachments["upload-url"].$post(
-      { json: { ledgerId, fileName: "receipt 1.jpg", mime: "image/jpeg", size: 1234 } },
-      { headers: as(alice) },
+  const JPEG_HEAD = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+  const requestUpload = async (size = 1234, user = alice) =>
+    parseResponse(
+      await client.api.attachments["upload-url"].$post(
+        { json: { ledgerId, fileName: "receipt 1.jpg", mime: "image/jpeg", size } },
+        { headers: as(user) },
+      ),
     );
-    expect(upload.status).toBe(201);
-    const { attachmentId, path } = await parseResponse(upload);
+
+  it("rejects linking an attachment that was never uploaded", async () => {
+    const { attachmentId } = await requestUpload();
+    deps.storage.inspect.mockResolvedValueOnce(null);
+    const res = await postEntry({ ...expense(key("not-uploaded")), attachmentIds: [attachmentId] });
+    expect(res.status).toBe(400);
+    // The failed entry rolled back, so the attachment is still free to use.
+    deps.storage.inspect.mockResolvedValueOnce({ size: 1234, mime: "image/jpeg", head: JPEG_HEAD });
+    const retry = await postEntry({
+      ...expense(key("not-uploaded-2")),
+      attachmentIds: [attachmentId],
+    });
+    expect(retry.status).toBe(201);
+  });
+
+  it("rejects an upload whose bytes are not the declared type or size", async () => {
+    const html = Uint8Array.from([...new TextEncoder().encode("<html><script>")]);
+    const spoofed = await requestUpload();
+    deps.storage.inspect.mockResolvedValueOnce({ size: 1234, mime: "image/jpeg", head: html });
+    expect(
+      (await postEntry({ ...expense(key("spoofed")), attachmentIds: [spoofed.attachmentId] }))
+        .status,
+    ).toBe(400);
+
+    const wrongSize = await requestUpload();
+    deps.storage.inspect.mockResolvedValueOnce({ size: 99, mime: "image/jpeg", head: JPEG_HEAD });
+    expect(
+      (await postEntry({ ...expense(key("size")), attachmentIds: [wrongSize.attachmentId] }))
+        .status,
+    ).toBe(400);
+  });
+
+  it("hides an unlinked attachment from members other than its uploader", async () => {
+    const { attachmentId } = await requestUpload();
+    const get = (user: string) =>
+      client.api.attachments[":id"].file.$get(
+        { param: { id: attachmentId } },
+        { headers: as(user) },
+      );
+    expect((await get(alice)).status).toBe(302);
+    expect((await get(bob)).status).toBe(404);
+    expect((await get(eve)).status).toBe(404);
+  });
+
+  it("will not link another member's attachment", async () => {
+    const { attachmentId } = await requestUpload(1234, bob);
+    deps.storage.inspect.mockResolvedValue({ size: 1234, mime: "image/jpeg", head: JPEG_HEAD });
+    const res = await postEntry({ ...expense(key("steal")), attachmentIds: [attachmentId] });
+    expect(res.status).toBe(400);
+  });
+
+  it("issues an upload URL and links the attachment to a new entry", async () => {
+    const { attachmentId, path } = await requestUpload();
     expect(path).toBe(`ledger/${ledgerId}/${attachmentId}/receipt_1.jpg`);
 
+    deps.storage.inspect.mockResolvedValue({ size: 1234, mime: "image/jpeg", head: JPEG_HEAD });
     const res = await postEntry({ ...expense(key("with-receipt")), attachmentIds: [attachmentId] });
     expect(res.status).toBe(201);
     expect((await parseResponse(res)).entry.attachments).toEqual([

@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { sql, type Kysely, type Selectable } from "kysely";
 import { z } from "zod";
+import { verifyStoredObject } from "../attachment-verify";
 import type { AppDeps, AppEnv } from "../context";
 import type { DB, Entries } from "../db/types";
 import { badRequest, ledgerParam, requireMember, validate } from "../http";
@@ -69,7 +70,7 @@ export async function serializeEntries(
   }));
 }
 
-export function entryRoutes({ db, jobs }: AppDeps) {
+export function entryRoutes({ db, jobs, storage }: AppDeps) {
   return new Hono<AppEnv>()
     .get(
       "/:id/entries",
@@ -201,6 +202,22 @@ export function entryRoutes({ db, jobs }: AppDeps) {
             if (Number(linked.numUpdatedRows) !== new Set(input.attachmentIds).size) {
               badRequest("unknown or already used attachment");
             }
+
+            // Upload went straight to storage, so the recorded mime/size are only the client's
+            // claim. Verify the stored bytes before the entry may reference them; a failure
+            // throws and rolls back the entry together with the link.
+            const rows = await trx
+              .selectFrom("attachments")
+              .select(["storage_path", "mime", "size"])
+              .where("entry_id", "=", inserted.id)
+              .execute();
+            const results = await Promise.all(
+              rows.map(async (row) =>
+                verifyStoredObject(await storage.inspect(row.storage_path), row),
+              ),
+            );
+            const failed = results.find((r) => !r.ok);
+            if (failed && !failed.ok) badRequest(`invalid attachment: ${failed.reason}`);
           }
 
           await trx

@@ -7,6 +7,7 @@ import {
 } from "kysely";
 import { vi } from "vitest";
 import { createApp, type AppDeps } from "../app";
+import type { StoredObject } from "../attachment-verify";
 import type { DB } from "../db/types";
 
 export const TEST_USER_HEADER = "x-test-user";
@@ -39,6 +40,8 @@ export function testApp(db: Kysely<DB>) {
         signedUrl: `http://storage.test/${path}?token=token`,
       })),
       createReadUrl: vi.fn(async (path: string) => `http://storage.test/${path}?token=read`),
+      // Default: nothing stored. Tests that link attachments stub this per case.
+      inspect: vi.fn(async (_path: string): Promise<StoredObject | null> => null),
     },
     jobs: { notifyMembers: vi.fn(async () => {}) },
     webOrigin: "http://localhost:5173",

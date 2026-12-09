@@ -49,11 +49,16 @@ export function attachmentRoutes({ db, storage }: AppDeps) {
       const path = await db.transaction().execute(async (trx) => {
         const attachment = await trx
           .selectFrom("attachments")
-          .select(["ledger_id", "storage_path"])
+          .select(["ledger_id", "storage_path", "entry_id", "uploaded_by"])
           .where("id", "=", id)
           .executeTakeFirst();
         if (!attachment) throw new HTTPException(404, { message: "attachment not found" });
-        await requireMember(trx, attachment.ledger_id, c.get("user").id);
+        const userId = c.get("user").id;
+        await requireMember(trx, attachment.ledger_id, userId);
+        // Until it is linked to an entry the file has not been verified; only its uploader sees it.
+        if (attachment.entry_id === null && attachment.uploaded_by !== userId) {
+          throw new HTTPException(404, { message: "attachment not found" });
+        }
         return attachment.storage_path;
       });
       const url = await storage.createReadUrl(path, READ_URL_TTL_SECONDS);
