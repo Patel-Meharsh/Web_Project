@@ -37,7 +37,7 @@ export const createEntryInput = z
     categoryTag: z.string().max(40).optional(),
     idempotencyKey: z.string().min(8).max(64),
     shares: z.array(shareInput).default([]),
-    attachmentIds: z.array(z.string()).default([]),
+    attachmentIds: z.array(z.string().uuid()).max(5).default([]),
   })
   .superRefine((entry, ctx) => {
     if (entry.kind !== "expense" && entry.kind !== "settlement") return;
