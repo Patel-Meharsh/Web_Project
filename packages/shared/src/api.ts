@@ -32,7 +32,7 @@ export const uploadUrlInput = z.object({
     .number()
     .int()
     .positive()
-    .max(20 * 1024 * 1024),
+    .max(10 * 1024 * 1024),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });
