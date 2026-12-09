@@ -145,6 +145,13 @@ describe("POST /api/ledgers/:id/entries validation", () => {
     const res = await post(path, expense({ attachmentIds: ["x"] }));
     expect(res.status).toBe(400);
   });
+
+  it("rejects more than five attachments on an entry", async () => {
+    const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
+    const res = await post(path, expense({ attachmentIds: ids }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid_input" });
+  });
 });
 
 describe("other inputs", () => {
@@ -168,6 +175,16 @@ describe("other inputs", () => {
       fileName: "a.exe",
       mime: "application/x-msdownload",
       size: 10,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects attachments larger than 10 MB", async () => {
+    const res = await post("/api/attachments/upload-url", {
+      ledgerId,
+      fileName: "large.pdf",
+      mime: "application/pdf",
+      size: 10 * 1024 * 1024 + 1,
     });
     expect(res.status).toBe(400);
   });
