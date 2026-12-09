@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { currencyCode, entryKind, ledgerKind, minorAmount } from "./schemas";
+import {
+  currencyCode,
+  entryKind,
+  ledgerKind,
+  minorAmount,
+  MAX_ATTACHMENT_SIZE_BYTES,
+} from "./schemas";
 
 /*
  * Request and response shapes of apps/api as they travel over JSON. The API types its
@@ -32,7 +38,7 @@ export const uploadUrlInput = z.object({
     .number()
     .int()
     .positive()
-    .max(10 * 1024 * 1024),
+    .max(MAX_ATTACHMENT_SIZE_BYTES),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });
