@@ -51,7 +51,13 @@ function AttachMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="ghost" size="icon-lg" aria-label="Attach" disabled={disabled}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Attach"
+            disabled={disabled}
+          >
             <PaperclipIcon />
           </Button>
         }
@@ -144,6 +150,7 @@ function TransactionComposer({
     setAmount("");
     setNote("");
     setAttachments([]);
+    setAttachmentError(null);
   };
 
   const inflow = direction === "inflow";
@@ -190,6 +197,11 @@ function TransactionComposer({
       {attachmentError && (
         <p role="alert" className="text-sm text-destructive">
           {attachmentError}
+        </p>
+      )}
+      {attachments.length >= MAX_ATTACHMENT_COUNT && (
+        <p role="status" className="text-sm text-muted-foreground">
+          You can attach up to {MAX_ATTACHMENT_COUNT} files per entry.
         </p>
       )}
 
