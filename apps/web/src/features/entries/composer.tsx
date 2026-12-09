@@ -1,4 +1,10 @@
-import { money, type CreateEntryInput } from "@cashflow/shared";
+import {
+  ATTACHMENT_MIME_TYPES,
+  MAX_ATTACHMENT_COUNT,
+  MAX_ATTACHMENT_SIZE_BYTES,
+  money,
+  type CreateEntryInput,
+} from "@cashflow/shared";
 import type { Attachment as AttachmentData, LedgerDetail } from "@/shared/api";
 import { isNativeShell, pickDocument, pickImage, type PickedFile } from "@/shared/bridge";
 import { cn } from "@/shared/lib/utils";
@@ -34,12 +40,18 @@ type Direction = "outflow" | "inflow";
 const fieldClass =
   "h-11 min-w-0 rounded-input bg-surface-raised px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60";
 
-function AttachMenu({ onPick }: { onPick: (pick: () => Promise<PickedFile | null>) => void }) {
+function AttachMenu({
+  onPick,
+  disabled,
+}: {
+  onPick: (pick: () => Promise<PickedFile | null>) => void;
+  disabled: boolean;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="ghost" size="icon-lg" aria-label="Attach">
+          <Button type="button" variant="ghost" size="icon-lg" aria-label="Attach" disabled={disabled}>
             <PaperclipIcon />
           </Button>
         }
@@ -78,6 +90,7 @@ function TransactionComposer({
   const [note, setNote] = useState("");
   const [direction, setDirection] = useState<Direction>("outflow");
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const upload = useUploadAttachment(ledger.id);
   const parsedAmount = amount.trim() ? money.parse(amount, ledger.currency) : null;
   const amountInvalid = amount.trim() !== "" && (parsedAmount === null || parsedAmount <= 0n);
@@ -87,10 +100,29 @@ function TransactionComposer({
     (parsedAmount !== null || note.trim() !== "" || attachments.length > 0);
 
   const attach = async (pick: () => Promise<PickedFile | null>) => {
+    if (upload.isPending || attachments.length >= MAX_ATTACHMENT_COUNT) return;
+
     const picked = await pick();
     if (!picked) return;
-    const uploaded = await upload.mutateAsync(picked.file);
-    setAttachments((current) => [...current, uploaded]);
+
+    if (picked.file.size > MAX_ATTACHMENT_SIZE_BYTES) {
+      setAttachmentError("Each attachment must be 10 MB or smaller.");
+      return;
+    }
+
+    const mimeType = picked.file.type || picked.mimeType;
+    if (!ATTACHMENT_MIME_TYPES.includes(mimeType as (typeof ATTACHMENT_MIME_TYPES)[number])) {
+      setAttachmentError("This file type is not supported. Choose a PNG, JPEG, WebP, HEIC image, or PDF.");
+      return;
+    }
+
+    try {
+      const uploaded = await upload.mutateAsync(picked.file);
+      setAttachments((current) => [...current, uploaded]);
+      setAttachmentError(null);
+    } catch {
+      setAttachmentError("The attachment could not be uploaded. Please try again.");
+    }
   };
 
   const submit = (event: FormEvent) => {
@@ -149,8 +181,17 @@ function TransactionComposer({
           ))}
           {upload.isPending && <Spinner aria-label="Uploading" />}
         </div>
-        <AttachMenu onPick={(pick) => void attach(pick)} />
+        <AttachMenu
+          onPick={(pick) => void attach(pick)}
+          disabled={upload.isPending || attachments.length >= MAX_ATTACHMENT_COUNT}
+        />
       </div>
+
+      {attachmentError && (
+        <p role="alert" className="text-sm text-destructive">
+          {attachmentError}
+        </p>
+      )}
 
       <div className="flex items-center gap-2">
         <label
