@@ -34,10 +34,16 @@ export function createSupabaseStorage(url: string, serviceRoleKey: string): AppD
         await res.body?.cancel();
         return null;
       }
+      if (res.status === 416) {
+        // Range not satisfiable: the object exists but is empty.
+        await res.body?.cancel();
+        return { size: 0, mime: res.headers.get("content-type") ?? "", head: new Uint8Array() };
+      }
       if (!res.ok) throw new Error(`storage inspect failed: ${res.status}`);
 
       const total = res.status === 206 ? res.headers.get("content-range")?.split("/")[1] : null;
-      const size = Number(total ?? res.headers.get("content-length"));
+      const rawSize = total ?? res.headers.get("content-length");
+      const size = rawSize !== null && /^\d+$/.test(rawSize) ? Number(rawSize) : Number.NaN;
       const head = new Uint8Array(await readHead(res, SNIFF_BYTES));
       return {
         size: Number.isFinite(size) ? size : -1,

@@ -138,7 +138,7 @@
     "buckets": {
       "attachments": {
         "public": false,
-        "file_size_limit": "20MiB",
+        "file_size_limit": "10MiB",
         "allowed_mime_types": [
           "image/png",
           "image/jpeg",
