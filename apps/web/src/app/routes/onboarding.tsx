@@ -1,5 +1,4 @@
-import { ProfileSetupScreen } from "@/features/auth/profile-setup-screen";
-import { sessionQueryOptions } from "@/features/auth";
+import { ProfileSetupScreen, sessionQueryOptions } from "@/features/auth";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/onboarding")({
