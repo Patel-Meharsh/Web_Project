@@ -4,13 +4,13 @@ import type { AppDeps, AppEnv } from "../context";
 import { validate } from "../http";
 
 const DEFAULT_CATEGORIES = [
-  { name: "Salary", type: "inflow" as const, icon: "wallet", color: "green" },
-  { name: "Food & Drinks", type: "outflow" as const, icon: "utensils", color: "orange" },
-  { name: "Groceries", type: "outflow" as const, icon: "shopping-basket", color: "pink" },
-  { name: "Rent", type: "outflow" as const, icon: "house", color: "purple" },
-  { name: "Travel", type: "outflow" as const, icon: "plane", color: "blue" },
-  { name: "Bills", type: "outflow" as const, icon: "receipt", color: "teal" },
-  { name: "Savings", type: "savings" as const, icon: "piggy-bank", color: "green" },
+  { name: "Salary", type: "inflow" as const, icon: "💰", color: "green" },
+  { name: "Food & Drinks", type: "outflow" as const, icon: "🍽️", color: "orange" },
+  { name: "Groceries", type: "outflow" as const, icon: "🛒", color: "pink" },
+  { name: "Rent", type: "outflow" as const, icon: "🏠", color: "purple" },
+  { name: "Travel", type: "outflow" as const, icon: "✈️", color: "blue" },
+  { name: "Bills", type: "outflow" as const, icon: "🧾", color: "teal" },
+  { name: "Savings", type: "savings" as const, icon: "🐷", color: "green" },
 ];
 
 export function profileRoutes({ db }: AppDeps) {
@@ -86,7 +86,7 @@ export function profileRoutes({ db }: AppDeps) {
       const profile = await db.selectFrom("profiles as p")
         .innerJoin("user as u", "u.id", "p.id")
         .select(["p.name", "p.default_currency", "p.avatar_url", "p.onboarding_completed", "p.consent_at", "u.phoneNumber"])
-        .where("id", "=", userId)
+        .where("p.id", "=", userId)
         .executeTakeFirstOrThrow();
 
       return c.json(profileOutput.parse({

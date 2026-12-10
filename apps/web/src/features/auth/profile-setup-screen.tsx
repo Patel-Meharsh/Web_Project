@@ -35,7 +35,8 @@ export function ProfileSetupScreen() {
   });
   const verifyPhoneOtp = useMutation({
     mutationFn: () => api.auth.verifyOtp(`+91${phone.replace(/\D/g, "")}`, otp, true),
-    onSuccess: () => {
+    onSuccess: (session) => {
+      queryClient.setQueryData(queryKeys.session, session);
       setPhoneVerified(true);
       setPhoneError("");
     },

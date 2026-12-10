@@ -57,6 +57,7 @@ async function ledgerDetailOf(
         "l.name",
         "l.icon",
         "l.color",
+        "l.category_type",
         "l.currency",
         "l.created_at",
         "m.muted",
