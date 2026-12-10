@@ -33,8 +33,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [accepted, setAccepted] = useState(false);
-  const [resendAt, setResendAt] = useState(0);
-  const [now, setNow] = useState(Date.now());
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [attemptsLeft, setAttemptsLeft] = useState(5);
   const [socialError, setSocialError] = useState("");
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -44,13 +43,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const phoneDigits = phone.replace(/\D/g, "");
   const phoneNumber = `${countryCode}${phoneDigits}`;
   const phoneValid = phoneDigits.length === country.digits;
-  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
-
   useEffect(() => {
-    if (!resendAt || resendSeconds === 0) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), 250);
-    return () => window.clearTimeout(timer);
-  }, [now, resendAt, resendSeconds]);
+    if (resendSeconds === 0) return;
+    const timer = window.setInterval(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSeconds > 0]);
 
   const finishIntro = () => {
     window.localStorage.setItem("cashflow:intro-seen", "true");
@@ -63,8 +60,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       setStep("code");
       setCode("");
       setAttemptsLeft(5);
-      setResendAt(Date.now() + 30_000);
-      setNow(Date.now());
+      setResendSeconds(30);
     },
   });
 
@@ -83,15 +79,8 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   async function signInWith(provider: "google" | "apple") {
     setSocialError("");
     try {
-      const response = await fetch("/api/auth/sign-in/social", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider, callbackURL: `${window.location.origin}/onboarding` }),
-      });
-      const result = await response.json() as { url?: string; message?: string; error?: { message?: string } };
-      if (!response.ok || !result.url) throw new Error(result.error?.message ?? result.message ?? "This sign-in provider isn't configured yet.");
-      window.location.assign(result.url);
+      const url = await api.auth.signInSocial(provider, `${window.location.origin}/onboarding`);
+      window.location.assign(url);
     } catch (error) {
       setSocialError(error instanceof Error ? error.message : "Couldn't start social sign-in.");
     }
@@ -105,7 +94,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           <Button variant="ghost" onClick={finishIntro}>Skip</Button>
         </div>
         <div className="flex w-full max-w-sm flex-col items-center gap-7 text-center">
-          <div className="flex aspect-square w-full max-w-64 items-center justify-center rounded-[2rem] border bg-card text-7xl text-primary shadow-lg">
+          <div className="flex aspect-square w-full max-w-64 items-center justify-center rounded-3xl border bg-card text-7xl text-primary shadow-lg">
             {slide.icon}
           </div>
           <div className="space-y-3">
