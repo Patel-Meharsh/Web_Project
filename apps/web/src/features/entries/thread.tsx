@@ -1,7 +1,7 @@
 import { useMyId } from "@/features/auth";
 import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
-import type { Attachment, LedgerDetail } from "@/shared/api";
+import { ApiError, type Attachment, type LedgerDetail } from "@/shared/api";
 import { canShare, haptic, share } from "@/shared/bridge";
 import { formatDateDivider } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
@@ -9,6 +9,7 @@ import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { Money } from "@/shared/ui/money";
 import { Button } from "@/shared/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
+import { ErrorState } from "@/shared/ui/error-state";
 import { Marker, MarkerContent } from "@/shared/ui/marker";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
@@ -155,16 +156,17 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   };
 
   if (ledger.isError) {
+    const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
     return (
-      <Empty className="flex-1">
-        <EmptyHeader>
-          <EmptyTitle>Ledger not found</EmptyTitle>
-          <EmptyDescription>It may have been deleted, or you're not a member.</EmptyDescription>
-        </EmptyHeader>
-        <Button variant="outline" nativeButton={false} render={<Link to="/" />}>
-          Back to ledgers
-        </Button>
-      </Empty>
+      <ErrorState
+        title={notFound ? "Ledger not found" : "Couldn't load this ledger"}
+        description={
+          notFound
+            ? "It may have been deleted, or you're not a member."
+            : "Check your connection and try again."
+        }
+        onRetry={notFound ? undefined : () => void ledger.refetch()}
+      />
     );
   }
 
@@ -179,6 +181,12 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
         {entries.isPending ? (
           <ThreadSkeleton />
+        ) : entries.isError ? (
+          <ErrorState
+            title="Couldn't load messages"
+            description="Your ledger is safe. Check your connection and try again."
+            onRetry={() => void entries.refetch()}
+          />
         ) : rows.length === 0 ? (
           <Empty className="flex-1">
             <EmptyHeader>
