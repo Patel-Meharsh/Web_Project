@@ -1,11 +1,12 @@
 import { NewLedgerDialog } from "@/features/ledgers";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ActivityIcon, MessageCircleIcon, PlusIcon, UserIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ChartPieIcon, PlusIcon, UserIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
 
 const TABS = [
-  { to: "/", label: "Ledgers", icon: MessageCircleIcon },
-  { to: "/activity", label: "Activity", icon: ActivityIcon },
+  { to: "/", label: "Dashboard", icon: ChartPieIcon },
+  { to: "/money", label: "My Money", icon: WalletIcon },
+  { to: "/splitshare", label: "Splitshare", icon: ArrowLeftRightIcon },
   { to: "/account", label: "Account", icon: UserIcon },
 ] as const;
 
@@ -36,7 +37,7 @@ export function BottomNav() {
         <div className="flex w-20 shrink-0 justify-center">
           <button
             type="button"
-            aria-label="New ledger"
+            aria-label="New"
             onClick={() => setNewOpen(true)}
             className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-150 ease-out active:scale-95"
           >
@@ -44,7 +45,7 @@ export function BottomNav() {
           </button>
         </div>
         <Tab tab={TABS[2]} />
-        <span aria-hidden className="flex-1" />
+        <Tab tab={TABS[3]} />
       </div>
       <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} />
     </nav>

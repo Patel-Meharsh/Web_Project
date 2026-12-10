@@ -14,6 +14,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
+import { Route as AppMoneyRouteImport } from './routes/_app/money'
+import { Route as AppSplitshareRouteImport } from './routes/_app/splitshare'
 import { Route as AppLLedgerIdIndexRouteImport } from './routes/_app/l/$ledgerId/index'
 import { Route as AppLLedgerIdBalancesRouteImport } from './routes/_app/l/$ledgerId/balances'
 
@@ -41,6 +43,16 @@ const AppActivityRoute = AppActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMoneyRoute = AppMoneyRouteImport.update({
+  id: '/money',
+  path: '/money',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSplitshareRoute = AppSplitshareRouteImport.update({
+  id: '/splitshare',
+  path: '/splitshare',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLLedgerIdIndexRoute = AppLLedgerIdIndexRouteImport.update({
   id: '/l/$ledgerId/',
   path: '/l/$ledgerId/',
@@ -57,6 +69,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
   '/activity': typeof AppActivityRoute
+  '/money': typeof AppMoneyRoute
+  '/splitshare': typeof AppSplitshareRoute
   '/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/l/$ledgerId/': typeof AppLLedgerIdIndexRoute
 }
@@ -64,6 +78,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
   '/activity': typeof AppActivityRoute
+  '/money': typeof AppMoneyRoute
+  '/splitshare': typeof AppSplitshareRoute
   '/': typeof AppIndexRoute
   '/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/l/$ledgerId': typeof AppLLedgerIdIndexRoute
@@ -74,6 +90,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/activity': typeof AppActivityRoute
+  '/_app/money': typeof AppMoneyRoute
+  '/_app/splitshare': typeof AppSplitshareRoute
   '/_app/': typeof AppIndexRoute
   '/_app/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/_app/l/$ledgerId/': typeof AppLLedgerIdIndexRoute
@@ -85,6 +103,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/account'
     | '/activity'
+    | '/money'
+    | '/splitshare'
     | '/l/$ledgerId/balances'
     | '/l/$ledgerId/'
   fileRoutesByTo: FileRoutesByTo
@@ -92,6 +112,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/account'
     | '/activity'
+    | '/money'
+    | '/splitshare'
     | '/'
     | '/l/$ledgerId/balances'
     | '/l/$ledgerId'
@@ -101,6 +123,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/account'
     | '/_app/activity'
+    | '/_app/money'
+    | '/_app/splitshare'
     | '/_app/'
     | '/_app/l/$ledgerId/balances'
     | '/_app/l/$ledgerId/'
@@ -168,6 +192,8 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppActivityRoute: typeof AppActivityRoute
+  AppMoneyRoute: typeof AppMoneyRoute
+  AppSplitshareRoute: typeof AppSplitshareRoute
   AppIndexRoute: typeof AppIndexRoute
   AppLLedgerIdBalancesRoute: typeof AppLLedgerIdBalancesRoute
   AppLLedgerIdIndexRoute: typeof AppLLedgerIdIndexRoute
@@ -176,6 +202,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppActivityRoute: AppActivityRoute,
+  AppMoneyRoute: AppMoneyRoute,
+  AppSplitshareRoute: AppSplitshareRoute,
   AppIndexRoute: AppIndexRoute,
   AppLLedgerIdBalancesRoute: AppLLedgerIdBalancesRoute,
   AppLLedgerIdIndexRoute: AppLLedgerIdIndexRoute,
