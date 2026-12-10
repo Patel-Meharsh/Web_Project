@@ -240,7 +240,7 @@ function TransactionComposer({
         </Button>
         <Button
           type="submit"
-          className="col-start-3 row-start-1 h-10 w-18.5 shrink-0 rounded-pill text-base font-bold sm:order-4"
+          className="col-start-3 row-start-1 h-10 w-18 shrink-0 rounded-pill text-base font-bold sm:order-4"
           disabled={!canSend}
           aria-label="Send"
         >
