@@ -48,7 +48,7 @@ export function AppLayout() {
       pathname.startsWith("/money") ||
       pathname.startsWith("/splitshare") ||
       pathname.startsWith("/l/");
-    const scope = pathname.startsWith("/splitshare") ? "splitshare" : "money";
+    const scope = pathname.startsWith("/splitshare") ? "splitshare" : pathname.startsWith("/money") ? "money" : "all";
     return (
       <div className="flex h-full">
         <aside className="flex w-16 shrink-0 flex-col items-center border-r bg-background">

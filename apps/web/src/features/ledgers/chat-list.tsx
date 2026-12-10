@@ -125,7 +125,7 @@ export function ChatList({
             </Button>
           </EmptyContent>
         </Empty>
-      ) : ledgers.data.length === 0 ? (
+      ) : (visible?.length ?? 0) === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No ledgers yet</EmptyTitle>
@@ -150,7 +150,7 @@ export function ChatList({
       )}
 
       <LedgerSearch
-        ledgers={ledgers.data ?? []}
+        ledgers={visible ?? []}
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onNewLedger={() => setNewOpen(true)}
