@@ -158,7 +158,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
     const slide = INTRO[introIndex]!;
     return (
       <main
-        className="relative flex min-h-full flex-col items-center justify-between overflow-hidden bg-background px-6 py-10 pt-safe pb-safe"
+        className="relative grid min-h-full grid-cols-1 items-center justify-items-center gap-8 overflow-hidden bg-background px-6 py-8 pt-safe pb-safe lg:grid-cols-[minmax(0,1fr)_minmax(24rem,34rem)] lg:gap-16 lg:px-12 lg:py-12 xl:px-20"
         onTouchStart={(event) => setTouchStart(event.changedTouches[0]?.clientX ?? null)}
         onTouchEnd={(event) => {
           const end = event.changedTouches[0]?.clientX;
@@ -169,7 +169,14 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           setTouchStart(null);
         }}
       >
-        <div className="flex w-full max-w-sm justify-end">
+        <aside className="hidden max-w-2xl justify-self-center lg:block">
+          <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">A clearer way to manage money</p>
+          <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Small money habits. A much clearer picture.</h2>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Get to know the tools that help you track spending, share expenses and stay on top of your budget.</p>
+        </aside>
+        <section className="flex min-h-[36rem] w-full max-w-xl flex-col justify-between gap-8 lg:min-h-[42rem] lg:justify-self-end">
+        <div className="flex w-full max-w-sm justify-end lg:max-w-none">
           <Button variant="ghost" onClick={finishIntro}>
             Skip
           </Button>
@@ -211,6 +218,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
             {introIndex !== INTRO.length - 1 && <ArrowRightIcon data-icon="inline-end" />}
           </Button>
         </div>
+        </section>
       </main>
     );
   }
