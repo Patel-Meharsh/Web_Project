@@ -19,3 +19,41 @@ test("phone OTP sign-in creates a verified user and a session", async ({ page })
 
   await page.context().storageState({ path: SESSION_FILE });
 });
+
+
+test("new user completes profile setup and receives default categories once", async ({ page }) => {
+  await signInWithOtp(page);
+  await page.goto("/");
+
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Full name").fill("Cashflow Test User");
+  await page.getByRole("combobox", { name: "Search default currency" }).fill("USD");
+  await page.getByText("I agree to the Terms of Service and Privacy Policy.").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page).toHaveURL(/\/money$/);
+  const sessionResponse = await page.request.get("/api/auth/get-session");
+  expect(sessionResponse.ok()).toBe(true);
+  const session = (await sessionResponse.json()) as { user: { id: string } };
+
+  const [profile] = await query<{ default_currency: string; onboarding_completed: boolean }>(
+    "select default_currency, onboarding_completed from public.profiles where id = $1",
+    [session.user.id],
+  );
+  expect(profile?.default_currency).toBe("USD");
+  expect(profile?.onboarding_completed).toBe(true);
+
+  const [categories] = await query<{ count: string }>(
+    "select count(*)::text as count from public.ledgers where owner_id = $1 and kind = 'category'",
+    [session.user.id],
+  );
+  expect(categories?.count).toBe("7");
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/money$/);
+  const [categoriesAfterReload] = await query<{ count: string }>(
+    "select count(*)::text as count from public.ledgers where owner_id = $1 and kind = 'category'",
+    [session.user.id],
+  );
+  expect(categoriesAfterReload?.count).toBe("7");
+});
