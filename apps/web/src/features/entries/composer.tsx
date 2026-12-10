@@ -208,7 +208,7 @@ function TransactionComposer({
       <div className="flex items-center gap-2">
         <label
           className={cn(
-            "flex h-11 w-36 shrink-0 items-center gap-2 text-lg",
+            "flex h-11 w-22 shrink-0 items-center gap-2 text-base sm:w-36 sm:text-lg",
             amountInvalid && "text-destructive",
           )}
         >
@@ -216,7 +216,7 @@ function TransactionComposer({
           <input
             inputMode="decimal"
             autoComplete="off"
-            placeholder="Enter amount"
+            placeholder="Amount"
             aria-label="Amount"
             aria-invalid={amountInvalid || undefined}
             className="w-full min-w-0 bg-transparent tabular outline-none placeholder:text-muted-foreground"
