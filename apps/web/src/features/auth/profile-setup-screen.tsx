@@ -35,10 +35,9 @@ export function ProfileSetupScreen() {
   });
   const verifyPhoneOtp = useMutation({
     mutationFn: () => api.auth.verifyOtp(`+91${phone.replace(/\D/g, "")}`, otp, true),
-    onSuccess: async () => {
+    onSuccess: () => {
       setPhoneVerified(true);
       setPhoneError("");
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
     onError: () => { setOtp(""); setPhoneError("That code is incorrect or expired. Try again."); },
   });
@@ -91,7 +90,7 @@ export function ProfileSetupScreen() {
             ) : (
               <Field>
                 <FieldLabel htmlFor="profile-otp">Six-digit verification code</FieldLabel>
-                <InputOTP id="profile-otp" maxLength={6} pattern={REGEXP_ONLY_DIGITS} inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={setOtp} onComplete={() => verifyPhoneOtp.mutate()} disabled={verifyPhoneOtp.isPending}>
+                <InputOTP id="profile-otp" maxLength={6} pattern={REGEXP_ONLY_DIGITS} inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={setOtp} disabled={verifyPhoneOtp.isPending}>
                   <InputOTPGroup>{Array.from({ length: 6 }, (_, index) => <InputOTPSlot key={index} index={index} />)}</InputOTPGroup>
                 </InputOTP>
                 <Button type="button" disabled={otp.length !== 6 || verifyPhoneOtp.isPending} onClick={() => verifyPhoneOtp.mutate()}>

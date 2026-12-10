@@ -21,6 +21,7 @@ import { Switch } from "@/shared/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOutIcon } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 const THEMES = [
@@ -61,6 +62,7 @@ function AppLockItem() {
 }
 
 export function AccountScreen() {
+  const navigate = useNavigate();
   const session = useSession();
   const signOut = useSignOut();
   const { preference, setPreference } = useThemeStore();
@@ -126,7 +128,11 @@ export function AccountScreen() {
           variant="destructive"
           size="lg"
           disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
+          onClick={() => {
+            if (window.confirm("Sign out of Cashflow? You will need to verify your phone number again to sign in.")) {
+              signOut.mutate(undefined, { onSuccess: () => void navigate({ to: "/login" }) });
+            }
+          }}
         >
           <LogOutIcon data-icon="inline-start" />
           Sign out
