@@ -4,8 +4,9 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/s
 import { InputGroup, InputGroupInput } from "@/shared/ui/input-group";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
+import { Command, CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 
@@ -85,6 +86,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const [socialError, setSocialError] = useState("");
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [introIndex, setIntroIndex] = useState(0);
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
   const [showIntro, setShowIntro] = useState(
     () => window.localStorage.getItem("cashflow:intro-seen") !== "true",
   );
@@ -143,7 +145,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
     const slide = INTRO[introIndex]!;
     return (
       <main
-        className="flex min-h-full flex-col items-center justify-between px-6 py-10 pt-safe pb-safe"
+        className="relative flex min-h-full flex-col items-center justify-between overflow-hidden bg-background px-6 py-10 pt-safe pb-safe"
         onTouchStart={(event) => setTouchStart(event.changedTouches[0]?.clientX ?? null)}
         onTouchEnd={(event) => {
           const end = event.changedTouches[0]?.clientX;
@@ -160,7 +162,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           </Button>
         </div>
         <div className="flex w-full max-w-sm flex-col items-center gap-7 text-center">
-          <div className="flex aspect-square w-full max-w-64 items-center justify-center rounded-3xl border bg-card text-7xl text-primary shadow-lg">
+          <div className="relative flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-[2rem] border border-primary/20 bg-gradient-to-br from-primary/15 via-card to-card text-7xl text-primary shadow-2xl shadow-primary/10">
             {slide.icon}
           </div>
           <div className="space-y-3">
@@ -201,13 +203,15 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <main className="flex min-h-full flex-col items-center justify-center gap-8 px-6 pt-safe pb-safe">
-      <div className="flex w-full max-w-sm flex-col gap-2 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl text-primary-foreground">
+    <main className="relative flex min-h-full flex-col items-center justify-center gap-7 overflow-hidden bg-background px-5 py-8 pt-safe pb-safe">
+      <div aria-hidden className="pointer-events-none absolute -top-36 left-1/2 size-[26rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[100px]" />
+      <div className="relative z-10 flex w-full max-w-sm flex-col gap-2 rounded-3xl border border-border/70 bg-card/75 px-6 py-7 text-center shadow-xl shadow-black/10 backdrop-blur-xl">
+        <div className="mx-auto mb-1 flex size-16 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
           ₹
         </div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Cashflow</h1>
-        <p className="text-sm text-muted-foreground">
+        <div className="mx-auto mb-1 flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary"><SparklesIcon className="size-3.5" /> Money, made clear</div>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">Cashflow</h1>
+        <p className="mx-auto max-w-xs text-sm leading-6 text-muted-foreground">
           {step === "phone"
             ? "Sign in with your phone number. We'll text you a code."
             : `Enter the ${OTP_LENGTH}-digit code sent to ${countryCode} ${phoneDigits}`}
@@ -216,7 +220,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
       {step === "phone" ? (
         <form
-          className="w-full max-w-sm"
+          className="relative z-10 w-full max-w-sm rounded-3xl border border-border/70 bg-card/70 p-5 shadow-xl shadow-black/10 backdrop-blur-xl sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             if (phoneValid && accepted) sendOtp.mutate();
@@ -226,22 +230,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
             <Field data-invalid={sendOtp.isError || undefined}>
               <FieldLabel htmlFor="phone">Phone number</FieldLabel>
               <div className="flex gap-2">
-                <select
-                  aria-label="Country calling code"
-                  value={countryName}
-                  onChange={(event) => {
-                    setCountryName(event.target.value);
-                    setPhone("");
-                  }}
-                  className="h-11 w-28 shrink-0 rounded-input border border-input bg-background px-2 text-sm"
-                >
-                  {COUNTRIES.map((item) => (
-                    <option key={item.name} value={item.name}>
-                      {item.code} · {item.name}
-                    </option>
-                  ))}
-                </select>
-                <InputGroup className="h-11 min-w-0 flex-1">
+                <Button type="button" variant="outline" aria-label="Choose country calling code" className="h-12 w-32 shrink-0 justify-between rounded-xl border-input bg-input/50 px-3 text-sm" onClick={() => setCountryPickerOpen(true)}>
+                  <span className="truncate">{country.code} · {country.name === "United States" ? "US" : country.name === "United Kingdom" ? "UK" : country.name === "United Arab Emirates" ? "UAE" : country.name}</span>
+                  <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
+                </Button>
+                <InputGroup className="h-12 min-w-0 flex-1 rounded-xl bg-input/50">
                   <InputGroupInput
                     id="phone"
                     type="tel"
@@ -278,6 +271,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
             <Button
               type="submit"
               size="lg"
+              className="h-12 w-full rounded-xl text-base font-semibold shadow-lg shadow-primary/15 transition-transform active:scale-[0.99]"
               disabled={!phoneValid || !accepted || sendOtp.isPending}
             >
               {sendOtp.isPending && <Spinner data-icon="inline-start" />}
@@ -289,7 +283,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
             or continue with
             <span className="h-px flex-1 bg-border" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>button]:h-11 [&>button]:rounded-xl">
             <Button type="button" variant="outline" onClick={() => void signInWith("google")}>
               Google
             </Button>
@@ -304,7 +298,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           )}
         </form>
       ) : (
-        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+        <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-6 rounded-3xl border border-border/70 bg-card/75 p-6 shadow-xl backdrop-blur-xl">
           <Field data-invalid={verify.isError || undefined} className="items-center">
             <FieldLabel htmlFor="otp" className="sr-only">
               One-time code
@@ -337,7 +331,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
               </FieldError>
             )}
           </Field>
-          <div className="flex w-full items-center justify-between">
+          <div className="flex w-full items-center justify-between border-t border-border/70 pt-4">
             <Button
               variant="ghost"
               onClick={() => {
@@ -366,6 +360,9 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           {verify.isPending && <Spinner />}
         </div>
       )}
+      <CommandDialog open={countryPickerOpen} onOpenChange={setCountryPickerOpen} title="Choose your country" description="Search by country or calling code." className="max-w-md">
+        <Command><CommandInput placeholder="Search country or code..." /><CommandList><CommandEmpty>No country found.</CommandEmpty>{COUNTRIES.map((item) => <CommandItem key={item.name} value={`${item.name} ${item.code}`} onSelect={() => { setCountryName(item.name); setPhone(""); setCountryPickerOpen(false); }} className="min-h-11 px-3"><span className="flex-1">{item.name}</span><span className="text-muted-foreground">{item.code}</span>{countryName === item.name && <CheckIcon className="size-4 text-primary" />}</CommandItem>)}</CommandList></Command>
+      </CommandDialog>
     </main>
   );
 }

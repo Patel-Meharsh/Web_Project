@@ -4,9 +4,11 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/s
 import { Input } from "@/shared/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
+import { Command, CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const CURRENCIES = [
@@ -34,6 +36,7 @@ export function ProfileSetupScreen() {
   const name = nameOverride ?? profile.data?.name ?? "";
   const currency = currencyOverride ?? profile.data?.defaultCurrency ?? "INR";
   const [accepted, setAccepted] = useState(false);
+  const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -107,20 +110,22 @@ export function ProfileSetupScreen() {
   const validPhone = /^\d{10}$/.test(phone.replace(/\D/g, ""));
 
   return (
-    <main className="flex min-h-full items-center justify-center px-5 py-10">
+    <main className="relative flex min-h-full items-center justify-center overflow-hidden bg-background px-5 py-8">
+      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[110px]" />
       <form
-        className="flex w-full max-w-md flex-col gap-7"
+        className="relative z-10 flex w-full max-w-md flex-col gap-7 rounded-3xl border border-border/70 bg-card/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8"
         onSubmit={(event) => {
           event.preventDefault();
           if (!needsPhone && name.trim().length >= 2 && accepted) save.mutate();
         }}
       >
-        <header className="space-y-2 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl text-primary-foreground">
+        <header className="space-y-3 text-center">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
             ₹
           </div>
-          <h1 className="font-heading text-2xl font-bold">Let's set up your profile</h1>
-          <p className="text-sm text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary"><SparklesIcon className="size-3.5" /> One last step</div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight">Let's set up your profile</h1>
+          <p className="mx-auto max-w-xs text-sm leading-6 text-muted-foreground">
             A couple of details before you start tracking your money.
           </p>
         </header>
@@ -214,18 +219,7 @@ export function ProfileSetupScreen() {
           </Field>
           <Field>
             <FieldLabel htmlFor="profile-currency">Default currency</FieldLabel>
-            <select
-              id="profile-currency"
-              value={currency}
-              onChange={(event) => setCurrencyOverride(event.target.value)}
-              className="h-11 w-full rounded-input border border-input bg-background px-3 text-sm"
-            >
-              {CURRENCIES.map(([currencyCode, label]) => (
-                <option key={currencyCode} value={currencyCode}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <Button id="profile-currency" type="button" variant="outline" className="h-12 w-full justify-between rounded-xl border-input bg-input/50 px-3 font-normal" onClick={() => setCurrencyPickerOpen(true)}><span className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{currency}</span><span className="truncate text-left">{CURRENCIES.find(([currencyCode]) => currencyCode === currency)?.[1] ?? currency}</span></span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
           </Field>
           <label className="flex items-start gap-3 text-sm leading-5">
             <input
@@ -244,12 +238,16 @@ export function ProfileSetupScreen() {
           <Button
             type="submit"
             size="lg"
+            className="h-12 w-full rounded-xl text-base font-semibold shadow-lg shadow-primary/15"
             disabled={needsPhone || name.trim().length < 2 || !accepted || save.isPending}
           >
             {save.isPending && <Spinner data-icon="inline-start" />}Continue
           </Button>
         </FieldGroup>
       </form>
+      <CommandDialog open={currencyPickerOpen} onOpenChange={setCurrencyPickerOpen} title="Choose your currency" description="Search by currency name or code." className="max-w-md">
+        <Command><CommandInput placeholder="Search currency or code..." /><CommandList><CommandEmpty>No currency found.</CommandEmpty>{CURRENCIES.map(([currencyCode, label]) => <CommandItem key={currencyCode} value={`${currencyCode} ${label}`} onSelect={() => { setCurrencyOverride(currencyCode); setCurrencyPickerOpen(false); }} className="min-h-12 px-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{currencyCode}</span><span className="flex-1">{label}</span>{currency === currencyCode && <CheckIcon className="size-4 text-primary" />}</CommandItem>)}</CommandList></Command>
+      </CommandDialog>
     </main>
   );
 }
