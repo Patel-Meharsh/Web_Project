@@ -172,6 +172,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppActivityRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/money': {
+      id: '/_app/money'
+      path: '/money'
+      fullPath: '/money'
+      preLoaderRoute: typeof AppMoneyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/splitshare': {
+      id: '/_app/splitshare'
+      path: '/splitshare'
+      fullPath: '/splitshare'
+      preLoaderRoute: typeof AppSplitshareRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/l/$ledgerId/': {
       id: '/_app/l/$ledgerId/'
       path: '/l/$ledgerId'
