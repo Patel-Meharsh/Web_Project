@@ -17,6 +17,33 @@ const COUNTRIES = [
   { name: "United Arab Emirates", code: "+971", digits: 9 },
   { name: "Australia", code: "+61", digits: 9 },
   { name: "Canada", code: "+1", digits: 10 },
+  { name: "Singapore", code: "+65", digits: 8 },
+  { name: "New Zealand", code: "+64", digits: 9 },
+  { name: "Germany", code: "+49", digits: 10 },
+  { name: "France", code: "+33", digits: 9 },
+  { name: "Italy", code: "+39", digits: 10 },
+  { name: "Spain", code: "+34", digits: 9 },
+  { name: "Netherlands", code: "+31", digits: 9 },
+  { name: "Ireland", code: "+353", digits: 9 },
+  { name: "Switzerland", code: "+41", digits: 9 },
+  { name: "South Africa", code: "+27", digits: 9 },
+  { name: "Saudi Arabia", code: "+966", digits: 9 },
+  { name: "Qatar", code: "+974", digits: 8 },
+  { name: "Kuwait", code: "+965", digits: 8 },
+  { name: "Oman", code: "+968", digits: 8 },
+  { name: "Pakistan", code: "+92", digits: 10 },
+  { name: "Bangladesh", code: "+880", digits: 10 },
+  { name: "Sri Lanka", code: "+94", digits: 9 },
+  { name: "Malaysia", code: "+60", digits: 9 },
+  { name: "Thailand", code: "+66", digits: 9 },
+  { name: "Indonesia", code: "+62", digits: 10 },
+  { name: "Philippines", code: "+63", digits: 10 },
+  { name: "Japan", code: "+81", digits: 10 },
+  { name: "South Korea", code: "+82", digits: 10 },
+  { name: "China", code: "+86", digits: 11 },
+  { name: "Brazil", code: "+55", digits: 11 },
+  { name: "Mexico", code: "+52", digits: 10 },
+  { name: "Turkey", code: "+90", digits: 10 },
 ];
 const INTRO = [
   {
@@ -49,7 +76,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [phone, setPhone] = useState("");
-  const [countryCode, setCountryCode] = useState("+91");
+  const [countryName, setCountryName] = useState("India");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [accepted, setAccepted] = useState(false);
@@ -61,7 +88,8 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const [showIntro, setShowIntro] = useState(
     () => window.localStorage.getItem("cashflow:intro-seen") !== "true",
   );
-  const country = COUNTRIES.find((item) => item.code === countryCode) ?? COUNTRIES[0]!;
+  const country = COUNTRIES.find((item) => item.name === countryName) ?? COUNTRIES[0]!;
+  const countryCode = country.code;
   const phoneDigits = phone.replace(/\D/g, "");
   const phoneNumber = `${countryCode}${phoneDigits}`;
   const phoneValid = phoneDigits.length === country.digits;
@@ -200,15 +228,15 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
               <div className="flex gap-2">
                 <select
                   aria-label="Country calling code"
-                  value={countryCode}
+                  value={countryName}
                   onChange={(event) => {
-                    setCountryCode(event.target.value);
+                    setCountryName(event.target.value);
                     setPhone("");
                   }}
                   className="h-11 w-28 shrink-0 rounded-input border border-input bg-background px-2 text-sm"
                 >
                   {COUNTRIES.map((item) => (
-                    <option key={item.name} value={item.code}>
+                    <option key={item.name} value={item.name}>
                       {item.code} · {item.name}
                     </option>
                   ))}
