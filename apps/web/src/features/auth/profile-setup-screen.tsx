@@ -104,7 +104,7 @@ export function ProfileSetupScreen() {
   if (profile.isError)
     return (
       <main className="flex min-h-full items-center justify-center p-6">
-        <div className="space-y-3 text-center">
+        <div className="space-y-3 text-center lg:col-span-2 lg:text-left">
           <p>Couldn't load your profile.</p>
           <Button variant="outline" onClick={() => void profile.refetch()}>
             Try again
@@ -117,27 +117,39 @@ export function ProfileSetupScreen() {
   const validPhone = /^\d{10}$/.test(phone.replace(/\D/g, ""));
 
   return (
-    <main className="relative flex min-h-full items-center justify-center overflow-hidden bg-background px-5 py-8">
+    <main className="relative grid min-h-full grid-cols-1 items-center justify-items-center gap-8 overflow-hidden bg-background px-5 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(34rem,42rem)] lg:gap-16 lg:px-12 lg:py-12 xl:px-20">
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[110px]" />
+
+      <aside className="hidden max-w-2xl justify-self-center lg:block">
+        <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">Make it yours</p>
+        <h1 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">A better view of your money starts here.</h1>
+        <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Set up the details that make Cashflow useful from day one. You can update your preferences later.</p>
+        <ol className="mt-10 max-w-lg space-y-5">
+          <li className="flex items-start gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">1</span><span><strong className="block text-base">Your profile</strong><span className="text-sm text-muted-foreground">Choose the name you want to use.</span></span></li>
+          <li className="flex items-start gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">2</span><span><strong className="block text-base">Your currency</strong><span className="text-sm text-muted-foreground">Set the currency used for your money records.</span></span></li>
+          <li className="flex items-start gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">3</span><span><strong className="block text-base">You're ready</strong><span className="text-sm text-muted-foreground">Continue to your Cashflow workspace.</span></span></li>
+        </ol>
+      </aside>
       <form
-        className="relative z-10 flex w-full max-w-md flex-col gap-7 rounded-3xl border border-border/70 bg-card/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8"
+        className="relative z-10 flex w-full max-w-2xl flex-col gap-6 rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-7 lg:grid lg:grid-cols-2 lg:gap-7 lg:p-8"
         onSubmit={(event) => {
           event.preventDefault();
           if (!needsPhone && name.trim().length >= 2 && accepted) save.mutate();
         }}
       >
         <header className="space-y-3 text-center">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-[20px] lg:mx-0 bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
             ₹
           </div>
-          <div className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary"><SparklesIcon className="size-3.5" /> One last step</div>
+          <div className="flex items-center justify-center gap-2 text-[11px] lg:justify-start font-semibold uppercase tracking-[0.2em] text-primary"><SparklesIcon className="size-3.5" /> One last step</div>
           <h1 className="font-heading text-2xl font-bold tracking-tight">Let's set up your profile</h1>
-          <p className="mx-auto max-w-xs text-sm leading-6 text-muted-foreground">
+          <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground lg:mx-0">
             A couple of details before you start tracking your money.
           </p>
         </header>
         {needsPhone && (
-          <FieldGroup>
+          <FieldGroup className="lg:col-span-2">
             <Field>
               <FieldLabel htmlFor="social-phone">Verify your mobile number</FieldLabel>
               <div className="flex gap-2">
@@ -207,11 +219,11 @@ export function ProfileSetupScreen() {
           </FieldGroup>
         )}
         {phoneVerified && (
-          <p className="rounded-input border border-primary/30 bg-primary/5 p-3 text-sm text-primary">
+          <p className="rounded-input border border-primary/30 bg-primary/5 p-3 text-sm text-primary lg:col-span-2">
             Mobile number verified.
           </p>
         )}
-        <FieldGroup>
+        <FieldGroup className="lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start">
           <Field data-invalid={name.trim().length > 0 && name.trim().length < 2}>
             <FieldLabel htmlFor="profile-name">Full name</FieldLabel>
             <Input
@@ -226,9 +238,9 @@ export function ProfileSetupScreen() {
           </Field>
           <Field>
             <FieldLabel htmlFor="profile-currency">Default currency</FieldLabel>
-            <Button id="profile-currency" type="button" variant="outline" className="h-12 w-full justify-between rounded-xl border-input bg-input/50 px-3 font-normal" onClick={() => setCurrencyPickerOpen(true)}><span className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{currency}</span><span className="truncate text-left">{CURRENCIES.find(([currencyCode]) => currencyCode === currency)?.[1] ?? currency}</span></span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
+            <Button id="profile-currency" type="button" variant="outline" className="h-[50px] w-full justify-between rounded-[15px] border-input bg-input px-3 font-normal" onClick={() => setCurrencyPickerOpen(true)}><span className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{currency}</span><span className="truncate text-left">{CURRENCIES.find(([currencyCode]) => currencyCode === currency)?.[1] ?? currency}</span></span><ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" /></Button>
           </Field>
-          <label className="flex items-start gap-3 text-sm leading-5">
+          <label className="flex items-start gap-3 text-sm leading-5 lg:col-span-2">
             <input
               type="checkbox"
               checked={accepted}
@@ -245,7 +257,7 @@ export function ProfileSetupScreen() {
           <Button
             type="submit"
             size="lg"
-            className="h-12 w-full rounded-xl text-base font-semibold shadow-lg shadow-primary/15"
+            className="h-12 w-full rounded-[15px] text-base font-semibold lg:col-span-2"
             disabled={needsPhone || name.trim().length < 2 || !accepted || save.isPending}
           >
             {save.isPending && <Spinner data-icon="inline-start" />}Continue
@@ -257,7 +269,7 @@ export function ProfileSetupScreen() {
         onOpenChange={setCurrencyPickerOpen}
         title="Choose your currency"
         description="Search by currency name or code."
-        className="max-w-md"
+        className="max-w-lg"
       >
         <Command>
           <CommandInput placeholder="Search currency or code..." />

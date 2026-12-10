@@ -216,15 +216,28 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <main className="relative flex min-h-full flex-col items-center justify-center gap-7 overflow-hidden bg-background px-5 py-8 pt-safe pb-safe">
+    <main className="relative grid min-h-full grid-cols-1 items-center justify-items-center gap-8 overflow-hidden bg-background px-5 py-8 pt-safe pb-safe lg:grid-cols-[minmax(0,1fr)_minmax(26rem,34rem)] lg:gap-16 lg:px-12 lg:py-12 xl:px-20">
       <div aria-hidden className="pointer-events-none absolute -top-36 left-1/2 size-[26rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[100px]" />
-      <div className="relative z-10 flex w-full max-w-sm flex-col gap-2 rounded-3xl border border-border/70 bg-card/75 px-6 py-7 text-center shadow-xl shadow-black/10 backdrop-blur-xl">
-        <div className="mx-auto mb-1 flex size-16 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
+
+      <aside className="hidden max-w-2xl justify-self-center lg:block">
+        <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">Money, made clear</p>
+        <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Your money deserves a clearer picture.</h2>
+        <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Track spending, manage shared expenses and understand your finances—all in one calm, organised workspace.</p>
+        <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
+          <div className="rounded-[15px] border border-border bg-card p-4"><p className="text-sm font-semibold">Track</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Everyday income and expenses</p></div>
+          <div className="rounded-[15px] border border-border bg-card p-4"><p className="text-sm font-semibold">Share</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Group spending and balances</p></div>
+          <div className="rounded-[15px] border border-border bg-card p-4"><p className="text-sm font-semibold">Understand</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Budgets and monthly trends</p></div>
+        </div>
+      </aside>
+      <section className="relative z-10 flex w-full max-w-xl flex-col gap-6 lg:justify-self-end">
+      <div className="flex w-full flex-col gap-2 px-1 py-2 text-center lg:text-left">
+        <div className="mx-auto mb-1 flex size-16 lg:mx-0 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
           ₹
         </div>
-        <div className="mx-auto mb-1 flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary"><SparklesIcon className="size-3.5" /> Money, made clear</div>
+        <div className="mx-auto mb-1 flex items-center justify-center gap-2 text-[11px] lg:mx-0 lg:justify-start font-semibold uppercase tracking-[0.22em] text-primary"><SparklesIcon className="size-3.5" /> Money, made clear</div>
         <h1 className="font-heading text-3xl font-bold tracking-tight">Cashflow</h1>
-        <p className="mx-auto max-w-xs text-sm leading-6 text-muted-foreground">
+        <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground lg:mx-0">
           {step === "phone"
             ? "Sign in with your phone number. We'll text you a code."
             : `Enter the ${OTP_LENGTH}-digit code sent to ${countryCode} ${phoneDigits}`}
@@ -233,7 +246,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
       {step === "phone" ? (
         <form
-          className="relative z-10 w-full max-w-sm rounded-3xl border border-border/70 bg-card/70 p-5 shadow-xl shadow-black/10 backdrop-blur-xl sm:p-6"
+          className="w-full rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-7 lg:p-8"
           onSubmit={(event) => {
             event.preventDefault();
             if (phoneValid && accepted) sendOtp.mutate();
@@ -311,7 +324,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           )}
         </form>
       ) : (
-        <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-6 rounded-3xl border border-border/70 bg-card/75 p-6 shadow-xl backdrop-blur-xl">
+        <div className="w-full rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-7 lg:p-8">
           <Field data-invalid={verify.isError || undefined} className="items-center">
             <FieldLabel htmlFor="otp" className="sr-only">
               One-time code
@@ -373,6 +386,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           {verify.isPending && <Spinner />}
         </div>
       )}
+      </section>
       <CommandDialog
         open={countryPickerOpen}
         onOpenChange={setCountryPickerOpen}
