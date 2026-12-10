@@ -104,7 +104,7 @@ export function ProfileSetupScreen() {
   if (profile.isError)
     return (
       <main className="flex min-h-full items-center justify-center p-6">
-        <div className="space-y-3 text-center lg:col-span-2 lg:text-left">
+        <div className="space-y-3 text-center">
           <p>Couldn't load your profile.</p>
           <Button variant="outline" onClick={() => void profile.refetch()}>
             Try again
@@ -138,7 +138,7 @@ export function ProfileSetupScreen() {
           if (!needsPhone && name.trim().length >= 2 && accepted) save.mutate();
         }}
       >
-        <header className="space-y-3 text-center">
+        <header className="space-y-3 text-center lg:col-span-2 lg:text-left">
           <div className="mx-auto flex size-16 items-center justify-center rounded-[20px] lg:mx-0 bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
             ₹
           </div>
