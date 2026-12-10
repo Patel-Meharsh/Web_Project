@@ -130,6 +130,9 @@ export function createMockApi({
         profileComplete = false;
         return wait(session);
       },
+      async signInSocial() {
+        throw new ApiError(501, "Social sign-in is not available in mock mode");
+      },
       async signOut() {
         session = null;
         await wait(undefined);
