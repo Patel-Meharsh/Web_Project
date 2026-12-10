@@ -60,7 +60,8 @@ export function ProfileSetupScreen() {
 
   const save = useMutation({
     mutationFn: () => api.profile.update({ name: name.trim(), defaultCurrency: currency, consentAccepted: true }),
-    onSuccess: async () => {
+    onSuccess: async (updatedProfile) => {
+      queryClient.setQueryData(["profile"], updatedProfile);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.session }),
         queryClient.invalidateQueries({ queryKey: queryKeys.ledgers }),

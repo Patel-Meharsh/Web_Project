@@ -40,6 +40,7 @@ export function createMockApi({
   const uploads = new Map<string, Attachment>();
   let session: Session | null = signedIn ? { user: { id: db.me.id, name: db.me.name, phoneNumber: db.me.phone } } : null;
   let profileComplete = signedIn;
+  let defaultCurrency = "INR";
   let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
 
   const wait = <T>(value: T) =>
@@ -137,11 +138,12 @@ export function createMockApi({
     profile: {
       async get() {
         requireSession();
-        return wait({ name: session!.user.name, defaultCurrency: "INR", avatarUrl: null, onboardingComplete: profileComplete, consentAt: null, phoneNumber: session!.user.phoneNumber ?? null });
+        return wait({ name: session!.user.name, defaultCurrency, avatarUrl: null, onboardingComplete: profileComplete, consentAt: null, phoneNumber: session!.user.phoneNumber ?? null });
       },
       async update(input) {
         requireSession();
         session!.user.name = input.name;
+        defaultCurrency = input.defaultCurrency;
         profileComplete = true;
         return wait({ name: input.name, defaultCurrency: input.defaultCurrency, avatarUrl: null, onboardingComplete: true, consentAt: new Date().toISOString(), phoneNumber: session!.user.phoneNumber ?? null });
       },
