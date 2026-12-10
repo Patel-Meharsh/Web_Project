@@ -36,7 +36,7 @@ export function ProfileSetupScreen() {
     if (resendSeconds === 0) return;
     const timer = window.setInterval(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, [resendSeconds > 0]);
+  }, [resendSeconds]);
 
   const sendPhoneOtp = useMutation({
     mutationFn: () => api.auth.sendOtp(`+91${phone.replace(/\D/g, "")}`),
