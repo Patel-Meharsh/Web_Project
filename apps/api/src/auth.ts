@@ -45,6 +45,7 @@ export function createAuth(opts: { env: AuthEnv; pool: Pool; db: Kysely<DB>; sms
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
+    session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     trustedOrigins: social.apple ? [env.WEB_ORIGIN, "https://appleid.apple.com"] : [env.WEB_ORIGIN],
     socialProviders: social,
     rateLimit: {
@@ -57,6 +58,9 @@ export function createAuth(opts: { env: AuthEnv; pool: Pool; db: Kysely<DB>; sms
     },
     plugins: [
       phoneNumber({
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 5,
         sendOTP: ({ phoneNumber, code }) => sms.sendOtp(phoneNumber, code),
         signUpOnVerification: {
           getTempEmail: (phone) => `${phone.replace(/\D/g, "")}@phone.cashflow.invalid`,

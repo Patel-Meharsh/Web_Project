@@ -85,6 +85,7 @@ async function ledgerDetailOf(
     name: ledger.name,
     icon: ledger.icon,
     color: ledger.color,
+    categoryType: ledger.category_type,
     currency: ledger.currency,
     muted: ledger.muted,
     myBalance: ledger.my_balance,
@@ -133,6 +134,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.name",
           "l.icon",
           "l.color",
+          "l.category_type",
           "l.currency",
           "l.last_entry_at",
           "m.muted",
@@ -164,6 +166,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           name: r.name,
           icon: r.icon,
           color: r.color,
+          categoryType: r.category_type,
           currency: r.currency,
           muted: r.muted,
           lastEntryAt: r.last_entry_at?.toISOString() ?? null,
@@ -221,6 +224,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             currency: input.currency,
             icon: input.icon ?? null,
             color: input.color ?? null,
+            category_type: input.categoryType ?? null,
             owner_id: userId,
           })
           .returning("id")

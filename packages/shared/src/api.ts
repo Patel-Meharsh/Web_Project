@@ -3,6 +3,7 @@ import {
   currencyCode,
   entryKind,
   ledgerKind,
+  categoryType,
   minorAmount,
   MAX_ATTACHMENT_SIZE_BYTES,
 } from "./schemas";
@@ -110,6 +111,7 @@ export const ledgerListItem = z.object({
   name: z.string(),
   icon: z.string().nullable(),
   color: z.string().nullable(),
+  categoryType: categoryType.nullable(),
   currency: currencyCode,
   muted: z.boolean(),
   lastEntryAt: timestamp.nullable(),

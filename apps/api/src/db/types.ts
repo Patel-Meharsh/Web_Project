@@ -135,8 +135,10 @@ export interface Ledgers {
 
 export interface Profiles {
   avatar_url: string | null;
+  consent_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   default_currency: Generated<string>;
+  onboarding_completed: Generated<boolean>;
   id: string;
   name: string;
   phone: string | null;

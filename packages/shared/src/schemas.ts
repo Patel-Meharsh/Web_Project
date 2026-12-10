@@ -12,6 +12,7 @@ export const minorAmount = z
   .transform((s) => BigInt(s));
 
 export const ledgerKind = z.enum(["category", "friend", "group"]);
+export const categoryType = z.enum(["inflow", "outflow", "savings"]);
 export const entryKind = z.enum(["inflow", "outflow", "expense", "settlement", "note", "system"]);
 
 export const createLedgerInput = z.object({
@@ -20,6 +21,7 @@ export const createLedgerInput = z.object({
   currency: currencyCode,
   icon: z.string().max(32).optional(),
   color: z.string().max(32).optional(),
+  categoryType: categoryType.optional(),
   memberIds: z.array(z.string()).default([]),
 });
 
@@ -57,3 +59,23 @@ export const createEntryInput = z
 
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;
 export type CreateEntryInput = z.input<typeof createEntryInput>;
+
+
+export const profileUpdateInput = z.object({
+  name: z.string().trim().min(2).max(60),
+  defaultCurrency: currencyCode,
+  consentAccepted: z.literal(true),
+});
+
+export const profileOutput = z.object({
+  profile: z.object({
+    name: z.string(),
+    defaultCurrency: currencyCode,
+    avatarUrl: z.string().nullable(),
+    onboardingComplete: z.boolean(),
+    consentAt: z.iso.datetime({ offset: true }).nullable(),
+  }),
+});
+
+export type ProfileUpdateInput = z.input<typeof profileUpdateInput>;
+export type ProfileOutput = z.output<typeof profileOutput>;
