@@ -23,6 +23,7 @@ export interface ApiClient {
     getSession(): Promise<Session | null>;
     sendOtp(phoneNumber: string): Promise<void>;
     verifyOtp(phoneNumber: string, code: string, updatePhoneNumber?: boolean): Promise<Session>;
+    signInSocial(provider: "google" | "apple", callbackURL: string): Promise<string>;
     signOut(): Promise<void>;
   };
   profile: {
