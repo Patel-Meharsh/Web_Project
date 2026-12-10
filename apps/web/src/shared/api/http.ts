@@ -73,6 +73,12 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         if (!current) throw new ApiError(401, "Sign-in did not create a session");
         return current;
       },
+      async signInSocial(provider, callbackURL) {
+        const response = await authRequest("/sign-in/social", { provider, callbackURL });
+        const result = await response.json() as { url?: string; message?: string; error?: { message?: string } };
+        if (!result.url) throw new ApiError(response.status, result.error?.message ?? result.message ?? "This sign-in provider is not configured yet.");
+        return result.url;
+      },
       async signOut() {
         await authRequest("/sign-out", {});
       },
