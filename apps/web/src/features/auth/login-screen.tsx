@@ -40,7 +40,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [introIndex, setIntroIndex] = useState(0);
   const [showIntro, setShowIntro] = useState(() => window.localStorage.getItem("cashflow:intro-seen") !== "true");
-  const country = COUNTRIES.find((item) => item.code === countryCode) ?? COUNTRIES[0];
+  const country = COUNTRIES.find((item) => item.code === countryCode) ?? COUNTRIES[0]!;
   const phoneDigits = phone.replace(/\D/g, "");
   const phoneNumber = `${countryCode}${phoneDigits}`;
   const phoneValid = phoneDigits.length === country.digits;
@@ -98,7 +98,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   if (showIntro) {
-    const slide = INTRO[introIndex];
+    const slide = INTRO[introIndex]!;
     return (
       <main className="flex min-h-full flex-col items-center justify-between px-6 py-10 pt-safe pb-safe" onTouchStart={(event) => setTouchStart(event.changedTouches[0]?.clientX ?? null)} onTouchEnd={(event) => { const end = event.changedTouches[0]?.clientX; if (touchStart !== null && end !== undefined && Math.abs(end - touchStart) > 45) setIntroIndex((index) => Math.max(0, Math.min(INTRO.length - 1, index + (end < touchStart ? 1 : -1)))); setTouchStart(null); }}>
         <div className="flex w-full max-w-sm justify-end">

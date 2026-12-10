@@ -27,10 +27,18 @@ export function ProfileSetupScreen() {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const [phoneError, setPhoneError] = useState("");
+  useEffect(() => {
+    if (!resendAt || resendSeconds === 0) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), 1000);
+    return () => window.clearTimeout(timer);
+  }, [now, resendAt, resendSeconds]);
   const sendPhoneOtp = useMutation({
     mutationFn: () => api.auth.sendOtp(`+91${phone.replace(/\D/g, "")}`),
-    onSuccess: () => { setOtpSent(true); setPhoneError(""); },
+    onSuccess: () => { setOtpSent(true); setPhoneError(""); setResendAt(Date.now() + 30_000); setNow(Date.now()); },
     onError: () => setPhoneError("Couldn't send a code to this number. Try again."),
   });
   const verifyPhoneOtp = useMutation({
@@ -94,9 +102,14 @@ export function ProfileSetupScreen() {
                 <InputOTP id="profile-otp" maxLength={6} pattern={REGEXP_ONLY_DIGITS} inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={setOtp} disabled={verifyPhoneOtp.isPending}>
                   <InputOTPGroup>{Array.from({ length: 6 }, (_, index) => <InputOTPSlot key={index} index={index} />)}</InputOTPGroup>
                 </InputOTP>
-                <Button type="button" disabled={otp.length !== 6 || verifyPhoneOtp.isPending} onClick={() => verifyPhoneOtp.mutate()}>
-                  {verifyPhoneOtp.isPending && <Spinner data-icon="inline-start" />}Verify number
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" disabled={otp.length !== 6 || verifyPhoneOtp.isPending} onClick={() => verifyPhoneOtp.mutate()}>
+                    {verifyPhoneOtp.isPending && <Spinner data-icon="inline-start" />}Verify number
+                  </Button>
+                  <Button type="button" variant="ghost" disabled={sendPhoneOtp.isPending || resendSeconds > 0} onClick={() => sendPhoneOtp.mutate()}>
+                    {resendSeconds > 0 ? `Resend in ${resendSeconds}s` : "Resend code"}
+                  </Button>
+                </div>
               </Field>
             )}
             {phoneError && <FieldError>{phoneError}</FieldError>}
