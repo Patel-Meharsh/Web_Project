@@ -205,10 +205,10 @@ function TransactionComposer({
         </p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label
           className={cn(
-            "col-start-1 row-start-1 flex h-11 w-full min-w-0 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg",
+            "flex h-11 min-w-0 flex-1 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg",
             amountInvalid && "text-destructive",
           )}
         >
@@ -229,18 +229,14 @@ function TransactionComposer({
           variant="ghost"
           size="icon-lg"
           aria-label={inflow ? "Switch to money out" : "Switch to money in"}
-          className={cn(
-            "col-start-2 row-start-1",
-            inflow ? "text-inflow" : "text-outflow",
-            "sm:order-3",
-          )}
+          className={cn(inflow ? "text-inflow" : "text-outflow", "sm:order-3")}
           onClick={() => setDirection(inflow ? "outflow" : "inflow")}
         >
           <ArrowLeftRightIcon />
         </Button>
         <Button
           type="submit"
-          className="col-start-3 row-start-1 h-10 w-18 shrink-0 rounded-pill text-base font-bold sm:order-4"
+          className="h-10 w-18 shrink-0 rounded-pill text-base font-bold sm:order-4"
           disabled={!canSend}
           aria-label="Send"
         >
@@ -253,7 +249,7 @@ function TransactionComposer({
           aria-label="Note"
           className={cn(
             fieldClass,
-            "col-span-3 col-start-1 row-start-2 w-full sm:order-2 sm:min-w-0 sm:flex-1",
+            "w-full sm:order-2 sm:min-w-0 sm:flex-1",
           )}
           value={note}
           onChange={(event) => setNote(event.target.value)}
