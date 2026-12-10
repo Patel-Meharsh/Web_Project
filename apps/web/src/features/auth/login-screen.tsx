@@ -240,9 +240,6 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       </aside>
       <section className="relative z-10 flex w-full max-w-xl flex-col gap-6 lg:justify-self-end">
       <div className="flex w-full flex-col gap-2 px-1 py-2 text-center lg:text-left">
-        <div className="mx-auto mb-1 flex size-16 lg:mx-0 items-center justify-center rounded-[1.35rem] bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
-          ₹
-        </div>
         <div className="mx-auto mb-1 flex items-center justify-center gap-2 text-[11px] lg:mx-0 lg:justify-start font-semibold uppercase tracking-[0.22em] text-primary"><SparklesIcon className="size-3.5" /> Money, made clear</div>
         <h1 className="font-heading text-3xl font-bold tracking-tight">Cashflow</h1>
         <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground lg:mx-0">
