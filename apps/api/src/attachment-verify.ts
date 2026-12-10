@@ -1,4 +1,4 @@
-import { ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_SIZE_BYTES } from "@cashflow/shared";
+import { type ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_SIZE_BYTES } from "@cashflow/shared";
 
 /** What the storage layer reports about an object that was actually uploaded. */
 export interface StoredObject {
