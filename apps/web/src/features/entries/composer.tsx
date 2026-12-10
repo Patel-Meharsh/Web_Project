@@ -205,10 +205,10 @@ function TransactionComposer({
         </p>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:items-center">
         <label
           className={cn(
-            "flex h-11 w-22 shrink-0 items-center gap-2 text-base sm:w-36 sm:text-lg",
+            "col-start-1 row-start-1 flex h-11 w-full min-w-0 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg",
             amountInvalid && "text-destructive",
           )}
         >
@@ -216,7 +216,7 @@ function TransactionComposer({
           <input
             inputMode="decimal"
             autoComplete="off"
-            placeholder="Amount"
+            placeholder="Enter amount"
             aria-label="Amount"
             aria-invalid={amountInvalid || undefined}
             className="w-full min-w-0 bg-transparent tabular outline-none placeholder:text-muted-foreground"
@@ -224,33 +224,40 @@ function TransactionComposer({
             onChange={(event) => setAmount(event.target.value)}
           />
         </label>
-        <input
-          autoComplete="off"
-          enterKeyHint="send"
-          placeholder="What for?"
-          aria-label="Note"
-          className={cn(fieldClass, "flex-1")}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
         <Button
           type="button"
           variant="ghost"
           size="icon-lg"
           aria-label={inflow ? "Switch to money out" : "Switch to money in"}
-          className={inflow ? "text-inflow" : "text-outflow"}
+          className={cn(
+            "col-start-2 row-start-1",
+            inflow ? "text-inflow" : "text-outflow",
+            "sm:order-3",
+          )}
           onClick={() => setDirection(inflow ? "outflow" : "inflow")}
         >
           <ArrowLeftRightIcon />
         </Button>
         <Button
           type="submit"
-          className="h-10 w-18.5 shrink-0 rounded-pill text-base font-bold"
+          className="col-start-3 row-start-1 h-10 w-18.5 shrink-0 rounded-pill text-base font-bold sm:order-4"
           disabled={!canSend}
           aria-label="Send"
         >
           ADD
         </Button>
+        <input
+          autoComplete="off"
+          enterKeyHint="send"
+          placeholder="What for?"
+          aria-label="Note"
+          className={cn(
+            fieldClass,
+            "col-span-3 col-start-1 row-start-2 w-full sm:order-2 sm:min-w-0 sm:flex-1",
+          )}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
       </div>
     </form>
   );
