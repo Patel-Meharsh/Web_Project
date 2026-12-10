@@ -229,7 +229,6 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
       <aside className="hidden max-w-2xl justify-self-center lg:block">
         <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">Money, made clear</p>
         <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Your money deserves a clearer picture.</h2>
         <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Track spending, manage shared expenses and understand your finances—all in one calm, organised workspace.</p>
         <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
