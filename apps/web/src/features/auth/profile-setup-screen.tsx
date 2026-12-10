@@ -4,7 +4,14 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/s
 import { Input } from "@/shared/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
-import { Command, CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/ui/command";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
@@ -245,8 +252,36 @@ export function ProfileSetupScreen() {
           </Button>
         </FieldGroup>
       </form>
-      <CommandDialog open={currencyPickerOpen} onOpenChange={setCurrencyPickerOpen} title="Choose your currency" description="Search by currency name or code." className="max-w-md">
-        <Command><CommandInput placeholder="Search currency or code..." /><CommandList><CommandEmpty>No currency found.</CommandEmpty>{CURRENCIES.map(([currencyCode, label]) => <CommandItem key={currencyCode} value={`${currencyCode} ${label}`} onSelect={() => { setCurrencyOverride(currencyCode); setCurrencyPickerOpen(false); }} className="min-h-12 px-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{currencyCode}</span><span className="flex-1">{label}</span>{currency === currencyCode && <CheckIcon className="size-4 text-primary" />}</CommandItem>)}</CommandList></Command>
+      <CommandDialog
+        open={currencyPickerOpen}
+        onOpenChange={setCurrencyPickerOpen}
+        title="Choose your currency"
+        description="Search by currency name or code."
+        className="max-w-md"
+      >
+        <Command>
+          <CommandInput placeholder="Search currency or code..." />
+          <CommandList>
+            <CommandEmpty>No currency found.</CommandEmpty>
+            {CURRENCIES.map(([currencyCode, label]) => (
+              <CommandItem
+                key={currencyCode}
+                value={`${currencyCode} ${label}`}
+                onSelect={() => {
+                  setCurrencyOverride(currencyCode);
+                  setCurrencyPickerOpen(false);
+                }}
+                className="min-h-12 px-3"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">
+                  {currencyCode}
+                </span>
+                <span className="flex-1">{label}</span>
+                {currency === currencyCode && <CheckIcon className="size-4 text-primary" />}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
       </CommandDialog>
     </main>
   );

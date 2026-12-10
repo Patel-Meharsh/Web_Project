@@ -4,7 +4,14 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/s
 import { InputGroup, InputGroupInput } from "@/shared/ui/input-group";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
-import { Command, CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/ui/command";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
@@ -360,8 +367,35 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
           {verify.isPending && <Spinner />}
         </div>
       )}
-      <CommandDialog open={countryPickerOpen} onOpenChange={setCountryPickerOpen} title="Choose your country" description="Search by country or calling code." className="max-w-md">
-        <Command><CommandInput placeholder="Search country or code..." /><CommandList><CommandEmpty>No country found.</CommandEmpty>{COUNTRIES.map((item) => <CommandItem key={item.name} value={`${item.name} ${item.code}`} onSelect={() => { setCountryName(item.name); setPhone(""); setCountryPickerOpen(false); }} className="min-h-11 px-3"><span className="flex-1">{item.name}</span><span className="text-muted-foreground">{item.code}</span>{countryName === item.name && <CheckIcon className="size-4 text-primary" />}</CommandItem>)}</CommandList></Command>
+      <CommandDialog
+        open={countryPickerOpen}
+        onOpenChange={setCountryPickerOpen}
+        title="Choose your country"
+        description="Search by country or calling code."
+        className="max-w-md"
+      >
+        <Command>
+          <CommandInput placeholder="Search country or code..." />
+          <CommandList>
+            <CommandEmpty>No country found.</CommandEmpty>
+            {COUNTRIES.map((item) => (
+              <CommandItem
+                key={item.name}
+                value={`${item.name} ${item.code}`}
+                onSelect={() => {
+                  setCountryName(item.name);
+                  setPhone("");
+                  setCountryPickerOpen(false);
+                }}
+                className="min-h-11 px-3"
+              >
+                <span className="flex-1">{item.name}</span>
+                <span className="text-muted-foreground">{item.code}</span>
+                {countryName === item.name && <CheckIcon className="size-4 text-primary" />}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
       </CommandDialog>
     </main>
   );
