@@ -10,7 +10,7 @@ import { createSupabaseStorage } from "./storage";
 const env = loadEnv();
 const pool = createPool(env.DATABASE_URL);
 const db = createDb(pool);
-const auth = createAuth({ env, pool, db, sms: devSmsSender(env.SMS_OUTBOX_FILE) });
+const auth = createAuth({ env, pool, db, sms: devSmsSender(env.SMS_OUTBOX_FILE, env.NODE_ENV) });
 const boss = await startBoss(env.DATABASE_URL, { worker: false });
 
 const app = createApp({

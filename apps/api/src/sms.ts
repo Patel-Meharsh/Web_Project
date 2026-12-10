@@ -9,9 +9,12 @@ export interface SmsSender {
  * Development sender: logs the code and, when `outboxFile` is set, appends it as a JSON line
  * so e2e tests can read the real code the way they would read mail from Mailpit.
  */
-export function devSmsSender(outboxFile?: string): SmsSender {
+export function devSmsSender(outboxFile?: string, nodeEnv = "development"): SmsSender {
   return {
     async sendOtp(phoneNumber, code) {
+      if (nodeEnv === "production") {
+        throw new Error("Production SMS delivery is not configured. Refusing to log a live OTP.");
+      }
       console.info(`[sms:dev] OTP for ${phoneNumber}: ${code}`);
       if (!outboxFile) return;
       await mkdir(dirname(outboxFile), { recursive: true });
