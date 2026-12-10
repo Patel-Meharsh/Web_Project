@@ -38,7 +38,8 @@ export function createMockApi({
   db = createSeed(),
 }: MockApiOptions = {}): ApiClient {
   const uploads = new Map<string, Attachment>();
-  let session: Session | null = signedIn ? { user: { id: db.me.id, name: db.me.name } } : null;
+  let session: Session | null = signedIn ? { user: { id: db.me.id, name: db.me.name, phoneNumber: db.me.phone } } : null;
+  let profileComplete = signedIn;
   let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
 
   const wait = <T>(value: T) =>
@@ -88,6 +89,7 @@ export function createMockApi({
       name: ledger.name,
       icon: ledger.icon,
       color: null,
+      categoryType: null,
       currency: ledger.currency,
       muted: false,
       lastEntryAt: last?.createdAt ?? null,
@@ -120,14 +122,27 @@ export function createMockApi({
         if (!/^\+\d{10,15}$/.test(phoneNumber)) throw new ApiError(400, "Invalid phone number");
         await wait(undefined);
       },
-      async verifyOtp(_phoneNumber, code) {
+      async verifyOtp(phoneNumber, code) {
         if (!/^\d{6}$/.test(code) || code === "000000") throw new ApiError(401, "Invalid code");
-        session = { user: { id: db.me.id, name: db.me.name } };
+        session = { user: { id: db.me.id, name: db.me.name, phoneNumber } };
+        profileComplete = false;
         return wait(session);
       },
       async signOut() {
         session = null;
         await wait(undefined);
+      },
+    },
+    profile: {
+      async get() {
+        requireSession();
+        return wait({ name: session!.user.name, defaultCurrency: "INR", avatarUrl: null, onboardingComplete: profileComplete, consentAt: null, phoneNumber: session!.user.phoneNumber ?? null });
+      },
+      async update(input) {
+        requireSession();
+        session!.user.name = input.name;
+        profileComplete = true;
+        return wait({ name: input.name, defaultCurrency: input.defaultCurrency, avatarUrl: null, onboardingComplete: true, consentAt: new Date().toISOString(), phoneNumber: session!.user.phoneNumber ?? null });
       },
     },
     ledgers: {
