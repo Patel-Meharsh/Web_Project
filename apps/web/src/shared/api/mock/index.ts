@@ -106,6 +106,7 @@ export function createMockApi({
       name: ledger.name,
       icon: ledger.icon,
       color: null,
+      categoryType: null,
       currency: ledger.currency,
       muted: false,
       myBalance: myBalance(ledger),
