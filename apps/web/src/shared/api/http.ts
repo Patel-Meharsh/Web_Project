@@ -9,6 +9,7 @@ import {
   settleUp,
   uploadUrlInput,
   uploadUrlOutput,
+  profileOutput,
 } from "@cashflow/shared";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -75,6 +76,10 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
       async signOut() {
         await authRequest("/sign-out", {});
       },
+    },
+    profile: {
+      get: async () => (await read(profileOutput, api.profile.$get())).profile,
+      update: async (input) => (await read(profileOutput, api.profile.$patch({ json: input }))).profile,
     },
     ledgers: {
       list: async () => (await read(ledgerList, api.ledgers.$get())).ledgers,

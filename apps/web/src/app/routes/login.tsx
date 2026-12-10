@@ -6,7 +6,10 @@ export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().startsWith("/").optional() }),
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(sessionQueryOptions(context.api));
-    if (session) throw redirect({ to: "/" });
+    if (session) {
+      const profile = await context.api.profile.get();
+      throw redirect({ to: profile.onboardingComplete ? "/" : "/onboarding" });
+    }
   },
   component: LoginRoute,
 });

@@ -9,6 +9,8 @@ import type {
   LedgerListItem,
   MemberBalance,
   Transfer,
+  ProfileOutput,
+  ProfileUpdateInput,
 } from "@cashflow/shared";
 import type { Session } from "./session";
 
@@ -22,6 +24,10 @@ export interface ApiClient {
     sendOtp(phoneNumber: string): Promise<void>;
     verifyOtp(phoneNumber: string, code: string): Promise<Session>;
     signOut(): Promise<void>;
+  };
+  profile: {
+    get(): Promise<ProfileOutput["profile"]>;
+    update(input: ProfileUpdateInput): Promise<ProfileOutput["profile"]>;
   };
   ledgers: {
     list(): Promise<LedgerListItem[]>;
