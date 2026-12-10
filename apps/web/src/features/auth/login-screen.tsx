@@ -1,32 +1,70 @@
 import { queryKeys, useApi } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/shared/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/shared/ui/input-group";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const OTP_LENGTH = 6;
+const COUNTRIES = [
+  { name: "India", code: "+91", digits: 10 },
+  { name: "United States", code: "+1", digits: 10 },
+  { name: "United Kingdom", code: "+44", digits: 10 },
+  { name: "United Arab Emirates", code: "+971", digits: 9 },
+  { name: "Australia", code: "+61", digits: 9 },
+  { name: "Canada", code: "+1", digits: 10 },
+];
+const INTRO = [
+  { title: "Money Matters", description: "Keep your income, spending and savings organised in one place.", icon: "₹", detail: "Your money, clearly organised" },
+  { title: "Quick Transactions", description: "Add an expense or income in seconds, right from your phone.", icon: "＋", detail: "Record it while it is fresh" },
+  { title: "Split the Bill, Share the Joy", description: "Share group expenses and keep track of who owes whom.", icon: "↗", detail: "Fair splits. Clear balances." },
+  { title: "Dashboard", description: "Understand where your money goes and how your month is shaping up.", icon: "◔", detail: "See the bigger picture" },
+];
 
 export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [phone, setPhone] = useState("");
+  const [countryCode, setCountryCode] = useState("+91");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"phone" | "code">("phone");
-  const phoneNumber = `+91${phone.replace(/\D/g, "")}`;
+  const [accepted, setAccepted] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [attemptsLeft, setAttemptsLeft] = useState(5);
+  const [socialError, setSocialError] = useState("");
+  const [introIndex, setIntroIndex] = useState(0);
+  const [showIntro, setShowIntro] = useState(() => window.localStorage.getItem("cashflow:intro-seen") !== "true");
+  const country = COUNTRIES.find((item) => item.code === countryCode) ?? COUNTRIES[0];
+  const phoneDigits = phone.replace(/\D/g, "");
+  const phoneNumber = `${countryCode}${phoneDigits}`;
+  const phoneValid = phoneDigits.length === country.digits;
+  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  useEffect(() => {
+    if (!resendAt || resendSeconds === 0) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), 250);
+    return () => window.clearTimeout(timer);
+  }, [now, resendAt, resendSeconds]);
+
+  const finishIntro = () => {
+    window.localStorage.setItem("cashflow:intro-seen", "true");
+    setShowIntro(false);
+  };
 
   const sendOtp = useMutation({
     mutationFn: () => api.auth.sendOtp(phoneNumber),
-    onSuccess: () => setStep("code"),
+    onSuccess: () => {
+      setStep("code");
+      setCode("");
+      setAttemptsLeft(5);
+      setResendAt(Date.now() + 30_000);
+      setNow(Date.now());
+    },
   });
 
   const verify = useMutation({
@@ -35,100 +73,115 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       queryClient.setQueryData(queryKeys.session, session);
       onSignedIn();
     },
-    onError: () => setCode(""),
+    onError: () => {
+      setCode("");
+      setAttemptsLeft((remaining) => Math.max(0, remaining - 1));
+    },
   });
 
-  const phoneValid = /^\d{10}$/.test(phone.replace(/\D/g, ""));
+  async function signInWith(provider: "google" | "apple") {
+    setSocialError("");
+    try {
+      const response = await fetch("/api/auth/sign-in/social", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ provider, callbackURL: `${window.location.origin}/onboarding` }),
+      });
+      const result = await response.json() as { url?: string; message?: string; error?: { message?: string } };
+      if (!response.ok || !result.url) throw new Error(result.error?.message ?? result.message ?? "This sign-in provider isn't configured yet.");
+      window.location.assign(result.url);
+    } catch (error) {
+      setSocialError(error instanceof Error ? error.message : "Couldn't start social sign-in.");
+    }
+  }
+
+  if (showIntro) {
+    const slide = INTRO[introIndex];
+    return (
+      <main className="flex min-h-full flex-col items-center justify-between px-6 py-10 pt-safe pb-safe">
+        <div className="flex w-full max-w-sm justify-end">
+          <Button variant="ghost" onClick={finishIntro}>Skip</Button>
+        </div>
+        <div className="flex w-full max-w-sm flex-col items-center gap-7 text-center">
+          <div className="flex aspect-square w-full max-w-64 items-center justify-center rounded-[2rem] border bg-card text-7xl text-primary shadow-lg">
+            {slide.icon}
+          </div>
+          <div className="space-y-3">
+            <h1 className="font-heading text-2xl font-bold">{slide.title}</h1>
+            <p className="text-sm text-muted-foreground">{slide.description}</p>
+            <p className="text-xs font-medium text-primary">{slide.detail}</p>
+          </div>
+          <div className="flex items-center justify-center gap-2" aria-label={`Slide ${introIndex + 1} of 4`}>
+            {INTRO.map((item, index) => <span key={item.title} className={index === introIndex ? "h-2 w-6 rounded-full bg-primary" : "size-2 rounded-full bg-muted"} />)}
+          </div>
+        </div>
+        <div className="w-full max-w-sm">
+          <Button className="w-full" size="lg" onClick={() => introIndex === INTRO.length - 1 ? finishIntro() : setIntroIndex((index) => index + 1)}>
+            {introIndex === INTRO.length - 1 ? "Get started" : "Next"}
+            {introIndex !== INTRO.length - 1 && <ArrowRightIcon data-icon="inline-end" />}
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-8 px-6 pt-safe pb-safe">
       <div className="flex w-full max-w-sm flex-col gap-2 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl text-primary-foreground">
-          ₹
-        </div>
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl text-primary-foreground">₹</div>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Cashflow</h1>
         <p className="text-sm text-muted-foreground">
-          {step === "phone"
-            ? "Sign in with your phone number. We'll text you a code."
-            : `Enter the ${OTP_LENGTH}-digit code sent to +91 ${phone}`}
+          {step === "phone" ? "Sign in with your phone number. We'll text you a code." : `Enter the ${OTP_LENGTH}-digit code sent to ${countryCode} ${phoneDigits}`}
         </p>
       </div>
 
       {step === "phone" ? (
-        <form
-          className="w-full max-w-sm"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (phoneValid) sendOtp.mutate();
-          }}
-        >
+        <form className="w-full max-w-sm" onSubmit={(event) => { event.preventDefault(); if (phoneValid && accepted) sendOtp.mutate(); }}>
           <FieldGroup>
             <Field data-invalid={sendOtp.isError || undefined}>
               <FieldLabel htmlFor="phone">Phone number</FieldLabel>
-              <InputGroup className="h-11">
-                <InputGroupAddon>
-                  <InputGroupText>+91</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  enterKeyHint="next"
-                  placeholder="98765 43210"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  aria-invalid={sendOtp.isError || undefined}
-                  autoFocus
-                />
-              </InputGroup>
-              {sendOtp.isError ? (
-                <FieldError>Couldn't send the code. Check the number and try again.</FieldError>
-              ) : (
-                <FieldDescription>Standard SMS rates may apply.</FieldDescription>
-              )}
+              <div className="flex gap-2">
+                <select aria-label="Country calling code" value={countryCode} onChange={(event) => { setCountryCode(event.target.value); setPhone(""); }} className="h-11 w-28 shrink-0 rounded-input border border-input bg-background px-2 text-sm">
+                  {COUNTRIES.map((item) => <option key={item.name} value={item.code}>{item.code} · {item.name}</option>)}
+                </select>
+                <InputGroup className="h-11 min-w-0 flex-1">
+                  <InputGroupInput id="phone" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next" placeholder={countryCode === "+91" ? "98765 43210" : "Phone number"} value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={sendOtp.isError || undefined} autoFocus />
+                </InputGroup>
+              </div>
+              {sendOtp.isError ? <FieldError>Couldn't send the code. Check the number or try again later.</FieldError> : <FieldDescription>We'll only use this number for sign-in and account recovery.</FieldDescription>}
             </Field>
-            <Button type="submit" size="lg" disabled={!phoneValid || sendOtp.isPending}>
+            <label className="flex items-start gap-3 text-sm leading-5">
+              <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="mt-1 size-4 accent-primary" />
+              <span>I agree to the Terms of Service and Privacy Policy.</span>
+            </label>
+            <Button type="submit" size="lg" disabled={!phoneValid || !accepted || sendOtp.isPending}>
               {sendOtp.isPending && <Spinner data-icon="inline-start" />}
-              Send code
+              Continue
             </Button>
           </FieldGroup>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or continue with<span className="h-px flex-1 bg-border" /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" onClick={() => void signInWith("google")}>Google</Button>
+            <Button type="button" variant="outline" onClick={() => void signInWith("apple")}>Apple</Button>
+          </div>
+          {socialError && <p role="alert" className="mt-3 text-center text-sm text-destructive">{socialError}</p>}
         </form>
       ) : (
         <div className="flex w-full max-w-sm flex-col items-center gap-6">
           <Field data-invalid={verify.isError || undefined} className="items-center">
-            <FieldLabel htmlFor="otp" className="sr-only">
-              One-time code
-            </FieldLabel>
-            <InputOTP
-              id="otp"
-              maxLength={OTP_LENGTH}
-              containerClassName="justify-center"
-              pattern={REGEXP_ONLY_DIGITS}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={setCode}
-              onComplete={(value: string) => verify.mutate(value)}
-              disabled={verify.isPending}
-              aria-invalid={verify.isError || undefined}
-              autoFocus
-            >
-              <InputOTPGroup>
-                {Array.from({ length: OTP_LENGTH }, (_, index) => (
-                  <InputOTPSlot key={index} index={index} className="size-11 text-lg" />
-                ))}
-              </InputOTPGroup>
+            <FieldLabel htmlFor="otp" className="sr-only">One-time code</FieldLabel>
+            <InputOTP id="otp" maxLength={OTP_LENGTH} containerClassName="justify-center" pattern={REGEXP_ONLY_DIGITS} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={setCode} onComplete={(value: string) => verify.mutate(value)} disabled={verify.isPending || attemptsLeft === 0} aria-invalid={verify.isError || undefined} autoFocus>
+              <InputOTPGroup>{Array.from({ length: OTP_LENGTH }, (_, index) => <InputOTPSlot key={index} index={index} className="size-11 text-lg" />)}</InputOTPGroup>
             </InputOTP>
-            {verify.isError && <FieldError>That code didn't work. Try again.</FieldError>}
+            {verify.isError && <FieldError>{attemptsLeft > 0 ? `Incorrect code or expired code. ${attemptsLeft} attempts left.` : "You've used all 5 attempts. Request a new code to continue."}</FieldError>}
           </Field>
           <div className="flex w-full items-center justify-between">
-            <Button variant="ghost" onClick={() => setStep("phone")}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Change number
+            <Button variant="ghost" onClick={() => { setStep("phone"); setCode(""); verify.reset(); }}>
+              <ArrowLeftIcon data-icon="inline-start" />Change number
             </Button>
-            <Button variant="ghost" onClick={() => sendOtp.mutate()} disabled={sendOtp.isPending}>
-              Resend code
+            <Button variant="ghost" onClick={() => sendOtp.mutate()} disabled={sendOtp.isPending || resendSeconds > 0}>
+              {sendOtp.isPending ? <Spinner data-icon="inline-start" /> : resendSeconds > 0 ? `Resend in ${resendSeconds}s` : "Resend code"}
             </Button>
           </div>
           {verify.isPending && <Spinner />}
