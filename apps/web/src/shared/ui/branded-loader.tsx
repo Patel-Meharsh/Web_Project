@@ -5,10 +5,7 @@ type BrandedLoaderProps = {
   className?: string;
 };
 
-export function BrandedLoader({
-  label = "Loading Cashflow",
-  className,
-}: BrandedLoaderProps) {
+export function BrandedLoader({ label = "Loading Cashflow", className }: BrandedLoaderProps) {
   return (
     <main
       role="status"

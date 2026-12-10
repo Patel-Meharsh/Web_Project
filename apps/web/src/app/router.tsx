@@ -16,9 +16,7 @@ export function createAppRouter(context: RouterContext) {
     scrollRestoration: true,
     defaultPendingMs: 300,
     defaultPendingComponent: BrandedLoader,
-    defaultErrorComponent: ({ reset }) => (
-      <ErrorState onRetry={reset} />
-    ),
+    defaultErrorComponent: ({ reset }) => <ErrorState onRetry={reset} />,
     defaultNotFoundComponent: () => (
       <ErrorState
         title="Page not found"

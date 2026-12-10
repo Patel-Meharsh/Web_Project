@@ -11,13 +11,7 @@ type SwipeActionsProps = {
   className?: string;
 };
 
-export function SwipeActions({
-  children,
-  onEdit,
-  onDelete,
-  label,
-  className,
-}: SwipeActionsProps) {
+export function SwipeActions({ children, onEdit, onDelete, label, className }: SwipeActionsProps) {
   const [revealed, setRevealed] = useState(false);
   const pointerStart = useRef<number | null>(null);
 

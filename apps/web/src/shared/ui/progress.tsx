@@ -9,13 +9,7 @@ type ProgressProps = {
   className?: string;
 };
 
-export function Progress({
-  value,
-  max = 100,
-  label,
-  tone = "default",
-  className,
-}: ProgressProps) {
+export function Progress({ value, max = 100, label, tone = "default", className }: ProgressProps) {
   const metrics = getProgressMetrics(value, max);
   const percentage = metrics.ratio * 100;
 

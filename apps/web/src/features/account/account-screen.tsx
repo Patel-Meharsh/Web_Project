@@ -119,7 +119,9 @@ export function AccountScreen() {
               <Item size="sm" className="px-0">
                 <ItemContent>
                   <ItemTitle>Default currency</ItemTitle>
-                  <ItemDescription>{profile.data?.defaultCurrency ?? "Loading currency…"}</ItemDescription>
+                  <ItemDescription>
+                    {profile.data?.defaultCurrency ?? "Loading currency…"}
+                  </ItemDescription>
                 </ItemContent>
               </Item>
               {isNativeShell() && canUseAppLock() && <AppLockItem />}
@@ -132,7 +134,11 @@ export function AccountScreen() {
           size="lg"
           disabled={signOut.isPending}
           onClick={() => {
-            if (window.confirm("Sign out of Cashflow? You will need to verify your phone number again to sign in.")) {
+            if (
+              window.confirm(
+                "Sign out of Cashflow? You will need to verify your phone number again to sign in.",
+              )
+            ) {
               signOut.mutate(undefined, { onSuccess: () => void navigate({ to: "/login" }) });
             }
           }}

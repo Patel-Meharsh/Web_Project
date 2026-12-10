@@ -35,11 +35,7 @@ export const uploadUrlInput = z.object({
   ledgerId: z.uuid(),
   fileName: z.string().trim().min(1).max(200),
   mime: z.enum(ATTACHMENT_MIME_TYPES),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(MAX_ATTACHMENT_SIZE_BYTES),
+  size: z.number().int().positive().max(MAX_ATTACHMENT_SIZE_BYTES),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 });

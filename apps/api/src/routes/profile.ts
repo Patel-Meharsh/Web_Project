@@ -31,16 +31,18 @@ export function profileRoutes({ db }: AppDeps) {
         .where("p.id", "=", userId)
         .executeTakeFirstOrThrow();
 
-      return c.json(profileOutput.parse({
-        profile: {
-          name: profile.name,
-          defaultCurrency: profile.default_currency,
-          avatarUrl: profile.avatar_url,
-          onboardingComplete: profile.onboarding_completed,
-          consentAt: profile.consent_at?.toISOString() ?? null,
-          phoneNumber: profile.phoneNumber,
-        },
-      }));
+      return c.json(
+        profileOutput.parse({
+          profile: {
+            name: profile.name,
+            defaultCurrency: profile.default_currency,
+            avatarUrl: profile.avatar_url,
+            onboardingComplete: profile.onboarding_completed,
+            consentAt: profile.consent_at?.toISOString() ?? null,
+            phoneNumber: profile.phoneNumber,
+          },
+        }),
+      );
     })
     .patch("/", validate("json", profileUpdateInput), async (c) => {
       const userId = c.get("user").id;
@@ -53,51 +55,72 @@ export function profileRoutes({ db }: AppDeps) {
           .forUpdate()
           .executeTakeFirstOrThrow();
 
-        await trx.updateTable("profiles").set({
-          name: input.name,
-          default_currency: input.defaultCurrency,
-          onboarding_completed: true,
-          consent_at: new Date(),
-        }).where("id", "=", userId).execute();
+        await trx
+          .updateTable("profiles")
+          .set({
+            name: input.name,
+            default_currency: input.defaultCurrency,
+            onboarding_completed: true,
+            consent_at: new Date(),
+          })
+          .where("id", "=", userId)
+          .execute();
 
         await trx.updateTable("user").set({ name: input.name }).where("id", "=", userId).execute();
 
         if (!current.onboarding_completed) {
           for (const category of DEFAULT_CATEGORIES) {
-            const created = await trx.insertInto("ledgers").values({
-              kind: "category",
-              name: category.name,
-              currency: input.defaultCurrency,
-              icon: category.icon,
-              color: category.color,
-              category_type: category.type,
-              owner_id: userId,
-            }).returning("id").executeTakeFirstOrThrow();
+            const created = await trx
+              .insertInto("ledgers")
+              .values({
+                kind: "category",
+                name: category.name,
+                currency: input.defaultCurrency,
+                icon: category.icon,
+                color: category.color,
+                category_type: category.type,
+                owner_id: userId,
+              })
+              .returning("id")
+              .executeTakeFirstOrThrow();
 
-            await trx.insertInto("ledger_members").values({
-              ledger_id: created.id,
-              profile_id: userId,
-              role: "owner",
-            }).execute();
+            await trx
+              .insertInto("ledger_members")
+              .values({
+                ledger_id: created.id,
+                profile_id: userId,
+                role: "owner",
+              })
+              .execute();
           }
         }
       });
 
-      const profile = await db.selectFrom("profiles as p")
+      const profile = await db
+        .selectFrom("profiles as p")
         .innerJoin("user as u", "u.id", "p.id")
-        .select(["p.name", "p.default_currency", "p.avatar_url", "p.onboarding_completed", "p.consent_at", "u.phoneNumber"])
+        .select([
+          "p.name",
+          "p.default_currency",
+          "p.avatar_url",
+          "p.onboarding_completed",
+          "p.consent_at",
+          "u.phoneNumber",
+        ])
         .where("p.id", "=", userId)
         .executeTakeFirstOrThrow();
 
-      return c.json(profileOutput.parse({
-        profile: {
-          name: profile.name,
-          defaultCurrency: profile.default_currency,
-          avatarUrl: profile.avatar_url,
-          onboardingComplete: profile.onboarding_completed,
-          consentAt: profile.consent_at?.toISOString() ?? null,
-          phoneNumber: profile.phoneNumber,
-        },
-      }));
+      return c.json(
+        profileOutput.parse({
+          profile: {
+            name: profile.name,
+            defaultCurrency: profile.default_currency,
+            avatarUrl: profile.avatar_url,
+            onboardingComplete: profile.onboarding_completed,
+            consentAt: profile.consent_at?.toISOString() ?? null,
+            phoneNumber: profile.phoneNumber,
+          },
+        }),
+      );
     });
 }

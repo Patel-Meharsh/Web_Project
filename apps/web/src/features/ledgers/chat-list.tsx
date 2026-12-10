@@ -65,13 +65,17 @@ export function ChatList({
     scope === "money"
       ? []
       : scope === "splitshare"
-        ? FILTERS.filter((item) => item.value === "all" || item.value === "friend" || item.value === "group")
+        ? FILTERS.filter(
+            (item) => item.value === "all" || item.value === "friend" || item.value === "group",
+          )
         : FILTERS;
 
   return (
     <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
       <header className="flex items-center gap-1 px-5 pt-safe">
-        <h1 className="flex-1 py-4 font-heading text-xl font-bold">{scope === "money" ? "My Money" : scope === "splitshare" ? "Splitshare" : "Cashflow"}</h1>
+        <h1 className="flex-1 py-4 font-heading text-xl font-bold">
+          {scope === "money" ? "My Money" : scope === "splitshare" ? "Splitshare" : "Cashflow"}
+        </h1>
         {navigation}
       </header>
       <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
@@ -94,7 +98,13 @@ export function ChatList({
           className="flex h-12.5 min-w-0 flex-1 items-center gap-2 rounded-input bg-surface-raised px-4 text-left text-base text-muted-foreground transition-colors active:bg-accent"
         >
           <SearchIcon className="size-4 shrink-0" />
-          <span className="flex-1 truncate">{scope === "money" ? "Search categories…" : scope === "splitshare" ? "Search friends and groups…" : "Ledgers, transactions…"}</span>
+          <span className="flex-1 truncate">
+            {scope === "money"
+              ? "Search categories…"
+              : scope === "splitshare"
+                ? "Search friends and groups…"
+                : "Ledgers, transactions…"}
+          </span>
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
         <Button

@@ -60,7 +60,6 @@ export const createEntryInput = z
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;
 export type CreateEntryInput = z.input<typeof createEntryInput>;
 
-
 export const profileUpdateInput = z.object({
   name: z.string().trim().min(2).max(60),
   defaultCurrency: currencyCode,

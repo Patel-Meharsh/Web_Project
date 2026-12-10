@@ -75,8 +75,18 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
       },
       async signInSocial(provider, callbackURL) {
         const response = await authRequest("/sign-in/social", { provider, callbackURL });
-        const result = await response.json() as { url?: string; message?: string; error?: { message?: string } };
-        if (!result.url) throw new ApiError(response.status, result.error?.message ?? result.message ?? "This sign-in provider is not configured yet.");
+        const result = (await response.json()) as {
+          url?: string;
+          message?: string;
+          error?: { message?: string };
+        };
+        if (!result.url)
+          throw new ApiError(
+            response.status,
+            result.error?.message ??
+              result.message ??
+              "This sign-in provider is not configured yet.",
+          );
         return result.url;
       },
       async signOut() {
@@ -85,7 +95,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
     },
     profile: {
       get: async () => (await read(profileOutput, api.profile.$get())).profile,
-      update: async (input) => (await read(profileOutput, api.profile.$patch({ json: input }))).profile,
+      update: async (input) =>
+        (await read(profileOutput, api.profile.$patch({ json: input }))).profile,
     },
     ledgers: {
       list: async () => (await read(ledgerList, api.ledgers.$get())).ledgers,

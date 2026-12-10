@@ -118,7 +118,9 @@ function TransactionComposer({
 
     const mimeType = picked.file.type || picked.mimeType;
     if (!ATTACHMENT_MIME_TYPES.includes(mimeType as (typeof ATTACHMENT_MIME_TYPES)[number])) {
-      setAttachmentError("This file type is not supported. Choose a PNG, JPEG, WebP, HEIC image, or PDF.");
+      setAttachmentError(
+        "This file type is not supported. Choose a PNG, JPEG, WebP, HEIC image, or PDF.",
+      );
       return;
     }
 
@@ -247,10 +249,7 @@ function TransactionComposer({
           enterKeyHint="send"
           placeholder="What for?"
           aria-label="Note"
-          className={cn(
-            fieldClass,
-            "w-full sm:order-2 sm:min-w-0 sm:flex-1",
-          )}
+          className={cn(fieldClass, "w-full sm:order-2 sm:min-w-0 sm:flex-1")}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />

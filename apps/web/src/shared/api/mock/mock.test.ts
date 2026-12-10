@@ -37,7 +37,11 @@ describe("mock api — auth", () => {
     await client.auth.sendOtp("+919876543210");
     await client.auth.verifyOtp("+919876543210", "123456");
     expect((await client.profile.get()).onboardingComplete).toBe(false);
-    const profile = await client.profile.update({ name: "Test User", defaultCurrency: "INR", consentAccepted: true });
+    const profile = await client.profile.update({
+      name: "Test User",
+      defaultCurrency: "INR",
+      consentAccepted: true,
+    });
     expect(profile.onboardingComplete).toBe(true);
     expect(profile.name).toBe("Test User");
   });

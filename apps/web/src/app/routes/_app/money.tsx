@@ -13,7 +13,9 @@ function MoneyRoute() {
     <Empty className="flex-1 bg-thread">
       <EmptyHeader>
         <EmptyTitle>Choose a category</EmptyTitle>
-        <EmptyDescription>Select a category from My Money to open its transactions.</EmptyDescription>
+        <EmptyDescription>
+          Select a category from My Money to open its transactions.
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
   ) : (
