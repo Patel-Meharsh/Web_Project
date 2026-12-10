@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { getProgressMetrics } from "./progress-math";
 
 type RingGaugeProps = {
   value: number;
@@ -19,19 +20,18 @@ export function RingGauge({
   strokeWidth = 7,
   className,
 }: RingGaugeProps) {
-  const safeMax = Number.isFinite(max) && max > 0 ? max : 100;
-  const safeValue = Number.isFinite(value) ? Math.min(Math.max(value, 0), safeMax) : 0;
+  const metrics = getProgressMetrics(value, max);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - safeValue / safeMax);
+  const offset = circumference * (1 - metrics.ratio);
 
   return (
     <div
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
-      aria-valuemax={safeMax}
-      aria-valuenow={safeValue}
+      aria-valuemax={metrics.max}
+      aria-valuenow={metrics.value}
       className={cn("relative inline-grid shrink-0 place-items-center", className)}
       style={{ width: size, height: size }}
     >
@@ -59,7 +59,7 @@ export function RingGauge({
         />
       </svg>
       <span className="absolute text-sm font-semibold tabular-nums">
-        {valueLabel ?? `${Math.round((safeValue / safeMax) * 100)}%`}
+        {valueLabel ?? `${Math.round(metrics.ratio * 100)}%`}
       </span>
     </div>
   );

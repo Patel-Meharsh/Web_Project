@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { getProgressMetrics } from "./progress-math";
 
 type ProgressProps = {
   value: number;
@@ -15,17 +16,16 @@ export function Progress({
   tone = "default",
   className,
 }: ProgressProps) {
-  const safeMax = Number.isFinite(max) && max > 0 ? max : 100;
-  const safeValue = Number.isFinite(value) ? Math.min(Math.max(value, 0), safeMax) : 0;
-  const percentage = (safeValue / safeMax) * 100;
+  const metrics = getProgressMetrics(value, max);
+  const percentage = metrics.ratio * 100;
 
   return (
     <div
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
-      aria-valuemax={safeMax}
-      aria-valuenow={safeValue}
+      aria-valuemax={metrics.max}
+      aria-valuenow={metrics.value}
       className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)}
     >
       <div
