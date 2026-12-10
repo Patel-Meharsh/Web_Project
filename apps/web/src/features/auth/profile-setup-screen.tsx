@@ -20,43 +20,39 @@ export function ProfileSetupScreen() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
-  const [name, setName] = useState("");
-  const [currency, setCurrency] = useState("INR");
+  const [nameOverride, setNameOverride] = useState<string | null>(null);
+  const [currencyOverride, setCurrencyOverride] = useState<string | null>(null);
+  const name = nameOverride ?? profile.data?.name ?? "";
+  const currency = currencyOverride ?? profile.data?.defaultCurrency ?? "INR";
   const [accepted, setAccepted] = useState(false);
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [resendAt, setResendAt] = useState(0);
-  const [now, setNow] = useState(Date.now());
-  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const [phoneVerifiedManually, setPhoneVerifiedManually] = useState(false);
+  const phoneVerified = Boolean(profile.data?.phoneNumber) || phoneVerifiedManually;
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [phoneError, setPhoneError] = useState("");
   useEffect(() => {
-    if (!resendAt || resendSeconds === 0) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), 1000);
-    return () => window.clearTimeout(timer);
-  }, [now, resendAt, resendSeconds]);
+    if (resendSeconds === 0) return;
+    const timer = window.setInterval(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSeconds > 0]);
+
   const sendPhoneOtp = useMutation({
     mutationFn: () => api.auth.sendOtp(`+91${phone.replace(/\D/g, "")}`),
-    onSuccess: () => { setOtpSent(true); setPhoneError(""); setResendAt(Date.now() + 30_000); setNow(Date.now()); },
+    onSuccess: () => { setOtpSent(true); setPhoneError(""); setResendSeconds(30); },
     onError: () => setPhoneError("Couldn't send a code to this number. Try again."),
   });
   const verifyPhoneOtp = useMutation({
     mutationFn: () => api.auth.verifyOtp(`+91${phone.replace(/\D/g, "")}`, otp, true),
     onSuccess: (session) => {
       queryClient.setQueryData(queryKeys.session, session);
-      setPhoneVerified(true);
+      setPhoneVerifiedManually(true);
       setPhoneError("");
     },
     onError: () => { setOtp(""); setPhoneError("That code is incorrect or expired. Try again."); },
   });
-  useEffect(() => {
-    if (profile.data) {
-      setName(profile.data.name);
-      setCurrency(profile.data.defaultCurrency);
-      setPhoneVerified(Boolean(profile.data.phoneNumber));
-    }
-  }, [profile.data]);
+  
 
   const save = useMutation({
     mutationFn: () => api.profile.update({ name: name.trim(), defaultCurrency: currency, consentAccepted: true }),
@@ -120,12 +116,12 @@ export function ProfileSetupScreen() {
         <FieldGroup>
           <Field data-invalid={name.trim().length > 0 && name.trim().length < 2}>
             <FieldLabel htmlFor="profile-name">Full name</FieldLabel>
-            <Input id="profile-name" autoComplete="name" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
+            <Input id="profile-name" autoComplete="name" maxLength={60} value={name} onChange={(event) => setNameOverride(event.target.value)} placeholder="Your name" />
             <FieldDescription>Use 2–60 characters.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="profile-currency">Default currency</FieldLabel>
-            <select id="profile-currency" value={currency} onChange={(event) => setCurrency(event.target.value)} className="h-11 w-full rounded-input border border-input bg-background px-3 text-sm">
+            <select id="profile-currency" value={currency} onChange={(event) => setCurrencyOverride(event.target.value)} className="h-11 w-full rounded-input border border-input bg-background px-3 text-sm">
               {CURRENCIES.map(([currencyCode, label]) => <option key={currencyCode} value={currencyCode}>{label}</option>)}
             </select>
           </Field>
