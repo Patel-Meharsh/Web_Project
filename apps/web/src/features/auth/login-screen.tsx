@@ -13,7 +13,13 @@ import {
   CommandList,
 } from "@/shared/ui/command";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 
