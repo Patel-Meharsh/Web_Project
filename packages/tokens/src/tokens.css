@@ -33,12 +33,57 @@
   --cf-accent-green: #71ec85;
   --cf-accent-teal: #40ac9f;
 
+  /* Spacing values sampled from design/style-guide.md (CSS px). */
+  --cf-space-1: 4px;
+  --cf-space-2: 7px;
+  --cf-space-3: 9px;
+  --cf-space-4: 10px;
+  --cf-space-5: 12px;
+  --cf-space-6: 15px;
+  --cf-space-7: 20px;
+  --cf-space-8: 21px;
+  --cf-space-9: 25px;
+  --cf-space-10: 30px;
+  --cf-space-11: 40px;
+  --cf-space-12: 50px;
+
+  /* Additional style-guide palette roles. */
+  --cf-color-accent-yellow: #ffe588;
+  --cf-color-accent-orange: #f85b33;
+  --cf-color-accent-green: #71ec85;
+  --cf-color-accent-teal: #40ac9f;
+  --cf-color-accent-red: #f94144;
+  --cf-color-accent-blue: #2e99e1;
+  --cf-color-accent-purple: #6f58a7;
+  --cf-color-accent-pink: #ea4e7f;
+  --cf-color-accent-gold: #e9b00d;
+  --cf-color-accent-savings: #23988a;
+  --cf-color-category-base: #eaeaea;
+
+  /* Shadows and glass effects from the style guide. */
+  --cf-shadow-menu: 0 4px 15px rgb(0 0 0 / 0.25);
+  --cf-shadow-composer: 0 -4px 15px rgb(0 0 0 / 0.5);
+  --cf-shadow-glass: 0 1px 1px rgb(0 0 0 / 0.25);
+  --cf-glass-border: rgb(0 0 0 / 0.5);
+  --cf-glass-highlight: rgb(255 255 255 / 0.4);
+  --cf-glass-blur: 40px;
+
   --cf-radius-bubble: 10px;
   --cf-radius-input: 15px;
   --cf-radius-card: 20px;
   --cf-radius-pill: 9999px;
+  --cf-radius-sheet: 20px;
+  --cf-radius-chip: 15px;
+  --cf-radius-menu: 15px;
+  --cf-radius-composer-pill: 30px;
 
   /* iOS Body / Label text styles used by bubbles (style guide §2). */
+  --cf-text-display-xl: 24px;
+  --cf-text-display-lg: 20px;
+  --cf-text-card-title: 18px;
+  --cf-text-row-title: 16px;
+  --cf-text-row-subtitle: 14px;
+  --cf-text-caption: 10px;
   --cf-text-body: 17px;
   --cf-text-body-leading: 22px;
   --cf-text-label: 13px;
@@ -67,4 +112,15 @@
   --cf-color-bubble-payer: #b8ffc3;
   --cf-color-timestamp: #9c9ca3;
   --cf-color-thread-bg: #000000;
+  --cf-color-accent-yellow: #ffe588;
+  --cf-color-accent-orange: #f85b33;
+  --cf-color-accent-green: #71ec85;
+  --cf-color-accent-teal: #40ac9f;
+  --cf-color-accent-red: #f94144;
+  --cf-color-accent-blue: #2e99e1;
+  --cf-color-accent-purple: #6f58a7;
+  --cf-color-accent-pink: #ea4e7f;
+  --cf-color-accent-gold: #e9b00d;
+  --cf-color-accent-savings: #23988a;
+  --cf-color-category-base: #eaeaea;
 }

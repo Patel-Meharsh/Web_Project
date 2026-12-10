@@ -58,6 +58,12 @@
   --color-accent-orange: var(--cf-accent-orange);
   --color-accent-green: var(--cf-accent-green);
   --color-accent-teal: var(--cf-accent-teal);
+  --color-accent-red: var(--cf-color-accent-red);
+  --color-accent-blue: var(--cf-color-accent-blue);
+  --color-accent-purple: var(--cf-color-accent-purple);
+  --color-accent-pink: var(--cf-color-accent-pink);
+  --color-accent-gold: var(--cf-color-accent-gold);
+  --color-category-base: var(--cf-color-category-base);
 
   --radius-bubble: var(--cf-radius-bubble);
   --radius-card: var(--cf-radius-card);
@@ -70,7 +76,9 @@
   --text-label: var(--cf-text-label);
   --text-label--line-height: var(--cf-text-label-leading);
   --text-label--letter-spacing: var(--cf-tracking-ios);
-  --shadow-sheet: 0 -4px 15px rgb(0 0 0 / 0.5);
+  --shadow-sheet: var(--cf-shadow-composer);
+  --shadow-menu: var(--cf-shadow-menu);
+  --shadow-glass: var(--cf-shadow-glass);
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.875rem;
   --radius-sm: calc(var(--radius) * 0.6);

@@ -14,7 +14,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import type { CreateEntryInput } from "@cashflow/shared";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeftIcon, ChevronRightIcon, Share2Icon } from "lucide-react";
+import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Composer } from "./composer";
@@ -137,6 +137,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const markRead = useMarkRead();
   const virtuoso = useRef<VirtuosoHandle>(null);
   const [expenseOpen, setExpenseOpen] = useState(false);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
   const { mutate: markReadMutate } = markRead;
   useEffect(() => {
@@ -198,6 +199,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
             initialTopMostItemIndex={{ index: "LAST", align: "end" }}
             alignToBottom
             followOutput={(atBottom) => (atBottom ? "smooth" : false)}
+            atBottomStateChange={(atBottom) => setShowJumpToLatest(!atBottom)}
             increaseViewportBy={{ top: 600, bottom: 200 }}
             startReached={() => {
               if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
@@ -233,6 +235,20 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
               )
             }
           />
+        )}
+        {showJumpToLatest && rows.length > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-lg"
+            aria-label="Jump to latest entry"
+            className="absolute right-4 bottom-4 z-10 rounded-full shadow-menu"
+            onClick={() =>
+              virtuoso.current?.scrollToIndex({ index: "LAST", align: "end", behavior: "smooth" })
+            }
+          >
+            <ArrowDownIcon aria-hidden />
+          </Button>
         )}
       </div>
 
