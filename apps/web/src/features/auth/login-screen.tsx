@@ -47,7 +47,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
     if (resendSeconds === 0) return;
     const timer = window.setInterval(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, [resendSeconds > 0]);
+  }, [resendSeconds]);
 
   const finishIntro = () => {
     window.localStorage.setItem("cashflow:intro-seen", "true");
