@@ -53,7 +53,7 @@ export function createAuth(opts: { env: AuthEnv; pool: Pool; db: Kysely<DB>; sms
       storage: "database",
       customRules: {
         "/phone-number/send-otp": { window: 60, max: 3 },
-        "/phone-number/verify": { window: 60, max: 5 },
+        "/phone-number/verify": { window: 900, max: 5 },
       },
     },
     plugins: [

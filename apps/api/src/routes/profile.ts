@@ -38,6 +38,7 @@ export function profileRoutes({ db }: AppDeps) {
           avatarUrl: profile.avatar_url,
           onboardingComplete: profile.onboarding_completed,
           consentAt: profile.consent_at?.toISOString() ?? null,
+          phoneNumber: profile.phoneNumber,
         },
       }));
     })
@@ -82,8 +83,9 @@ export function profileRoutes({ db }: AppDeps) {
         }
       });
 
-      const profile = await db.selectFrom("profiles")
-        .select(["name", "default_currency", "avatar_url", "onboarding_completed", "consent_at"])
+      const profile = await db.selectFrom("profiles as p")
+        .innerJoin("user as u", "u.id", "p.id")
+        .select(["p.name", "p.default_currency", "p.avatar_url", "p.onboarding_completed", "p.consent_at", "u.phoneNumber"])
         .where("id", "=", userId)
         .executeTakeFirstOrThrow();
 
@@ -94,6 +96,7 @@ export function profileRoutes({ db }: AppDeps) {
           avatarUrl: profile.avatar_url,
           onboardingComplete: profile.onboarding_completed,
           consentAt: profile.consent_at?.toISOString() ?? null,
+          phoneNumber: profile.phoneNumber,
         },
       }));
     });

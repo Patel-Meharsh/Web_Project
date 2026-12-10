@@ -22,7 +22,7 @@ export interface ApiClient {
   auth: {
     getSession(): Promise<Session | null>;
     sendOtp(phoneNumber: string): Promise<void>;
-    verifyOtp(phoneNumber: string, code: string): Promise<Session>;
+    verifyOtp(phoneNumber: string, code: string, updatePhoneNumber?: boolean): Promise<Session>;
     signOut(): Promise<void>;
   };
   profile: {

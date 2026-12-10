@@ -74,6 +74,7 @@ export const profileOutput = z.object({
     avatarUrl: z.string().nullable(),
     onboardingComplete: z.boolean(),
     consentAt: z.iso.datetime({ offset: true }).nullable(),
+    phoneNumber: z.string().nullable(),
   }),
 });
 

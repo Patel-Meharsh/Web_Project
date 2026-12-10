@@ -67,8 +67,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
       async sendOtp(phoneNumber) {
         await authRequest("/phone-number/send-otp", { phoneNumber });
       },
-      async verifyOtp(phoneNumber, code) {
-        await authRequest("/phone-number/verify", { phoneNumber, code });
+      async verifyOtp(phoneNumber, code, updatePhoneNumber = false) {
+        await authRequest("/phone-number/verify", { phoneNumber, code, updatePhoneNumber });
         const current = await getSession();
         if (!current) throw new ApiError(401, "Sign-in did not create a session");
         return current;

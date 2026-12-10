@@ -2,10 +2,12 @@ import { useApi, queryKeys } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { Spinner } from "@/shared/ui/spinner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { useEffect, useState } from "react";
 
 const CURRENCIES = [
   ["INR", "Indian rupee (₹)"], ["USD", "US dollar ($)"], ["GBP", "British pound (£)"],
@@ -17,9 +19,37 @@ export function ProfileSetupScreen() {
   const api = useApi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("INR");
   const [accepted, setAccepted] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const sendPhoneOtp = useMutation({
+    mutationFn: () => api.auth.sendOtp(`+91${phone.replace(/\D/g, "")}`),
+    onSuccess: () => { setOtpSent(true); setPhoneError(""); },
+    onError: () => setPhoneError("Couldn't send a code to this number. Try again."),
+  });
+  const verifyPhoneOtp = useMutation({
+    mutationFn: () => api.auth.verifyOtp(`+91${phone.replace(/\D/g, "")}`, otp, true),
+    onSuccess: async () => {
+      setPhoneVerified(true);
+      setPhoneError("");
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: () => { setOtp(""); setPhoneError("That code is incorrect or expired. Try again."); },
+  });
+  useEffect(() => {
+    if (profile.data) {
+      setName(profile.data.name);
+      setCurrency(profile.data.defaultCurrency);
+      setPhoneVerified(Boolean(profile.data.phoneNumber));
+    }
+  }, [profile.data]);
+
   const save = useMutation({
     mutationFn: () => api.profile.update({ name: name.trim(), defaultCurrency: currency, consentAccepted: true }),
     onSuccess: async () => {
@@ -31,14 +61,48 @@ export function ProfileSetupScreen() {
     },
   });
 
+  if (profile.isPending) return <main className="flex min-h-full items-center justify-center"><Spinner /></main>;
+  if (profile.isError) return <main className="flex min-h-full items-center justify-center p-6"><div className="space-y-3 text-center"><p>Couldn't load your profile.</p><Button variant="outline" onClick={() => void profile.refetch()}>Try again</Button></div></main>;
+
+  const needsPhone = !profile.data.phoneNumber && !phoneVerified;
+  const validPhone = /^\d{10}$/.test(phone.replace(/\D/g, ""));
+
   return (
     <main className="flex min-h-full items-center justify-center px-5 py-10">
-      <form className="flex w-full max-w-md flex-col gap-7" onSubmit={(event) => { event.preventDefault(); if (name.trim().length >= 2 && accepted) save.mutate(); }}>
+      <form className="flex w-full max-w-md flex-col gap-7" onSubmit={(event) => { event.preventDefault(); if (!needsPhone && name.trim().length >= 2 && accepted) save.mutate(); }}>
         <header className="space-y-2 text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl text-primary-foreground">₹</div>
           <h1 className="font-heading text-2xl font-bold">Let's set up your profile</h1>
           <p className="text-sm text-muted-foreground">A couple of details before you start tracking your money.</p>
         </header>
+        {needsPhone && (
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="social-phone">Verify your mobile number</FieldLabel>
+              <div className="flex gap-2">
+                <span className="flex h-11 items-center rounded-input border bg-muted px-3 text-sm">+91</span>
+                <Input id="social-phone" className="min-w-0 flex-1" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              </div>
+            </Field>
+            {!otpSent ? (
+              <Button type="button" disabled={!validPhone || sendPhoneOtp.isPending} onClick={() => sendPhoneOtp.mutate()}>
+                {sendPhoneOtp.isPending && <Spinner data-icon="inline-start" />}Send verification code
+              </Button>
+            ) : (
+              <Field>
+                <FieldLabel htmlFor="profile-otp">Six-digit verification code</FieldLabel>
+                <InputOTP id="profile-otp" maxLength={6} pattern={REGEXP_ONLY_DIGITS} inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={setOtp} onComplete={() => verifyPhoneOtp.mutate()} disabled={verifyPhoneOtp.isPending}>
+                  <InputOTPGroup>{Array.from({ length: 6 }, (_, index) => <InputOTPSlot key={index} index={index} />)}</InputOTPGroup>
+                </InputOTP>
+                <Button type="button" disabled={otp.length !== 6 || verifyPhoneOtp.isPending} onClick={() => verifyPhoneOtp.mutate()}>
+                  {verifyPhoneOtp.isPending && <Spinner data-icon="inline-start" />}Verify number
+                </Button>
+              </Field>
+            )}
+            {phoneError && <FieldError>{phoneError}</FieldError>}
+          </FieldGroup>
+        )}
+        {phoneVerified && <p className="rounded-input border border-primary/30 bg-primary/5 p-3 text-sm text-primary">Mobile number verified.</p>}
         <FieldGroup>
           <Field data-invalid={name.trim().length > 0 && name.trim().length < 2}>
             <FieldLabel htmlFor="profile-name">Full name</FieldLabel>
@@ -48,7 +112,7 @@ export function ProfileSetupScreen() {
           <Field>
             <FieldLabel htmlFor="profile-currency">Default currency</FieldLabel>
             <select id="profile-currency" value={currency} onChange={(event) => setCurrency(event.target.value)} className="h-11 w-full rounded-input border border-input bg-background px-3 text-sm">
-              {CURRENCIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              {CURRENCIES.map(([currencyCode, label]) => <option key={currencyCode} value={currencyCode}>{label}</option>)}
             </select>
           </Field>
           <label className="flex items-start gap-3 text-sm leading-5">
@@ -56,9 +120,8 @@ export function ProfileSetupScreen() {
             <span>I agree to the Terms of Service and Privacy Policy.</span>
           </label>
           {save.isError && <FieldError>Couldn't save your profile. Please check your connection and try again.</FieldError>}
-          <Button type="submit" size="lg" disabled={name.trim().length < 2 || !accepted || save.isPending}>
-            {save.isPending && <Spinner data-icon="inline-start" />}
-            Continue
+          <Button type="submit" size="lg" disabled={needsPhone || name.trim().length < 2 || !accepted || save.isPending}>
+            {save.isPending && <Spinner data-icon="inline-start" />}Continue
           </Button>
         </FieldGroup>
       </form>
