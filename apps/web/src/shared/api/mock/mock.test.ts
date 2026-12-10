@@ -32,6 +32,16 @@ describe("mock api — auth", () => {
     expect((await client.ledgers.list()).length).toBeGreaterThan(5);
   });
 
+  it("completes first-run profile setup after phone sign-in", async () => {
+    const client = api(false);
+    await client.auth.sendOtp("+919876543210");
+    await client.auth.verifyOtp("+919876543210", "123456");
+    expect((await client.profile.get()).onboardingComplete).toBe(false);
+    const profile = await client.profile.update({ name: "Test User", defaultCurrency: "INR", consentAccepted: true });
+    expect(profile.onboardingComplete).toBe(true);
+    expect(profile.name).toBe("Test User");
+  });
+
   it("validates phone numbers before sending a code", async () => {
     await expect(api().auth.sendOtp("12345")).rejects.toThrow("Invalid phone number");
   });

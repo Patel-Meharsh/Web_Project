@@ -6,6 +6,7 @@ import {
   setAppLockEnabled,
 } from "@/shared/bridge";
 import { Button } from "@/shared/ui/button";
+import { useApi } from "@/shared/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import {
   Item,
@@ -62,6 +63,8 @@ function AppLockItem() {
 }
 
 export function AccountScreen() {
+  const api = useApi();
+  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const navigate = useNavigate();
   const session = useSession();
   const signOut = useSignOut();
@@ -116,7 +119,7 @@ export function AccountScreen() {
               <Item size="sm" className="px-0">
                 <ItemContent>
                   <ItemTitle>Default currency</ItemTitle>
-                  <ItemDescription>Indian rupee (₹)</ItemDescription>
+                  <ItemDescription>{profile.data?.defaultCurrency ?? "Loading currency…"}</ItemDescription>
                 </ItemContent>
               </Item>
               {isNativeShell() && canUseAppLock() && <AppLockItem />}
