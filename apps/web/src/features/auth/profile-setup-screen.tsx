@@ -10,15 +10,19 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 
 const CURRENCIES = [
-  ["INR", "Indian rupee (₹)"],
-  ["USD", "US dollar ($)"],
-  ["GBP", "British pound (£)"],
-  ["EUR", "Euro (€)"],
-  ["AED", "UAE dirham"],
-  ["CAD", "Canadian dollar"],
-  ["AUD", "Australian dollar"],
-  ["SGD", "Singapore dollar"],
-];
+  ["INR", "Indian rupee (₹)"], ["USD", "US dollar ($)"], ["EUR", "Euro (€)"],
+  ["GBP", "British pound (£)"], ["AED", "UAE dirham"], ["AUD", "Australian dollar"],
+  ["CAD", "Canadian dollar"], ["SGD", "Singapore dollar"], ["JPY", "Japanese yen (¥)"],
+  ["CNY", "Chinese yuan (¥)"], ["HKD", "Hong Kong dollar"], ["NZD", "New Zealand dollar"],
+  ["CHF", "Swiss franc"], ["SEK", "Swedish krona"], ["NOK", "Norwegian krone"],
+  ["DKK", "Danish krone"], ["ZAR", "South African rand"], ["BRL", "Brazilian real"],
+  ["MXN", "Mexican peso"], ["SAR", "Saudi riyal"], ["QAR", "Qatari riyal"],
+  ["KWD", "Kuwaiti dinar"], ["BHD", "Bahraini dinar"], ["OMR", "Omani rial"],
+  ["MYR", "Malaysian ringgit"], ["THB", "Thai baht"], ["IDR", "Indonesian rupiah"],
+  ["PHP", "Philippine peso"], ["KRW", "South Korean won"], ["TRY", "Turkish lira"],
+  ["PLN", "Polish złoty"], ["CZK", "Czech koruna"], ["HUF", "Hungarian forint"],
+  ["ILS", "Israeli new shekel"], ["EGP", "Egyptian pound"], ["PKR", "Pakistani rupee"],
+] as const;
 
 export function ProfileSetupScreen() {
   const api = useApi();

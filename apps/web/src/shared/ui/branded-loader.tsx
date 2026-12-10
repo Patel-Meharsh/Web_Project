@@ -20,7 +20,7 @@ export function BrandedLoader({ label = "Loading Cashflow", className }: Branded
             ₹
           </span>
         </div>
-        <span className="text-sm text-muted-foreground">Cashflow</span>
+        <div className="space-y-1 text-center"><span className="block font-heading text-lg font-semibold tracking-tight">Cashflow</span><span className="block text-xs text-muted-foreground">Money &amp; Budget Manager</span></div>
         <span className="sr-only">{label}</span>
       </div>
     </main>
