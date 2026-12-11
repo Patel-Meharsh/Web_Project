@@ -54,6 +54,8 @@ export async function serializeEntries(
     categoryTag: e.category_tag,
     createdBy: e.created_by,
     createdAt: e.created_at.toISOString(),
+    recurringRuleId: e.recurring_rule_id,
+    recurringLabel: e.recurring_label,
     version: e.version,
     shares: shares
       .filter((s) => s.entry_id === e.id)
