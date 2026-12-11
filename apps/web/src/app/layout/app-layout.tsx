@@ -61,8 +61,8 @@ export function AppLayout() {
         : "all";
     const activeSection = scope === "all" ? undefined : scope;
     return (
-      <div className="flex h-full">
-        <aside className="z-20 flex w-52 shrink-0 flex-col border-r bg-background">
+      <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
+        <aside className="z-20 flex w-52 shrink-0 flex-col border-r bg-background xl:w-56">
           <div className="px-5 pb-3 pt-6">
             <span className="text-lg font-bold tracking-tight">Cashflow</span>
             <p className="mt-1 text-xs text-muted-foreground">Your money, in focus</p>
@@ -70,11 +70,11 @@ export function AppLayout() {
           <DesktopNav activeSection={activeSection} />
         </aside>
         {showChatList && (
-          <aside className="flex w-pane shrink-0 flex-col border-r bg-background">
-            <ChatList key={scope} scope={scope} className="flex-1" />
+          <aside className="flex w-[clamp(18rem,28vw,23rem)] min-w-0 shrink-0 flex-col border-r bg-background">
+            <ChatList key={scope} scope={scope} className="min-h-0 flex-1" />
           </aside>
         )}
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Outlet />
         </main>
       </div>
@@ -82,8 +82,8 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <main className="flex min-h-0 flex-1 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Outlet />
       </main>
       {TOP_LEVEL.has(pathname) && !isNativeShell() && <BottomNav />}
