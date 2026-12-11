@@ -15,11 +15,11 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
+  ArrowLeftRightIcon,
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
   SparklesIcon,
-  WalletCardsIcon,
 } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
@@ -173,7 +173,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
         <aside className="hidden max-w-2xl justify-self-center lg:block">
           <div className="mb-8 inline-flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-[15px] bg-[#07BC64] text-white">
-              <WalletCardsIcon className="size-6" strokeWidth={2} />
+              <ArrowLeftRightIcon className="size-6" strokeWidth={2.25} />
             </span>
             <span className="font-sans text-2xl font-bold tracking-tight text-white">Cashflow</span>
           </div>

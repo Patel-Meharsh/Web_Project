@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { CheckIcon, ChevronDownIcon, SparklesIcon, WalletCardsIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const CURRENCIES = [
@@ -121,7 +121,7 @@ export function ProfileSetupScreen() {
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[110px]" />
 
       <aside className="hidden max-w-2xl justify-self-center lg:block">
-        <div className="mb-8 inline-flex items-center gap-3"><span className="grid size-11 place-items-center rounded-[15px] bg-[#07BC64] text-white"><WalletCardsIcon className="size-6" strokeWidth={2} /></span><span className="font-sans text-2xl font-bold tracking-tight text-white">Cashflow</span></div>
+        <div className="mb-8 inline-flex items-center gap-3"><span className="grid size-11 place-items-center rounded-[15px] bg-[#07BC64] text-white"><ArrowLeftRightIcon className="size-6" strokeWidth={2.25} /></span><span className="font-sans text-2xl font-bold tracking-tight text-white">Cashflow</span></div>
         <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">Make it yours</p>
         <h1 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">A better view of your money starts here.</h1>
         <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Set up the details that make Cashflow useful from day one. You can update your preferences later.</p>
