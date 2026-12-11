@@ -7,6 +7,7 @@ import {
   ledgerDetailOutput,
   ledgerList,
   settleUp,
+  updateCategoryInput,
   uploadUrlInput,
   uploadUrlOutput,
   profileOutput,
@@ -104,6 +105,17 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         (await read(ledgerDetailOutput, api.ledgers[":id"].$get({ param: { id } }))).ledger,
       create: async (input) =>
         (await read(ledgerDetailOutput, api.ledgers.$post({ json: input }))).ledger,
+      updateCategory: async (id, input) =>
+        (await read(ledgerDetailOutput, api.ledgers[":id"].$patch({ param: { id }, json: updateCategoryInput.parse(input) }))).ledger,
+      archiveCategory: async (id) => {
+        const response = await api.ledgers[":id"].$delete({ param: { id } });
+        if (!response.ok) throw await failure(response);
+        return response.json() as Promise<{ name: string; entryCount: number }>;
+      },
+      async restoreCategory(id) {
+        const response = await api.ledgers[":id"].restore.$post({ param: { id } });
+        if (!response.ok) throw await failure(response);
+      },
       async markRead(id) {
         const response = await api.ledgers[":id"].read.$post({ param: { id } });
         if (!response.ok) throw await failure(response);

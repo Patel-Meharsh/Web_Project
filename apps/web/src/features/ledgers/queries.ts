@@ -1,4 +1,4 @@
-import type { CreateLedgerInput } from "@cashflow/shared";
+import type { CreateLedgerInput, UpdateCategoryInput } from "@cashflow/shared";
 import { queryKeys, useApi, type ApiClient, type LedgerListItem } from "@/shared/api";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -30,6 +30,40 @@ export function useCreateLedger() {
       queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
     },
+  });
+}
+
+export function useUpdateCategory() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateCategoryInput }) => api.ledgers.updateCategory(id, input),
+    onSuccess: (ledger) => {
+      queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+    },
+  });
+}
+
+export function useArchiveCategory() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.ledgers.archiveCategory(id),
+    onSuccess: (_result, id) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      const timer = setTimeout(() => {}, 5000);
+      void timer;
+    },
+  });
+}
+
+export function useRestoreCategory() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.ledgers.restoreCategory(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers }),
   });
 }
 

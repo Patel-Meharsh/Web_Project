@@ -3,6 +3,7 @@ import type {
   Attachment,
   CreateEntryInput,
   CreateLedgerInput,
+  UpdateCategoryInput,
   EntriesPage,
   Entry,
   LedgerDetail,
@@ -34,6 +35,9 @@ export interface ApiClient {
     list(): Promise<LedgerListItem[]>;
     get(ledgerId: string): Promise<LedgerDetail>;
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
+    updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;
+    archiveCategory(ledgerId: string): Promise<{ name: string; entryCount: number }>;
+    restoreCategory(ledgerId: string): Promise<void>;
     markRead(ledgerId: string): Promise<void>;
     balances(ledgerId: string): Promise<LedgerBalances>;
   };
