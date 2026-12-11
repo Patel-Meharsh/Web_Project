@@ -253,15 +253,19 @@ contacts          owner_id, profile_id | phone, display_name          -- invited
 ledgers           id, kind ('category' | 'friend' | 'group'), name, icon, color,
                   currency, owner_id, archived_at, last_entry_at
 ledger_members    ledger_id, profile_id, role ('owner'|'member'), last_read_at, muted
-entries           id, ledger_id, kind ('inflow'|'outflow'|'expense'|'settlement'|'note'|'system'),
+entries           id, ledger_id, kind ('inflow'|'outflow'|'saving'|'expense'|'settlement'|'note'|'system'),
                   amount_minor bigint, currency, occurred_at, note, category_tag,
-                  created_by, idempotency_key unique, version, deleted_at
+                  created_by, idempotency_key unique, version, deleted_at,
+                  recurring_rule_id, recurring_occurrence_at, recurring_label
 entry_shares      entry_id, profile_id, paid_minor bigint, owed_minor bigint
                   -- invariant: sum(paid) = sum(owed) = entries.amount_minor
 entry_revisions   entry_id, version, snapshot jsonb, edited_by, edited_at
 attachments       id, entry_id, storage_path, mime, size, width, height
 invites           id, ledger_id, code, created_by, expires_at
 push_tokens       profile_id, token, platform, updated_at
+recurring_rules   id, owner_id, ledger_id, kind, amount_minor, currency, note,
+                  schedule jsonb, timezone, start_date, end_date, occurrence_limit,
+                  occurrences_created, next_run_at, status, created_at, updated_at
 ```
 
 - **Chat list** = `ledgers` joined with members, ordered by `last_entry_at`; unread =
