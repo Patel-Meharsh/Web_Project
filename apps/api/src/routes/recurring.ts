@@ -1,6 +1,7 @@
 import { createRecurringRuleInput, updateRecurringRuleInput } from "@cashflow/shared";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
 import type { AppDeps, AppEnv } from "../context";
 import { badRequest, validate } from "../http";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../recurring";
 
 const updateInput = updateRecurringRuleInput;
+const recurringRuleParam = z.object({ id: z.uuid() });
 
 function serializeRule(rule: {
   id: string;
@@ -209,12 +211,14 @@ export function recurringRoutes({ db }: AppDeps) {
       if (!created) throw new HTTPException(500, { message: "Could not create recurring rule" });
       return c.json({ rule: created }, 201);
     })
-    .patch("/:id", async (c) => {
-      const id = c.req.param("id");
+    .patch(
+      "/:id",
+      validate("param", recurringRuleParam),
+      validate("json", updateInput),
+      async (c) => {
+      const { id } = c.req.valid("param");
       const ownerId = c.get("user").id;
-      const parsed = updateInput.safeParse(await c.req.json());
-      if (!parsed.success) badRequest("Invalid recurring rule update");
-      const input = parsed.data;
+      const input = c.req.valid("json");
       try {
         if (input.timezone) new Intl.DateTimeFormat("en", { timeZone: input.timezone });
       } catch {
