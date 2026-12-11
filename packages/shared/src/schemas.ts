@@ -75,7 +75,7 @@ export const recurringSchedule = z.discriminatedUnion("frequency", [
   z.object({ frequency: z.literal("yearly"), month: z.number().int().min(1).max(12), dayOfMonth: z.number().int().min(1).max(31) }),
 ]);
 export const createRecurringRuleInput = z.object({
-  ledgerId: z.string().uuid(),
+  ledgerId: z.string().min(1),
   kind: z.enum(["inflow", "outflow", "saving"]),
   amount: minorAmount.refine((value) => value > 0n),
   currency: currencyCode,
@@ -88,9 +88,7 @@ export const createRecurringRuleInput = z.object({
 }).refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ["endDate"], message: "End date must be on or after the start date" });
 export type CreateRecurringRuleInput = z.input<typeof createRecurringRuleInput>;
 export const updateRecurringRuleInput = z.object({
-  kind: z.enum(["inflow", "outflow", "saving"]).optional(),
   amount: minorAmount.refine((value) => value > 0n).optional(),
-  currency: currencyCode.optional(),
   note: z.string().trim().max(2000).nullable().optional(),
   schedule: recurringSchedule.optional(),
   timezone: z.string().min(1).max(80).optional(),
