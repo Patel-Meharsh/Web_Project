@@ -2,10 +2,10 @@ import type { CreateLedgerInput, UpdateCategoryInput } from "@cashflow/shared";
 import { queryKeys, useApi, type ApiClient, type CategoryPeriod, type LedgerListItem } from "@/shared/api";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export const ledgersQueryOptions = (api: ApiClient, period: CategoryPeriod = "this-month") =>
+export const ledgersQueryOptions = (api: ApiClient, period: CategoryPeriod = "this-month", range?: { from?: string; to?: string }) =>
   queryOptions({
-    queryKey: [...queryKeys.ledgers, period],
-    queryFn: () => api.ledgers.list(period),
+    queryKey: [...queryKeys.ledgers, period, range?.from, range?.to],
+    queryFn: () => api.ledgers.list(period, range),
   });
 
 export function useLedgers(period = "this-month") {
