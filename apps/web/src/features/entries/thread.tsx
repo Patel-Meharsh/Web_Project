@@ -307,6 +307,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   pending={pending.has(row.entry.id)}
                   onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); setEditOccurredAt(toDateTimeLocal(entry.occurredAt)); } : undefined}
                   onDelete={layout === "transactions" ? (entry) => { if (window.confirm("Delete this transaction? You can undo for 5 seconds.")) deleteEntry.mutate(entry.id); } : undefined}
+                  onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
                 />
               )
             }
