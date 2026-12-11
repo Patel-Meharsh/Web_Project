@@ -77,7 +77,7 @@ export function LedgerRow({
         )}
       </div>
     </Link>
-    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="rounded-md px-2 py-2 text-sm text-muted-foreground opacity-0 transition-opacity hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100">✎</button>}
+    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="rounded-md px-2 py-2 text-sm text-muted-foreground opacity-100 transition-opacity hover:bg-surface-raised md:opacity-0 md:group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100">✎</button>}
     </div>
   );
 }
