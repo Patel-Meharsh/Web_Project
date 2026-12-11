@@ -5,9 +5,6 @@ on:
   push:
     branches: [main, dev]
 
-permissions:
-  contents: write
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -27,16 +24,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Format the updated thread file
-        if: github.ref == 'refs/heads/dev' && matrix.os == 'ubuntu-latest'
-        run: pnpm exec prettier --write apps/web/src/features/entries/thread.tsx
-      - name: Commit thread formatting
-        if: github.ref == 'refs/heads/dev' && matrix.os == 'ubuntu-latest'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/features/entries/thread.tsx
-          git diff --cached --quiet || (git commit -m "style: format transaction thread" && git push)
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
