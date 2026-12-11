@@ -80,8 +80,6 @@ export function recurringRoutes({ db }: AppDeps) {
           throw new HTTPException(404, { message: "category not found" });
         }
         if (ledger.currency !== input.currency) badRequest("Rule currency must match the category currency");
-        const expectedKind = ledger.category_type === "inflow" ? "inflow" : ledger.category_type === "savings" ? "saving" : "outflow";
-        if (input.kind !== expectedKind) badRequest("Transaction type must match the category type");
 
         const now = new Date();
         const today = localDateString(now, input.timezone);
