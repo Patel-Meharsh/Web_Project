@@ -2,6 +2,7 @@ import {
   activityPage,
   attachment,
   createEntryInput,
+  updateEntryInput,
   recurringRule,
   createLedgerInput,
   entriesPage,
@@ -47,6 +48,8 @@ export function createMockApi({
   let profileComplete = signedIn;
   let defaultCurrency = "INR";
   const recurring = new Map<string, RecurringRule>();
+  const deletedEntries = new Map<string, { entry: Entry; deletedAt: string }>();
+  const clearedEntries = new Map<string, { entries: Entry[]; deletedAt: string }>();
   let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
 
   const wait = <T>(value: T) =>
@@ -302,6 +305,68 @@ export function createMockApi({
         });
         db.entries.set(ledger.id, [...list, entry]);
         return wait({ ...entry, budgetAlerts: [] });
+      },
+      async update(ledgerId, entryId, input) {
+        requireSession();
+        const data = updateEntryInput.parse(input);
+        const ledger = ledgerOf(ledgerId);
+        const list = entriesOf(ledgerId);
+        const index = list.findIndex((entry) => entry.id === entryId);
+        if (index < 0) throw new ApiError(404, "Transaction not found");
+        const current = list[index]!;
+        const updated = overWire(entrySchema, {
+          ...current,
+          amount: data.amount,
+          note: data.note,
+          occurredAt: data.occurredAt ?? current.occurredAt,
+          version: current.version + 1,
+        });
+        const next = [...list];
+        next[index] = updated;
+        db.entries.set(ledger.id, next);
+        return wait(updated);
+      },
+      async delete(ledgerId, entryId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        const list = entriesOf(ledgerId);
+        const entry = list.find((item) => item.id === entryId);
+        if (!entry) throw new ApiError(404, "Transaction not found");
+        const deletedAt = new Date().toISOString();
+        deletedEntries.set(`${ledgerId}:${entryId}`, { entry, deletedAt });
+        db.entries.set(ledgerId, list.filter((item) => item.id !== entryId));
+        await wait(undefined);
+      },
+      async restore(ledgerId, entryId) {
+        requireSession();
+        ledgerOf(ledgerId);
+        const key = `${ledgerId}:${entryId}`;
+        const deleted = deletedEntries.get(key);
+        if (!deleted || Date.now() - new Date(deleted.deletedAt).getTime() > 5000)
+          throw new ApiError(410, "Undo period has expired");
+        db.entries.set(ledgerId, [...entriesOf(ledgerId), deleted.entry].sort((a, b) => Number(a.seq) - Number(b.seq)));
+        deletedEntries.delete(key);
+        await wait(undefined);
+      },
+      async clear(ledgerId) {
+        requireSession();
+        ledgerOf(ledgerId);
+        const list = entriesOf(ledgerId);
+        const removed = list.filter((entry) => ["inflow", "outflow", "note"].includes(entry.kind));
+        const deletedAt = new Date().toISOString();
+        clearedEntries.set(ledgerId, { entries: removed, deletedAt });
+        db.entries.set(ledgerId, list.filter((entry) => !removed.includes(entry)));
+        return wait({ count: removed.length, deletedAt });
+      },
+      async restoreClear(ledgerId, deletedAt) {
+        requireSession();
+        ledgerOf(ledgerId);
+        const cleared = clearedEntries.get(ledgerId);
+        if (!cleared || cleared.deletedAt !== deletedAt || Date.now() - new Date(deletedAt).getTime() > 5000)
+          throw new ApiError(410, "Undo period has expired");
+        db.entries.set(ledgerId, [...entriesOf(ledgerId), ...cleared.entries].sort((a, b) => Number(a.seq) - Number(b.seq)));
+        clearedEntries.delete(ledgerId);
+        return wait(cleared.entries.length);
       },
     },
     recurring: {
