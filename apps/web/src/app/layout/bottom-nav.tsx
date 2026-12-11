@@ -1,4 +1,4 @@
-import { NewLedgerDialog } from "@/features/ledgers";
+import { QuickTransactionDialog } from "./quick-transaction-dialog";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeftRightIcon, ChartPieIcon, PlusIcon, UserIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
@@ -47,7 +47,7 @@ export function BottomNav() {
         <Tab tab={TABS[2]} />
         <Tab tab={TABS[3]} />
       </div>
-      <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} />
+      <QuickTransactionDialog open={newOpen} onOpenChange={setNewOpen} />
     </nav>
   );
 }
