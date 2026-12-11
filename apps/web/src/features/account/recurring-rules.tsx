@@ -12,7 +12,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { useDeleteRecurringRule, useRecurringRules, useUpdateRecurringRule } from "@/features/entries";
 import { PencilIcon, PauseIcon, PlayIcon, Repeat2Icon, Trash2Icon } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const months = [
@@ -41,35 +41,17 @@ function scheduleLabel(rule: RecurringRule) {
   return `Every year · ${months[schedule.month - 1]} ${schedule.dayOfMonth}`;
 }
 
-function EditRuleDialog({ rule, onClose }: { rule: RecurringRule | null; onClose: () => void }) {
+function EditRuleDialog({ rule, onClose }: { rule: RecurringRule; onClose: () => void }) {
   const update = useUpdateRecurringRule();
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
-  const [weekday, setWeekday] = useState("1");
-  const [day, setDay] = useState("1");
-  const [lastDay, setLastDay] = useState(false);
-  const [month, setMonth] = useState("1");
-  const [endDate, setEndDate] = useState("");
-  const [count, setCount] = useState("");
-
-  useEffect(() => {
-    if (!rule) return;
-    setAmount((Number(rule.amount) / 100).toFixed(2));
-    setNote(rule.note ?? "");
-    setFrequency(rule.schedule.frequency);
-    if (rule.schedule.frequency === "weekly") setWeekday(String(rule.schedule.weekday));
-    if (rule.schedule.frequency === "monthly") {
-      setDay(String(rule.schedule.dayOfMonth ?? 1));
-      setLastDay(rule.schedule.lastDay);
-    }
-    if (rule.schedule.frequency === "yearly") {
-      setMonth(String(rule.schedule.month));
-      setDay(String(rule.schedule.dayOfMonth));
-    }
-    setEndDate(rule.endDate ?? "");
-    setCount(rule.occurrenceLimit?.toString() ?? "");
-  }, [rule]);
+  const [amount, setAmount] = useState(rule ? money.toNumber(rule.amount, rule.currency).toString() : "");
+  const [note, setNote] = useState(rule?.note ?? "");
+  const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">(rule?.schedule.frequency ?? "monthly");
+  const [weekday, setWeekday] = useState(String(rule?.schedule.frequency === "weekly" ? rule.schedule.weekday : 1));
+  const [day, setDay] = useState(String(rule?.schedule.frequency === "monthly" || rule?.schedule.frequency === "yearly" ? rule.schedule.dayOfMonth : 1));
+  const [lastDay, setLastDay] = useState(rule?.schedule.frequency === "monthly" ? rule.schedule.lastDay : false);
+  const [month, setMonth] = useState(String(rule?.schedule.frequency === "yearly" ? rule.schedule.month : 1));
+  const [endDate, setEndDate] = useState(rule?.endDate ?? "");
+  const [count, setCount] = useState(rule?.occurrenceLimit?.toString() ?? "");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -261,15 +243,17 @@ export function RecurringRulesPanel({ targetRuleId }: { targetRuleId?: string })
   const update = useUpdateRecurringRule();
   const remove = useDeleteRecurringRule();
   const [editing, setEditing] = useState<RecurringRule | null>(null);
-  const [targetHandled, setTargetHandled] = useState(false);
+  const handledTarget = useRef<string | null>(null);
   const items = rules.data ?? [];
 
   useEffect(() => {
-    if (!targetRuleId || targetHandled || !rules.data) return;
+    if (!targetRuleId || handledTarget.current === targetRuleId || !rules.data) return;
     const target = rules.data.find((rule) => rule.id === targetRuleId);
-    if (target) setEditing(target);
-    setTargetHandled(true);
-  }, [targetRuleId, targetHandled, rules.data]);
+    if (!target) return;
+    handledTarget.current = targetRuleId;
+    const timer = window.setTimeout(() => setEditing(target), 0);
+    return () => window.clearTimeout(timer);
+  }, [targetRuleId, rules.data]);
 
   return (
     <Card>
@@ -368,7 +352,7 @@ export function RecurringRulesPanel({ targetRuleId }: { targetRuleId?: string })
           ))
         )}
       </CardContent>
-      <EditRuleDialog rule={editing} onClose={() => setEditing(null)} />
+      {editing && <EditRuleDialog key={editing.id} rule={editing} onClose={() => setEditing(null)} />}
     </Card>
   );
 }
