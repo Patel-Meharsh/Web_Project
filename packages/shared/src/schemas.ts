@@ -13,7 +13,7 @@ export const minorAmount = z
 
 export const ledgerKind = z.enum(["category", "friend", "group"]);
 export const categoryType = z.enum(["inflow", "outflow", "savings"]);
-export const entryKind = z.enum(["inflow", "outflow", "expense", "settlement", "note", "system"]);
+export const entryKind = z.enum(["inflow", "outflow", "saving", "expense", "settlement", "note", "system"]);
 
 export const createLedgerInput = z.object({
   kind: ledgerKind,
