@@ -159,9 +159,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
               throw new HTTPException(409, { message: "idempotency key already used" });
             }
             const [serialized] = await serializeEntries(trx, [existing]);
-            return { entry: serialized!, created: false } satisfies z.input<
-              typeof createEntryOutput
-            >;
+            return { entry: serialized!, created: false, budgetAlerts: [] } satisfies z.input<typeof createEntryOutput>;
           }
 
           if (input.shares.length > 0) {
@@ -226,8 +224,37 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             .where("id", "=", ledgerId)
             .execute();
 
+          const budgetAlerts: { threshold: 80 | 100; budget: string; spent: string }[] = [];
+          if (input.kind === "outflow") {
+            const category = await trx.selectFrom("ledgers").select(["category_type", "monthly_budget_minor"])
+              .where("id", "=", ledgerId).where("kind", "=", "category").executeTakeFirst();
+            if (category?.category_type === "outflow" && category.monthly_budget_minor && BigInt(category.monthly_budget_minor) > 0n) {
+              const now = new Date();
+              const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+              const periodEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+              const totalRow = await trx.selectFrom("entries")
+                .select(sql<string>`coalesce(sum(amount_minor), 0)::text`.as("total"))
+                .where("ledger_id", "=", ledgerId).where("kind", "=", "outflow").where("deleted_at", "is", null)
+                .where("occurred_at", ">=", periodStart).where("occurred_at", "<", periodEnd)
+                .executeTakeFirstOrThrow();
+              const spent = BigInt(totalRow.total);
+              const previousSpent = spent - input.amount;
+              const budget = BigInt(category.monthly_budget_minor);
+              for (const threshold of [80, 100] as const) {
+                const target = budget * BigInt(threshold) / 100n;
+                if (previousSpent < target && spent >= target) {
+                  const recorded = await trx.insertInto("category_budget_alerts")
+                    .values({ ledger_id: ledgerId, period_start: periodStart.toISOString().slice(0, 10), threshold })
+                    .onConflict((oc) => oc.columns(["ledger_id", "period_start", "threshold"]).doNothing())
+                    .returning("threshold").executeTakeFirst();
+                  if (recorded) budgetAlerts.push({ threshold, budget: budget.toString(), spent: spent.toString() });
+                }
+              }
+            }
+          }
+
           const [serialized] = await serializeEntries(trx, [inserted]);
-          return { entry: serialized!, created: true } satisfies z.input<typeof createEntryOutput>;
+          return { entry: serialized!, created: true, budgetAlerts } satisfies z.input<typeof createEntryOutput>;
         });
 
         if (result.created) {
