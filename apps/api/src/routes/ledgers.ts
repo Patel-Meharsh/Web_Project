@@ -160,6 +160,7 @@ export function ledgerRoutes({ db }: AppDeps) {
               ])
               .whereRef("e.ledger_id", "=", "l.id")
               .where("e.deleted_at", "is", null)
+              .orderBy("e.occurred_at", "desc")
               .orderBy("e.seq", "desc")
               .limit(1)
               .as("last"),
