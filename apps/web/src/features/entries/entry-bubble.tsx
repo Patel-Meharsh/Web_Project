@@ -298,6 +298,7 @@ export function EntryBubble({
   pending,
   onEdit,
   onDelete,
+  onManageRepeat,
 }: {
   entry: Entry;
   myId: string;
@@ -307,6 +308,7 @@ export function EntryBubble({
   pending: boolean;
   onEdit?: (entry: Entry) => void;
   onDelete?: (entry: Entry) => void;
+  onManageRepeat?: (ruleId: string) => void;
 }) {
   if (entry.kind === "system") {
     return (
