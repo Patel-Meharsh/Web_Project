@@ -1,37 +1,84 @@
 import { useApi } from "@/shared/api";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Button } from "@/shared/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Link } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
+  CalendarDaysIcon,
   ChartNoAxesColumnIncreasingIcon,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
   PiggyBankIcon,
   PlusIcon,
-  TrendingUpIcon,
   WalletIcon,
 } from "lucide-react";
 import { money } from "@cashflow/shared";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+} from "recharts";
 
-export const Route = createFileRoute("/_app/")({
-  component: Home,
-});
+export const Route = createFileRoute("/_app/")({ component: Home });
 
-const moneyLabel = (amount: bigint, currency: string) => money.format(amount, currency);
-type Period = "month" | "sixMonths" | "year";
+type BreakdownType = "outflow" | "inflow" | "savings";
+type Period = "month" | "threeMonths" | "sixMonths" | "year" | "custom";
+type EntryRow = {
+  ledger: NonNullable<ReturnType<typeof useLedgersPlaceholder>>[number];
+  entry: {
+    id: string;
+    kind: string;
+    amount: bigint;
+    currency: string;
+    occurredAt: string;
+    note: string | null;
+  };
+};
+// Keeps the ledger shape local to this screen without duplicating the API contract.
+function useLedgersPlaceholder() { return [] as Array<{
+  id: string; name: string; kind: "category" | "friend" | "group"; icon: string | null;
+  currency: string; categoryType: "inflow" | "outflow" | "savings" | null;
+}>; }
+
+const formatMoney = (amount: bigint, currency: string) => money.format(amount, currency);
+const dateInput = (date: Date) => {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+};
+const dateLabel = (date: Date) =>
+  date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const firstName = (name: string | undefined) => name?.trim().split(/\\s+/)[0] || "there";
+const COLORS = [
+  "var(--cf-accent-gold)", "var(--cf-color-accent-blue)", "var(--cf-color-accent-purple)",
+  "var(--cf-color-accent-pink)", "var(--cf-accent-teal)", "var(--cf-accent-orange)",
+  "var(--cf-accent-green)", "var(--cf-color-accent-red)", "var(--cf-color-muted)",
+];
 const PERIODS: { value: Period; label: string }[] = [
   { value: "month", label: "This month" },
+  { value: "threeMonths", label: "3 months" },
   { value: "sixMonths", label: "6 months" },
-  { value: "year", label: "1 year" },
+  { value: "year", label: "This year" },
+  { value: "custom", label: "Custom" },
 ];
-const monthLabel = (date: Date) => date.toLocaleDateString("en-IN", { month: "short" });
 
 function Home() {
   const api = useApi();
   const [period, setPeriod] = useState<Period>("month");
+  const [customFrom, setCustomFrom] = useState(() => dateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [customTo, setCustomTo] = useState(() => dateInput(new Date()));
+  const [breakdownType, setBreakdownType] = useState<BreakdownType>("outflow");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportFrom, setReportFrom] = useState("");
+  const [reportTo, setReportTo] = useState("");
+  const [reportFormat, setReportFormat] = useState<"pdf" | "csv">("pdf");
+
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const ledgersQuery = useQuery({ queryKey: ["ledgers"], queryFn: () => api.ledgers.list() });
   const currency = profile.data?.defaultCurrency ?? "INR";
@@ -49,440 +96,334 @@ function Home() {
           entries.push(...page.entries);
           before = page.nextCursor ?? undefined;
         } while (before);
-        return { entries, nextCursor: null };
+        return entries;
       },
       staleTime: 30_000,
     })),
   });
-  const loading =
-    profile.isLoading || ledgersQuery.isLoading || entriesQueries.some((query) => query.isLoading);
-  const error =
-    profile.isError || ledgersQuery.isError || entriesQueries.some((query) => query.isError);
+  const loading = profile.isLoading || ledgersQuery.isLoading || entriesQueries.some((query) => query.isLoading);
+  const error = profile.isError || ledgersQuery.isError || entriesQueries.some((query) => query.isError);
 
   const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-  const periodStart =
-    period === "month"
-      ? new Date(currentYear, currentMonth, 1)
-      : period === "sixMonths"
-        ? new Date(currentYear, currentMonth - 5, 1)
-        : new Date(currentYear, currentMonth - 11, 1);
+  const range = useMemo(() => {
+    if (period === "custom") {
+      return { from: new Date(customFrom + "T00:00:00"), to: new Date(customTo + "T23:59:59.999") };
+    }
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (period === "threeMonths") start.setMonth(start.getMonth() - 2);
+    if (period === "sixMonths") start.setMonth(start.getMonth() - 5);
+    if (period === "year") start.setMonth(0);
+    return { from: start, to: now };
+  }, [period, customFrom, customTo]);
   const allEntries = categories.flatMap((ledger, index) =>
-    (entriesQueries[index]?.data?.entries ?? []).map((entry) => ({ ledger, entry })),
+    (entriesQueries[index]?.data ?? []).map((entry) => ({ ledger, entry })),
   );
   const periodEntries = allEntries.filter(({ entry }) => {
-    const date = new Date(entry.occurredAt);
-    return date >= periodStart && date <= now;
+    const occurred = new Date(entry.occurredAt);
+    return occurred >= range.from && occurred <= range.to;
   });
-  const totalFor = (type: "inflow" | "outflow" | "savings") =>
-    periodEntries.reduce((total, { ledger, entry }) => {
-      // Transaction direction is authoritative for income and spending. Older categories
-      // may not have categoryType set, but their inflow/outflow entries must still count.
-      if (type === "inflow") return entry.kind === "inflow" ? total + entry.amount : total;
-      if (type === "outflow") return entry.kind === "outflow" ? total + entry.amount : total;
-      if (ledger.categoryType !== "savings") return total;
-      return entry.kind === "inflow" || entry.kind === "outflow" ? total + entry.amount : total;
-    }, 0n);
-  const inflow = totalFor("inflow");
-  const outflow = totalFor("outflow");
-  const savings = totalFor("savings");
-  const periodLabel =
-    period === "month"
-      ? "this month"
-      : period === "sixMonths"
-        ? "the last 6 months"
-        : "the last 12 months";
-  const outflowCategories = categories
-    .map((ledger) => ({
-      ...ledger,
-      total: periodEntries.reduce(
-        (sum, item) =>
-          sum +
-          (item.ledger.id === ledger.id && item.entry.kind === "outflow" ? item.entry.amount : 0n),
-        0n,
-      ),
-    }))
-    .filter((ledger) => ledger.total > 0n)
-    .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0))
-    .slice(0, 6);
-  const maxCategory =
-    outflowCategories.reduce((max, item) => (item.total > max ? item.total : max), 0n) || 1n;
-  const savingCategories = categories
-    .filter((ledger) => ledger.categoryType === "savings")
-    .map((ledger) => ({
-      ...ledger,
-      total: periodEntries.reduce(
-        (sum, item) =>
-          sum +
-          (item.ledger.id === ledger.id &&
-          (item.entry.kind === "inflow" || item.entry.kind === "outflow")
-            ? item.entry.amount
-            : 0n),
-        0n,
-      ),
-    }))
-    .filter((ledger) => ledger.total > 0n)
-    .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0))
-    .slice(0, 4);
-  const bucketCount = period === "month" ? 5 : period === "sixMonths" ? 6 : 12;
-  const trend = Array.from({ length: bucketCount }, (_, index) => {
-    const date =
-      period === "month"
-        ? new Date(currentYear, currentMonth, 1 + index * 7)
-        : new Date(currentYear, currentMonth - (bucketCount - 1) + index, 1);
-    const next =
-      period === "month"
-        ? new Date(
-            currentYear,
-            currentMonth,
-            Math.min(1 + (index + 1) * 7, new Date(currentYear, currentMonth + 1, 0).getDate()) + 1,
-          )
-        : new Date(date.getFullYear(), date.getMonth() + 1, 1);
-    const items = allEntries.filter(({ entry }) => {
+
+  const totals = periodEntries.reduce(
+    (sum, { ledger, entry }) => {
+      if (entry.kind === "inflow" && ledger.categoryType !== "savings") sum.inflow += entry.amount;
+      if (entry.kind === "outflow" && ledger.categoryType !== "savings") sum.outflow += entry.amount;
+      if (ledger.categoryType === "savings" || entry.kind === "saving") sum.savings += entry.amount;
+      return sum;
+    },
+    { inflow: 0n, outflow: 0n, savings: 0n },
+  );
+  const net = totals.inflow - totals.outflow - totals.savings;
+  const periodLabel = period === "month" ? "This month" :
+    period === "threeMonths" ? "Last 3 months" :
+    period === "sixMonths" ? "Last 6 months" :
+    period === "year" ? "This year" : "Custom range";
+
+  const categoryTotals = (type: BreakdownType) => {
+    const rows = categories.map((ledger) => {
+      const total = periodEntries.reduce((sum, row) => {
+        if (row.ledger.id !== ledger.id) return sum;
+        const kindMatches = type === "inflow"
+          ? row.entry.kind === "inflow" && ledger.categoryType !== "savings"
+          : type === "outflow"
+            ? row.entry.kind === "outflow" && ledger.categoryType !== "savings"
+            : ledger.categoryType === "savings" || row.entry.kind === "saving";
+        return kindMatches ? sum + row.entry.amount : sum;
+      }, 0n);
+      return { ...ledger, total };
+    }).filter((row) => row.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0);
+    if (rows.length <= 8) return rows;
+    const visible = rows.slice(0, 7);
+    const other = rows.slice(7).reduce((sum, row) => sum + row.total, 0n);
+    return [...visible, { id: "other", name: "Other", icon: null, total: other, kind: "category" as const, currency, categoryType: type }];
+  };
+  const breakdown = categoryTotals(breakdownType);
+  const breakdownTotal = breakdown.reduce((sum, row) => sum + row.total, 0n);
+  const overviewData = [
+    { name: "Inflow", value: Number(totals.inflow), amount: totals.inflow, type: "inflow" as const, color: "var(--cf-color-inflow)" },
+    { name: "Outflow", value: Number(totals.outflow), amount: totals.outflow, type: "outflow" as const, color: "var(--cf-color-outflow)" },
+    { name: "Savings", value: Number(totals.savings), amount: totals.savings, type: "savings" as const, color: "var(--cf-color-savings)" },
+  ].filter((item) => item.amount > 0n);
+  const overviewTotal = overviewData.reduce((sum, item) => sum + item.amount, 0n);
+  const trend = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    const next = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+    const rows = allEntries.filter(({ entry }) => {
       const occurred = new Date(entry.occurredAt);
-      return occurred >= date && occurred < next && occurred <= now;
+      return occurred >= date && occurred < next;
     });
-    const incoming = items.reduce(
-      (sum, item) => sum + (item.entry.kind === "inflow" ? item.entry.amount : 0n),
-      0n,
-    );
-    const outgoing = items.reduce(
-      (sum, item) => sum + (item.entry.kind === "outflow" ? item.entry.amount : 0n),
-      0n,
-    );
     return {
-      label: period === "month" ? "Week " + (index + 1) : monthLabel(date),
-      incoming,
-      outgoing,
+      label: date.toLocaleDateString("en-IN", { month: "short" }),
+      inflow: rows.reduce((sum, row) => sum + (row.entry.kind === "inflow" && row.ledger.categoryType !== "savings" ? row.entry.amount : 0n), 0n),
+      outflow: rows.reduce((sum, row) => sum + (row.entry.kind === "outflow" && row.ledger.categoryType !== "savings" ? row.entry.amount : 0n), 0n),
     };
   });
-  const maxTrend =
-    trend.reduce((max, item) => {
-      const value = item.incoming > item.outgoing ? item.incoming : item.outgoing;
-      return value > max ? value : max;
-    }, 0n) || 1n;
-  const net = inflow - outflow - savings;
-  if (loading) {
-    return (
-      <section className="flex-1 space-y-6 overflow-y-auto p-6 lg:p-9" aria-label="Dashboard">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="h-32 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
-        <div className="grid gap-4 xl:grid-cols-2">
-          <div className="h-80 animate-pulse rounded-2xl bg-muted" />
-          <div className="h-80 animate-pulse rounded-2xl bg-muted" />
-        </div>
-      </section>
-    );
-  }
+  const maxTrend = trend.reduce((max, row) => {
+    const value = row.inflow > row.outflow ? row.inflow : row.outflow;
+    return value > max ? value : max;
+  }, 1n);
+  const hasPeriodData = periodEntries.length > 0;
 
-  if (error) {
-    return (
-      <section className="flex flex-1 items-center justify-center p-8">
-        <div className="max-w-sm text-center">
-          <h1 className="text-lg font-semibold">Your dashboard couldn't load</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Please check your connection and try again.
-          </p>
-          <Button
-            className="mt-4"
-            onClick={() => {
-              void profile.refetch();
-              void ledgersQuery.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
-      </section>
-    );
-  }
+  const openReport = () => {
+    setReportFrom(dateInput(range.from));
+    setReportTo(dateInput(range.to));
+    setReportOpen(true);
+  };
+
+  const reportRows = allEntries.filter(({ entry }) => {
+    const date = new Date(entry.occurredAt);
+    return date >= new Date(reportFrom + "T00:00:00") && date <= new Date(reportTo + "T23:59:59.999");
+  }).sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
+
+  const downloadReport = () => {
+    if (!reportFrom || !reportTo || reportFrom > reportTo) return;
+    const rows = reportRows.map(({ ledger, entry }) => ({
+      date: new Date(entry.occurredAt).toLocaleString("en-IN"),
+      category: ledger.name,
+      note: entry.note ?? "",
+      type: entry.kind,
+      amount: formatMoney(entry.amount, entry.currency),
+      amountMinor: entry.amount,
+      categoryType: ledger.categoryType,
+    }));
+    const inflow = rows.filter((row) => row.type === "inflow" && row.categoryType !== "savings").reduce((sum, row) => sum + row.amountMinor, 0n);
+    const outflow = rows.filter((row) => row.type === "outflow" && row.categoryType !== "savings").reduce((sum, row) => sum + row.amountMinor, 0n);
+    const savings = rows.filter((row) => row.categoryType === "savings" || row.type === "saving").reduce((sum, row) => sum + row.amountMinor, 0n);
+    const netAmount = inflow - outflow - savings;
+    if (reportFormat === "csv") {
+      const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+      const csv = [
+        ["Date", "Category", "Type", "Note", "Amount"].map(quote).join(","),
+        ...rows.map((row) => [row.date, row.category, row.type, row.note, row.amount].map(quote).join(",")),
+      ].join("\\r\\n");
+      const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `cashflow-report-${reportFrom}-to-${reportTo}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } else {
+      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+      const tableRows = rows.map((row) => `<tr><td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.note)}</td><td class="amount">${escapeHtml(row.amount)}</td></tr>`).join("");
+      const printWindow = window.open("", "_blank", "noopener,noreferrer,width=900,height=700");
+      if (!printWindow) return;
+      printWindow.document.write(`<!doctype html><html><head><title>Cashflow report</title><style>
+        body{font:14px Arial,sans-serif;color:#171717;padding:36px}h1{font-size:24px;margin:0 0 6px}
+        .muted{color:#666;margin:0 0 24px}.totals{display:flex;gap:24px;margin:22px 0}
+        .total{padding:12px 16px;border:1px solid #ddd;border-radius:10px;flex:1}.total b{display:block;font-size:17px;margin-top:6px}
+        table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #ddd}
+        th{background:#f3f3f3}.amount{text-align:right;white-space:nowrap}
+        @media print{body{padding:0}.total{break-inside:avoid}}
+      </style></head><body><h1>Cashflow report</h1><p class="muted">${escapeHtml(profile.data?.name ?? "Account")} · ${escapeHtml(reportFrom)} to ${escapeHtml(reportTo)}</p>
+      <div class="totals"><div class="total">Inflow<b>${escapeHtml(formatMoney(inflow, currency))}</b></div><div class="total">Outflow<b>${escapeHtml(formatMoney(outflow, currency))}</b></div><div class="total">Savings<b>${escapeHtml(formatMoney(savings, currency))}</b></div><div class="total">Net<b>${escapeHtml(formatMoney(netAmount, currency))}</b></div></div>
+      <table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="amount">Amount</th></tr></thead><tbody>${tableRows}</tbody></table>
+      <script>window.addEventListener('load',()=>window.print())</script></body></html>`);
+      printWindow.document.close();
+    }
+    setReportOpen(false);
+  };
+
+  if (loading) return (
+    <section className="flex-1 space-y-6 overflow-y-auto p-6 lg:p-9" aria-label="Dashboard" aria-busy="true">
+      <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
+      <div className="grid gap-4 sm:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-32 rounded-2xl bg-muted animate-pulse" />)}</div>
+      <div className="grid gap-4 xl:grid-cols-2"><div className="h-80 rounded-2xl bg-muted animate-pulse" /><div className="h-80 rounded-2xl bg-muted animate-pulse" /></div>
+    </section>
+  );
+  if (error) return (
+    <section className="flex flex-1 items-center justify-center p-8">
+      <div className="max-w-sm text-center"><h1 className="text-lg font-semibold">Your dashboard couldn't load</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Please check your connection and try again.</p>
+        <Button className="mt-4" onClick={() => { void profile.refetch(); void ledgersQuery.refetch(); }}>Try again</Button>
+      </div>
+    </section>
+  );
 
   return (
-    <section
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-4 sm:gap-7 sm:p-7 lg:p-9"
-      aria-label="Dashboard"
-    >
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-4 sm:gap-7 sm:p-7 lg:p-9" aria-label="Dashboard">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-primary">Your financial snapshot</p>
-          <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Track your income, spending and savings over time.
-          </p>
+          <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight">Welcome {firstName(profile.data?.name)}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">A clear view of your money, all in one place.</p>
         </div>
-        <Link
-          to="/money"
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <PlusIcon className="size-4" /> Add transaction
-        </Link>
+        <Button onClick={openReport} variant="outline" className="gap-2"><DownloadIcon className="size-4" /> Download report</Button>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">Showing {periodLabel}</p>
-        <div
-          className="inline-flex rounded-xl border border-border bg-muted/50 p-1"
-          aria-label="Dashboard time period"
-        >
-          {PERIODS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={period === option.value}
+      <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2" aria-label="Dashboard period">
+            {PERIODS.map((option) => <button key={option.value} type="button" aria-pressed={period === option.value}
               onClick={() => setPeriod(option.value)}
-              className={
-                "rounded-lg px-3 py-2 text-sm font-medium transition-colors " +
-                (period === option.value
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground")
-              }
-            >
+              className={`min-h-10 rounded-xl px-3 text-sm font-medium transition-colors ${period === option.value ? "bg-chip-active text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
               {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <SummaryCard
-          title="Money in"
-          amount={moneyLabel(inflow, currency)}
-          note={"Income " + periodLabel}
-          icon={<ArrowDownLeftIcon className="size-5" />}
-          tone="green"
-        />
-        <SummaryCard
-          title="Money out"
-          amount={moneyLabel(outflow, currency)}
-          note={"Spending " + periodLabel}
-          icon={<ArrowUpRightIcon className="size-5" />}
-          tone="red"
-        />
-        <SummaryCard
-          title="Savings & investments"
-          amount={moneyLabel(savings, currency)}
-          note={"Saved " + periodLabel}
-          icon={<PiggyBankIcon className="size-5" />}
-          tone="teal"
-        />
-      </div>
-
-      <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.85fr)]">
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Spending by category</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Where your money went {periodLabel}
-              </p>
-            </div>
-            <Link to="/money" className="text-sm font-medium text-primary hover:underline">
-              View all
-            </Link>
+            </button>)}
           </div>
-          {outflowCategories.length ? (
-            <div className="mt-7 space-y-5">
-              {outflowCategories.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/l/$ledgerId"
-                  params={{ ledgerId: item.id }}
-                  className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-                    <span className="truncate font-medium group-hover:text-primary">
-                      {item.icon ? `${item.icon} ` : ""}
-                      {item.name}
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums">
-                      {moneyLabel(item.total, currency)}
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary transition-[width]"
-                      style={{ width: `${Number((item.total * 100n) / maxCategory)}%` }}
-                    />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Empty className="mt-6 min-h-40">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <WalletIcon />
-                </EmptyMedia>
-                <EmptyTitle>No spending recorded yet</EmptyTitle>
-                <EmptyDescription>
-                  Add expenses in your categories to see the breakdown here.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold">Savings & investments</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your SIP and savings contributions {periodLabel}
-            </p>
-          </div>
-          {savingCategories.length ? (
-            <div className="mt-6 space-y-4">
-              {savingCategories.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/l/$ledgerId"
-                  params={{ ledgerId: item.id }}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3 transition-colors hover:bg-muted"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                      <TrendingUpIcon className="size-5" />
-                    </span>
-                    <span className="truncate text-sm font-medium">{item.name}</span>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">
-                    {moneyLabel(item.total, currency)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Empty className="mt-6 min-h-40">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <PiggyBankIcon />
-                </EmptyMedia>
-                <EmptyTitle>No savings activity yet</EmptyTitle>
-                <EmptyDescription>
-                  Create a Savings category such as SIP or Investments to track contributions.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </section>
-      </div>
-
-      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-            <ChartNoAxesColumnIncreasingIcon className="size-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold">Cash flow overview</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {period === "month"
-                ? "Week-by-week income compared with spending"
-                : period === "sixMonths"
-                  ? "Monthly income compared with spending over 6 months"
-                  : "Monthly income compared with spending over 1 year"}
-            </p>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <CalendarDaysIcon className="size-4 text-muted-foreground" aria-hidden />
+            <label className="sr-only" htmlFor="dashboard-from">Start date</label>
+            <input id="dashboard-from" type="date" value={dateInput(range.from)} onChange={(event) => { setCustomFrom(event.target.value); setPeriod("custom"); }}
+              className="h-10 min-w-0 rounded-lg border border-border bg-muted px-2 text-foreground" />
+            <span className="text-muted-foreground">to</span>
+            <label className="sr-only" htmlFor="dashboard-to">End date</label>
+            <input id="dashboard-to" type="date" value={dateInput(range.to)} onChange={(event) => { setCustomTo(event.target.value); setPeriod("custom"); }}
+              className="h-10 min-w-0 rounded-lg border border-border bg-muted px-2 text-foreground" />
           </div>
         </div>
-        <div
-          className={
-            "mt-7 grid min-w-0 gap-3 sm:gap-5 " +
-            (period === "year"
-              ? "grid-cols-4 sm:grid-cols-6 xl:grid-cols-12"
-              : period === "sixMonths"
-                ? "grid-cols-3 sm:grid-cols-6"
-                : "grid-cols-5")
-          }
-        >
-          {trend.map((item) => (
-            <div
-              key={item.label + item.incoming.toString()}
-              className="flex min-w-0 flex-col items-center gap-3"
-            >
-              <div className="flex h-36 w-full items-end justify-center gap-1.5">
-                <div
-                  className="w-3.5 rounded-t-md bg-primary/90 sm:w-5"
-                  style={{ height: `${Math.max(4, Number((item.incoming * 100n) / maxTrend))}%` }}
-                  title={`Income: ${moneyLabel(item.incoming, currency)}`}
-                />
-                <div
-                  className="w-3.5 rounded-t-md bg-rose-500/85 sm:w-5"
-                  style={{ height: `${Math.max(4, Number((item.outgoing * 100n) / maxTrend))}%` }}
-                  title={`Spending: ${moneyLabel(item.outgoing, currency)}`}
-                />
+        <p className="mt-3 text-xs text-muted-foreground">Showing {dateLabel(range.from)} – {dateLabel(range.to)} · {periodLabel}</p>
+      </div>
+
+      {!hasPeriodData ? (
+        <div className="rounded-2xl border border-border/80 bg-card p-8">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon"><WalletIcon /></EmptyMedia>
+              <EmptyTitle>No money activity in this period</EmptyTitle>
+              <EmptyDescription>Add your first transaction to see your income, spending and savings insights here.</EmptyDescription>
+            </EmptyHeader>
+            <Button asChild><Link to="/money"><PlusIcon className="size-4" /> Add your first transaction</Link></Button>
+          </Empty>
+        </div>
+      ) : (
+        <>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-3">
+            <SummaryCard title="Inflow" amount={formatMoney(totals.inflow, currency)} note="Money received" icon={<ArrowDownLeftIcon className="size-5" />} tone="green" />
+            <SummaryCard title="Outflow" amount={formatMoney(totals.outflow, currency)} note="Money spent" icon={<ArrowUpRightIcon className="size-5" />} tone="red" />
+            <SummaryCard title="Savings" amount={formatMoney(totals.savings, currency)} note="Money set aside" icon={<PiggyBankIcon className="size-5" />} tone="teal" />
+          </div>
+
+          <div className="grid min-w-0 gap-5 2xl:grid-cols-2">
+            <section className="min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+              <div><h2 className="text-lg font-semibold">Overview</h2><p className="mt-1 text-sm text-muted-foreground">Your money across this period</p></div>
+              <div className="mt-5 grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,0.8fr)]">
+                <div className="relative mx-auto h-56 w-full max-w-xs">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart><Pie data={overviewData} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="88%" paddingAngle={3} stroke="none"
+                      onClick={(_, index) => { const selected = overviewData[index]; if (selected) setBreakdownType(selected.type); }}>
+                      {overviewData.map((item) => <Cell key={item.name} fill={item.color} className="cursor-pointer outline-none" />)}</Pie>
+                      <Tooltip formatter={(value) => formatMoney(BigInt(Math.round(Number(value))), currency)} contentStyle={{ background: "var(--cf-color-surface-raised)", border: "1px solid var(--cf-color-border)", borderRadius: 12 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-xs text-muted-foreground">Total movement</span><strong className="mt-1 text-xl tabular-nums">{formatMoney(overviewTotal, currency)}</strong>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {(["inflow", "outflow", "savings"] as const).map((type) => {
+                    const item = overviewData.find((row) => row.type === type);
+                    const amount = type === "inflow" ? totals.inflow : type === "outflow" ? totals.outflow : totals.savings;
+                    const percent = overviewTotal > 0n ? Number((amount * 10000n) / overviewTotal) / 100 : 0;
+                    return <button key={type} type="button" onClick={() => setBreakdownType(type)} className={`flex w-full items-center justify-between gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted ${breakdownType === type ? "bg-muted" : ""}`}>
+                      <span className="flex min-w-0 items-center gap-2 text-sm"><span className="size-3 shrink-0 rounded-full" style={{ background: item?.color ?? "var(--cf-color-muted)" }} />{type === "inflow" ? "Inflow" : type === "outflow" ? "Outflow" : "Savings"}</span>
+                      <span className="shrink-0 text-right"><strong className="block text-sm tabular-nums">{percent.toFixed(1)}%</strong><small className="text-muted-foreground">{formatMoney(amount, currency)}</small></span>
+                    </button>;
+                  })}
+                </div>
               </div>
-              <span className="text-xs text-muted-foreground">{item.label}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-2">
-            <span className="size-2.5 rounded-sm bg-primary" /> Income
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="size-2.5 rounded-sm bg-rose-500" /> Spending
-          </span>
-        </div>
-      </section>
+              <div className="mt-4 rounded-xl bg-muted/60 p-4">
+                <p className="text-sm text-muted-foreground">Net balance</p>
+                <p className={`mt-1 text-2xl font-bold tabular-nums ${net >= 0n ? "text-primary" : "text-destructive"}`}>{formatMoney(net, currency)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Inflow − Outflow − Savings</p>
+              </div>
+            </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/30 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-background text-primary">
-            <WalletIcon className="size-5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold">Personal money overview</p>
-            <p className="text-xs text-muted-foreground">
-              Net after spending and savings {periodLabel}
-            </p>
+            <section className="min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><h2 className="text-lg font-semibold">Category breakdown</h2><p className="mt-1 text-sm text-muted-foreground">See where money is coming from or going</p></div>
+                <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="Breakdown type">
+                  {(["outflow", "inflow", "savings"] as const).map((type) => <button key={type} type="button" aria-pressed={breakdownType === type} onClick={() => setBreakdownType(type)}
+                    className={`min-h-9 rounded-lg px-2.5 text-xs font-medium capitalize ${breakdownType === type ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{type}</button>)}
+                </div>
+              </div>
+              {breakdown.length ? (
+                <div className="mt-4 grid items-center gap-4 sm:grid-cols-[minmax(8rem,0.8fr)_minmax(0,1fr)]">
+                  <div className="relative mx-auto h-48 w-full max-w-[13rem]">
+                    <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={breakdown.map((item) => ({ ...item, value: Number(item.total) }))} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="88%" paddingAngle={2} stroke="none">
+                      {breakdown.map((item, index) => <Cell key={item.id} fill={COLORS[index % COLORS.length]} />)}
+                    </Pie><Tooltip formatter={(value) => formatMoney(BigInt(Math.round(Number(value))), currency)} contentStyle={{ background: "var(--cf-color-surface-raised)", border: "1px solid var(--cf-color-border)", borderRadius: 12 }} /></PieChart></ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-xs text-muted-foreground">Total</span><strong className="text-base tabular-nums">{formatMoney(breakdownTotal, currency)}</strong></div>
+                  </div>
+                  <div className="max-h-52 space-y-1 overflow-y-auto">
+                    {breakdown.map((item, index) => {
+                      const percent = breakdownTotal > 0n ? Number((item.total * 10000n) / breakdownTotal) / 100 : 0;
+                      return <Link key={item.id} to={item.id === "other" ? "/money" : "/l/$ledgerId"} params={item.id === "other" ? undefined : { ledgerId: item.id }} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted">
+                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLORS[index % COLORS.length] }} /><span className="truncate">{item.icon ? item.icon + " " : ""}{item.name}</span></span>
+                        <span className="shrink-0 text-right"><strong className="block tabular-nums">{formatMoney(item.total, currency)}</strong><small className="text-muted-foreground">{percent.toFixed(1)}%</small></span>
+                      </Link>;
+                    })}
+                  </div>
+                </div>
+              ) : <Empty className="mt-5 min-h-48"><EmptyHeader><EmptyMedia variant="icon"><ChartNoAxesColumnIncreasingIcon /></EmptyMedia><EmptyTitle>No {breakdownType} categories yet</EmptyTitle><EmptyDescription>Transactions in your categories will appear here.</EmptyDescription></EmptyHeader></Empty>}
+            </section>
           </div>
+
+          <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><ChartNoAxesColumnIncreasingIcon className="size-5" /></span>
+                <div><h2 className="text-lg font-semibold">Monthly cash flow</h2><p className="mt-1 text-sm text-muted-foreground">Income compared with spending · last 6 months</p></div>
+              </div>
+              <div className="flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-sm bg-inflow" />Inflow</span><span className="inline-flex items-center gap-2"><i className="size-2.5 rounded-sm bg-outflow" />Outflow</span></div>
+            </div>
+            <div className="mt-7 grid grid-cols-6 gap-2 sm:gap-5">
+              {trend.map((item) => <div key={item.label} className="flex min-w-0 flex-col items-center gap-3">
+                <div className="flex h-36 w-full items-end justify-center gap-1 rounded-lg bg-muted/30 px-1">
+                  <div className="w-3 rounded-t-md bg-inflow sm:w-5" style={{ height: `${Math.max(3, Number((item.inflow * 100n) / maxTrend))}%` }} title={`Inflow ${formatMoney(item.inflow, currency)}`} />
+                  <div className="w-3 rounded-t-md bg-outflow sm:w-5" style={{ height: `${Math.max(3, Number((item.outflow * 100n) / maxTrend))}%` }} title={`Outflow ${formatMoney(item.outflow, currency)}`} />
+                </div><span className="text-xs text-muted-foreground">{item.label}</span>
+              </div>)}
+            </div>
+          </section>
+        </>
+      )}
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/30 px-5 py-4">
+        <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-background text-primary"><WalletIcon className="size-5" /></span>
+          <div><p className="text-sm font-semibold">Personal money overview</p><p className="text-xs text-muted-foreground">Figures are based on saved category entries in {currency}.</p></div>
         </div>
-        <p
-          className={`text-lg font-bold tabular-nums ${net >= 0n ? "text-primary" : "text-destructive"}`}
-        >
-          {moneyLabel(net, currency)}
-        </p>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Figures use your saved category entries in {currency}. Investment values are contributions
-        recorded in Savings categories, not live stock or mutual-fund market valuations.
-      </p>
+        <Button variant="outline" onClick={openReport} className="gap-2"><DownloadIcon className="size-4" /> Export report</Button>
+      </footer>
+
+      {reportOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReportOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="report-title" className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
+          <div className="flex items-start justify-between gap-3"><div><h2 id="report-title" className="text-xl font-semibold">Download report</h2><p className="mt-1 text-sm text-muted-foreground">Choose a date range and file format.</p></div><button type="button" onClick={() => setReportOpen(false)} aria-label="Close report dialog" className="rounded-lg p-2 text-muted-foreground hover:bg-muted">×</button></div>
+          <div className="mt-5 grid grid-cols-2 gap-3"><label className="space-y-1 text-sm">From<input type="date" value={reportFrom} max={reportTo || undefined} onChange={(event) => setReportFrom(event.target.value)} className="h-11 w-full rounded-xl border border-border bg-muted px-3" /></label>
+            <label className="space-y-1 text-sm">To<input type="date" value={reportTo} min={reportFrom || undefined} onChange={(event) => setReportTo(event.target.value)} className="h-11 w-full rounded-xl border border-border bg-muted px-3" /></label></div>
+          <div className="mt-5 space-y-2"><p className="text-sm font-medium">File format</p><div className="grid grid-cols-2 gap-3">
+            <button type="button" aria-pressed={reportFormat === "pdf"} onClick={() => setReportFormat("pdf")} className={`flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left ${reportFormat === "pdf" ? "border-primary bg-primary/10" : "border-border"}`}><FileTextIcon className="size-5" /><span><strong className="block text-sm">PDF</strong><small className="text-muted-foreground">Printable report</small></span></button>
+            <button type="button" aria-pressed={reportFormat === "csv"} onClick={() => setReportFormat("csv")} className={`flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left ${reportFormat === "csv" ? "border-primary bg-primary/10" : "border-border"}`}><FileSpreadsheetIcon className="size-5" /><span><strong className="block text-sm">CSV</strong><small className="text-muted-foreground">Spreadsheet data</small></span></button>
+          </div></div>
+          <div className="mt-6 flex justify-end gap-2"><Button variant="outline" onClick={() => setReportOpen(false)}>Cancel</Button><Button onClick={downloadReport} disabled={!reportFrom || !reportTo || reportFrom > reportTo} className="gap-2"><DownloadIcon className="size-4" /> Download</Button></div>
+        </section>
+      </div>}
     </section>
   );
 }
 
-function SummaryCard({
-  title,
-  amount,
-  note,
-  icon,
-  tone,
-}: {
-  title: string;
-  amount: string;
-  note: string;
-  icon: React.ReactNode;
-  tone: "green" | "red" | "teal";
+function SummaryCard({ title, amount, note, icon, tone }: {
+  title: string; amount: string; note: string; icon: React.ReactNode; tone: "green" | "red" | "teal";
 }) {
-  const toneClasses = {
-    green: "bg-emerald-500/10 text-emerald-500",
-    red: "bg-rose-500/10 text-rose-500",
-    teal: "bg-teal-500/10 text-teal-500",
-  };
-  return (
-    <article className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <span className={`grid size-10 place-items-center rounded-xl ${toneClasses[tone]}`}>
-          {icon}
-        </span>
-      </div>
-      <p className="mt-5 break-words text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
-        {amount}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-    </article>
-  );
+  const toneClasses = { green: "bg-inflow/10 text-inflow", red: "bg-outflow/10 text-outflow", teal: "bg-savings/10 text-savings" };
+  return <article className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+    <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-muted-foreground">{title}</p><span className={`grid size-10 place-items-center rounded-xl ${toneClasses[tone]}`}>{icon}</span></div>
+    <p className="mt-5 break-words text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{amount}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p>
+  </article>;
 }
