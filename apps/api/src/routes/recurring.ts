@@ -1,8 +1,6 @@
 import {
   createRecurringRuleInput,
   updateRecurringRuleInput,
-  recurringRuleOutput,
-  recurringRulesOutput,
 } from "@cashflow/shared";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -67,8 +65,7 @@ export function recurringRoutes({ db }: AppDeps) {
         .where("r.owner_id", "=", ownerId)
         .orderBy("r.status").orderBy("r.next_run_at", "asc").orderBy("r.created_at", "desc")
         .execute();
-      const body = { rules: rows.map(serializeRule) };
-      return c.json(recurringRulesOutput.parse(body), 200);
+      return c.json({ rules: rows.map(serializeRule) }, 200);
     })
     .post("/", validate("json", createRecurringRuleInput), async (c) => {
       const ownerId = c.get("user").id;
@@ -139,7 +136,7 @@ export function recurringRoutes({ db }: AppDeps) {
         return serializeRule(row);
       });
       if (!created) throw new HTTPException(500, { message: "Could not create recurring rule" });
-      return c.json(recurringRuleOutput.parse({ rule: created }), 201);
+      return c.json({ rule: created }, 201);
     })
     .patch("/:id", async (c) => {
       const id = c.req.param("id");
@@ -179,7 +176,7 @@ export function recurringRoutes({ db }: AppDeps) {
       });
       const row = await getRule(db, id, ownerId);
       if (!row) throw new HTTPException(404, { message: "recurring rule not found" });
-      return c.json(recurringRuleOutput.parse({ rule: serializeRule(row) }), 200);
+      return c.json({ rule: serializeRule(row) }, 200);
     })
     .delete("/:id", async (c) => {
       const deleted = await db.deleteFrom("recurring_rules").where("id", "=", c.req.param("id"))
