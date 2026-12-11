@@ -8,7 +8,10 @@ import { useState, type FormEvent } from "react";
 
 type Schedule = CreateRecurringRuleInput["schedule"];
 type Kind = "inflow" | "outflow" | "saving";
-const today = () => {\n  const now = new Date();\n  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);\n};
+const today = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
