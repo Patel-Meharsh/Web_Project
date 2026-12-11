@@ -18,6 +18,7 @@ export function useLedger(ledgerId: string) {
   return useQuery({
     queryKey: queryKeys.ledger(ledgerId),
     queryFn: () => api.ledgers.get(ledgerId),
+    enabled: Boolean(ledgerId),
   });
 }
 
@@ -52,8 +53,6 @@ export function useArchiveCategory() {
     mutationFn: (id: string) => api.ledgers.archiveCategory(id),
     onSuccess: (_result, id) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
-      const timer = setTimeout(() => {}, 5000);
-      void timer;
     },
   });
 }
