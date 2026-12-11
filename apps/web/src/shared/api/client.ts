@@ -15,6 +15,7 @@ import type {
 } from "@cashflow/shared";
 import type { Session } from "./session";
 
+export type CategoryPeriod = "this-month" | "last-month" | "three-months" | "this-year";
 export type PageQuery = { before?: string | null; limit?: number };
 
 export type LedgerBalances = { balances: MemberBalance[]; transfers: Transfer[] };
@@ -32,7 +33,7 @@ export interface ApiClient {
     update(input: ProfileUpdateInput): Promise<ProfileOutput["profile"]>;
   };
   ledgers: {
-    list(period?: string): Promise<LedgerListItem[]>;
+    list(period?: CategoryPeriod): Promise<LedgerListItem[]>;
     get(ledgerId: string): Promise<LedgerDetail>;
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;

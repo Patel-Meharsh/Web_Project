@@ -6,7 +6,7 @@ import { Kbd } from "@/shared/ui/kbd";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useParams } from "@tanstack/react-router";
 import { PlusIcon, SearchIcon } from "lucide-react";
-import type { LedgerListItem } from "@/shared/api";
+import type { CategoryPeriod, LedgerListItem } from "@/shared/api";
 import { useState, type ReactNode } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { LedgerRow } from "./ledger-row";
@@ -51,7 +51,7 @@ export function ChatList({
   scope?: Scope;
 }) {
   const myId = useMyId();
-  const [period, setPeriod] = useState("this-month");
+  const [period, setPeriod] = useState<CategoryPeriod>("this-month");
   const ledgers = useLedgers(scope === "money" ? period : "this-month");
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
