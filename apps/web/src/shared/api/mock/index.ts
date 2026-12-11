@@ -82,7 +82,7 @@ export function createMockApi({
     if (ledger.kind === "category") {
       return money.sum(
         entriesOf(ledger.id).map((e) =>
-          e.kind === "inflow" ? e.amount : e.kind === "outflow" ? -e.amount : 0n,
+          e.kind === "inflow" ? e.amount : e.kind === "outflow" || e.kind === "saving" ? -e.amount : 0n,
         ),
       );
     }
