@@ -21,6 +21,7 @@ export function LedgerAvatar({
           "border border-border/70",
           className,
         )}
+        style={{ backgroundColor: ledger.color ?? undefined }}
       >
         {ledger.icon}
       </span>
