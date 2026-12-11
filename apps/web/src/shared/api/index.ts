@@ -1,4 +1,4 @@
-export { ApiError, type ApiClient, type LedgerBalances, type PageQuery } from "./client";
+export { ApiError, type ApiClient, type LedgerBalances, type PageQuery, type CategoryPeriod } from "./client";
 export { useApi } from "./context";
 export { ApiProvider } from "./provider";
 export { queryKeys } from "./keys";
