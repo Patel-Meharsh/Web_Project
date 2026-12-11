@@ -343,8 +343,10 @@ data model and API must grow to support:
 
 - **Category type** on category ledgers (`inflow` | `outflow` | `savings`) and a `saving` entry
   kind; **budgets** per outflow category per period and one total budget per group.
-- **Recurring rules** (schedule, next run, end condition) and an idempotent pg-boss job that
-  materialises entries (Epic 5).
+- **Recurring rules** (frequency-specific schedule, IANA timezone, next run and end condition)
+  are stored per owner/category. The pg-boss worker polls due rules each minute, materialises every
+  missed occurrence at 06:00 local time in one transaction, and uses a deterministic idempotency
+  key so retries cannot duplicate an entry (Epic 5).
 - **Notifications** table (type, payload, read_at) feeding the feed, banner and push (Epic 11);
   `push_tokens` already exists.
 - **Settlement metadata** (method, disputed_at) and **reminders** rate-limited per pair (Epic 10).
