@@ -153,7 +153,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.color",
           "l.category_type",
           "l.description",
-          sql<string | null>`coalesce((select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1), l.monthly_budget_minor::text)`.as("monthly_budget_minor"),
+          sql<string | null>`case when exists (select 1 from category_budget_history h where h.ledger_id = l.id) then (select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1) else l.monthly_budget_minor::text end`.as("monthly_budget_minor"),
           "l.currency",
           "l.last_entry_at",
           "m.muted",
