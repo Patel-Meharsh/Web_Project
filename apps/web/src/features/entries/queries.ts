@@ -139,3 +139,82 @@ export function useUpdateEntry(ledgerId: string) {
     onError: () => toast.error("Could not update transaction"),
   });
 }
+
+
+export function useDeleteEntry(ledgerId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.entries(ledgerId);
+  return useMutation({
+    mutationFn: (entryId: string) => api.entries.delete(ledgerId, entryId),
+    onMutate: async (entryId) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<InfiniteData<EntriesPage>>(key);
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current
+        ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: page.entries.filter((entry) => entry.id !== entryId) })) }
+        : current);
+      return { previous };
+    },
+    onError: (_error, _entryId, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      toast.error("Could not delete transaction");
+    },
+    onSuccess: (_result, entryId) => {
+      toast.success("Transaction deleted", {
+        duration: 5000,
+        action: { label: "Undo", onClick: () => {
+          void api.entries.restore(ledgerId, entryId).then(() => {
+            void queryClient.invalidateQueries({ queryKey: key });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+            toast.success("Transaction restored");
+          }).catch(() => toast.error("Undo period has expired"));
+        } },
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+    },
+  });
+}
+
+export function useClearEntries(ledgerId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.entries(ledgerId);
+  return useMutation({
+    mutationFn: () => api.entries.clear(ledgerId),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<InfiniteData<EntriesPage>>(key);
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current
+        ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: [] })) }
+        : current);
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      toast.error("Could not clear transactions");
+    },
+    onSuccess: (count) => {
+      toast.success(`${count} transaction${count === 1 ? "" : "s"} cleared`, {
+        duration: 5000,
+        action: { label: "Undo", onClick: () => {
+          void api.entries.restoreClear(ledgerId).then(() => {
+            void queryClient.invalidateQueries({ queryKey: key });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+            toast.success("Transactions restored");
+          }).catch(() => toast.error("Undo period has expired"));
+        } },
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+    },
+  });
+}
