@@ -409,32 +409,33 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       validate("param", ledgerParam),
       validate("json", restoreClearInput),
       async (c) => {
-      const { id: ledgerId } = c.req.valid("param");
-      const body = c.req.valid("json");
-      const userId = c.get("user").id;
-      const count = await db.transaction().execute(async (trx) => {
-        await requireMember(trx, ledgerId, userId);
-        const ledger = await trx
-          .selectFrom("ledgers")
-          .select(["kind", "owner_id"])
-          .where("id", "=", ledgerId)
-          .executeTakeFirst();
-        if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, {
-            message: "only the category owner can restore transactions",
-          });
-        }
-        const result = await trx
-          .updateTable("entries")
-          .set({ deleted_at: null })
-          .where("ledger_id", "=", ledgerId)
-          .where("deleted_at", "=", new Date(body.deletedAt))
-          .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
-          .executeTakeFirst();
-        return Number(result.numUpdatedRows);
-      });
-      return c.json({ restoredCount: count }, 200);
-    })
+        const { id: ledgerId } = c.req.valid("param");
+        const body = c.req.valid("json");
+        const userId = c.get("user").id;
+        const count = await db.transaction().execute(async (trx) => {
+          await requireMember(trx, ledgerId, userId);
+          const ledger = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "owner_id"])
+            .where("id", "=", ledgerId)
+            .executeTakeFirst();
+          if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
+            throw new HTTPException(403, {
+              message: "only the category owner can restore transactions",
+            });
+          }
+          const result = await trx
+            .updateTable("entries")
+            .set({ deleted_at: null })
+            .where("ledger_id", "=", ledgerId)
+            .where("deleted_at", "=", new Date(body.deletedAt))
+            .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
+            .executeTakeFirst();
+          return Number(result.numUpdatedRows);
+        });
+        return c.json({ restoredCount: count }, 200);
+      },
+    )
     .patch(
       "/:id/entries/:entryId",
       validate("param", entryParam),
