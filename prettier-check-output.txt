@@ -1,14 +1,2 @@
 Checking formatting...
-[[33mwarn[39m] apps/web/src/app/layout/app-layout.tsx
-[[33mwarn[39m] apps/web/src/app/routes/_app/index.tsx
-[[33mwarn[39m] apps/web/src/features/auth/login-screen.tsx
-[[33mwarn[39m] apps/web/src/features/auth/profile-setup-screen.tsx
-[[33mwarn[39m] apps/web/src/features/ledgers/chat-list.tsx
-[[33mwarn[39m] apps/web/src/features/ledgers/ledger-row.tsx
-[[33mwarn[39m] apps/web/src/features/ledgers/ledger-search.tsx
-[[33mwarn[39m] apps/web/src/features/ledgers/new-ledger-dialog.tsx
-[[33mwarn[39m] apps/web/src/features/ledgers/queries.ts
-[[33mwarn[39m] apps/web/src/shared/api/index.ts
-[[33mwarn[39m] apps/web/src/shared/ui/branded-loader.tsx
-[[33mwarn[39m] e2e/specs/auth.spec.ts
-[[33mwarn[39m] Code style issues found in 12 files. Run Prettier with --write to fix.
+All matched files use Prettier code style!
