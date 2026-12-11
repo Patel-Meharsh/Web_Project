@@ -351,7 +351,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
     })
     .patch("/:id/entries/:entryId", validate("param", ledgerParam), validate("json", updateEntryInput), async (c) => {
       const { id: ledgerId } = c.req.valid("param");
-      const { amount, note } = c.req.valid("json");
+      const { amount, note, occurredAt } = c.req.valid("json");
       const entryId = c.req.param("entryId");
       const userId = c.get("user").id;
       if (amount <= 0n) badRequest("amount must be greater than zero");
@@ -363,7 +363,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         if (!["inflow", "outflow", "note"].includes(current.kind)) badRequest("this entry cannot be edited");
         if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000) throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
         await trx.insertInto("entry_revisions").values({ entry_id: current.id, version: current.version, edited_by: userId, snapshot: { amount_minor: current.amount_minor, note: current.note, occurred_at: current.occurred_at.toISOString(), kind: current.kind } as never }).execute();
-        const row = await trx.updateTable("entries").set({ amount_minor: amount.toString(), note, version: current.version + 1 }).where("id", "=", entryId).returningAll().executeTakeFirstOrThrow();
+        const row = await trx.updateTable("entries").set({ amount_minor: amount.toString(), note, ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}), version: current.version + 1 }).where("id", "=", entryId).returningAll().executeTakeFirstOrThrow();
         const [serialized] = await serializeEntries(trx, [row]);
         return serialized!;
       });
