@@ -15,6 +15,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
+  ArrowLeftRightIcon,
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -63,7 +64,7 @@ const INTRO = [
   {
     title: "Money Matters",
     description: "Keep your income, spending and savings organised in one place.",
-    icon: "₹",
+    icon: "↔",
     detail: "Your money, clearly organised",
   },
   {
@@ -170,7 +171,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
         }}
       >
         <aside className="hidden max-w-2xl justify-self-center lg:block">
-          <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+          <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-primary-foreground shadow-lg shadow-primary/20"><ArrowLeftRightIcon className="size-7" strokeWidth={2.25} /></div>
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">A clearer way to manage money</p>
           <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Small money habits. A much clearer picture.</h2>
           <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Get to know the tools that help you track spending, share expenses and stay on top of your budget.</p>
@@ -228,7 +229,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       <div aria-hidden className="pointer-events-none absolute -top-36 left-1/2 size-[26rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[100px]" />
 
       <aside className="hidden max-w-2xl justify-self-center lg:block">
-        <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+        <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-primary-foreground shadow-lg shadow-primary/20"><ArrowLeftRightIcon className="size-7" strokeWidth={2.25} /></div>
         <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Your money deserves a clearer picture.</h2>
         <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Track spending, manage shared expenses and understand your finances—all in one calm, organised workspace.</p>
         <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
