@@ -1,7 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/shared/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
@@ -13,29 +18,89 @@ import { useNavigate } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useArchiveCategory, useCreateLedger, useRestoreCategory, useUpdateCategory } from "./queries";
+import {
+  useArchiveCategory,
+  useCreateLedger,
+  useRestoreCategory,
+  useUpdateCategory,
+} from "./queries";
 import { useEffect, useState } from "react";
 
 const PRESETS = {
-  outflow: ["Food & Drinks", "Groceries", "Rent", "Shopping", "Movies", "Travel", "Bills", "Health", "Education", "Fuel", "Entertainment", "Utilities"],
+  outflow: [
+    "Food & Drinks",
+    "Groceries",
+    "Rent",
+    "Shopping",
+    "Movies",
+    "Travel",
+    "Bills",
+    "Health",
+    "Education",
+    "Fuel",
+    "Entertainment",
+    "Utilities",
+  ],
   inflow: ["Salary", "Freelance", "Interest", "Business", "Gift", "Bonus"],
   savings: ["SIP", "Emergency fund", "Fixed deposit", "Mutual funds", "Investments"],
 } as const;
-const ICONS = [{emoji:"🍽️",label:"Food"},{emoji:"🛒",label:"Groceries"},{emoji:"🏠",label:"Home"},{emoji:"🛍️",label:"Shopping"},{emoji:"🎬",label:"Movies"},{emoji:"✈️",label:"Travel"},{emoji:"🧾",label:"Bills"},{emoji:"❤️",label:"Health"},{emoji:"📚",label:"Education"},{emoji:"⛽",label:"Fuel"},{emoji:"💰",label:"Money"},{emoji:"💼",label:"Work"},{emoji:"🎁",label:"Gifts"},{emoji:"📈",label:"Investments"},{emoji:"🐷",label:"Savings"},{emoji:"🏦",label:"Bank"},{emoji:"💡",label:"Utilities"},{emoji:"🚗",label:"Car"},{emoji:"🏥",label:"Medical"},{emoji:"🎓",label:"Study"}];
-const COLORS = ["#DCFCE7","#FEF3C7","#FFEDD5","#FCE7F3","#EDE9FE","#DBEAFE","#CCFBF1","#F1F5F9"];
+const ICONS = [
+  { emoji: "🍽️", label: "Food" },
+  { emoji: "🛒", label: "Groceries" },
+  { emoji: "🏠", label: "Home" },
+  { emoji: "🛍️", label: "Shopping" },
+  { emoji: "🎬", label: "Movies" },
+  { emoji: "✈️", label: "Travel" },
+  { emoji: "🧾", label: "Bills" },
+  { emoji: "❤️", label: "Health" },
+  { emoji: "📚", label: "Education" },
+  { emoji: "⛽", label: "Fuel" },
+  { emoji: "💰", label: "Money" },
+  { emoji: "💼", label: "Work" },
+  { emoji: "🎁", label: "Gifts" },
+  { emoji: "📈", label: "Investments" },
+  { emoji: "🐷", label: "Savings" },
+  { emoji: "🏦", label: "Bank" },
+  { emoji: "💡", label: "Utilities" },
+  { emoji: "🚗", label: "Car" },
+  { emoji: "🏥", label: "Medical" },
+  { emoji: "🎓", label: "Study" },
+];
+const COLORS = [
+  "#DCFCE7",
+  "#FEF3C7",
+  "#FFEDD5",
+  "#FCE7F3",
+  "#EDE9FE",
+  "#DBEAFE",
+  "#CCFBF1",
+  "#F1F5F9",
+];
 const formSchema = z.object({
-  name: z.string().trim().min(1, "Give the category a name").max(40, "Name must be 40 characters or fewer"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Give the category a name")
+    .max(40, "Name must be 40 characters or fewer"),
   kind: ledgerKind,
   categoryType,
   icon: z.string().max(32),
   color: z.string().max(32),
   description: z.string().max(200, "Description must be 200 characters or fewer"),
-  budget: z.string().refine((value) => !value || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) >= 0), "Enter a valid monthly budget"),
+  budget: z
+    .string()
+    .refine(
+      (value) => !value || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) >= 0),
+      "Enter a valid monthly budget",
+    ),
 });
 type FormValues = z.infer<typeof formSchema>;
 
 export function NewLedgerDialog({
-  open, onOpenChange, scope = "all", ledger,
+  open,
+  onOpenChange,
+  scope = "all",
+  ledger,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -60,15 +125,41 @@ export function NewLedgerDialog({
       icon: ledger?.icon ?? "",
       color: ledger?.color ?? COLORS[0],
       description: ledger?.description ?? "",
-      budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "",
+      budget: ledger?.monthlyBudgetMinor
+        ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2)
+        : "",
     },
   });
   useEffect(() => {
-    form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
+    form.reset({
+      name: ledger?.name ?? "",
+      kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"),
+      categoryType: ledger?.categoryType ?? "outflow",
+      icon: ledger?.icon ?? "",
+      color: ledger?.color ?? COLORS[0],
+      description: ledger?.description ?? "",
+      budget: ledger?.monthlyBudgetMinor
+        ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2)
+        : "",
+    });
   }, [ledger, open, form, scope]);
   const selectedType = form.watch("categoryType");
-  const allowedKinds = scope === "money" ? [{ value: "category", label: "Category" }] : scope === "splitshare" ? [{ value: "friend", label: "Friend" }, { value: "group", label: "Group" }] : [{ value: "category", label: "Category" }, { value: "friend", label: "Friend" }, { value: "group", label: "Group" }];
-  const presets = PRESETS[selectedType].filter((name) => name.toLowerCase().includes(presetSearch.toLowerCase()));
+  const allowedKinds =
+    scope === "money"
+      ? [{ value: "category", label: "Category" }]
+      : scope === "splitshare"
+        ? [
+            { value: "friend", label: "Friend" },
+            { value: "group", label: "Group" },
+          ]
+        : [
+            { value: "category", label: "Category" },
+            { value: "friend", label: "Friend" },
+            { value: "group", label: "Group" },
+          ];
+  const presets = PRESETS[selectedType].filter((name) =>
+    name.toLowerCase().includes(presetSearch.toLowerCase()),
+  );
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -81,7 +172,10 @@ export function NewLedgerDialog({
             icon: values.icon || null,
             color: values.color || null,
             description: values.description || null,
-            monthlyBudgetMinor: values.categoryType === "outflow" && values.budget ? String(Math.round(Number(values.budget) * 100)) : null,
+            monthlyBudgetMinor:
+              values.categoryType === "outflow" && values.budget
+                ? String(Math.round(Number(values.budget) * 100))
+                : null,
           },
         });
         toast.success("Category updated");
@@ -93,7 +187,10 @@ export function NewLedgerDialog({
           color: values.color || undefined,
           categoryType: values.kind === "category" ? values.categoryType : undefined,
           description: values.description || undefined,
-          monthlyBudgetMinor: values.categoryType === "outflow" && values.budget ? String(Math.round(Number(values.budget) * 100)) : undefined,
+          monthlyBudgetMinor:
+            values.categoryType === "outflow" && values.budget
+              ? String(Math.round(Number(values.budget) * 100))
+              : undefined,
           currency: "INR",
         });
         toast.success(`${created.name} created`);
@@ -110,7 +207,11 @@ export function NewLedgerDialog({
     if (!ledger) return;
     try {
       const result = await archiveCategory.mutateAsync(ledger.id);
-      if (!window.confirm(`Delete ${result.name}? It contains ${result.entryCount} transactions. The transactions will be kept. You can undo this for 5 seconds.`)) {
+      if (
+        !window.confirm(
+          `Delete ${result.name}? It contains ${result.entryCount} transactions. The transactions will be kept. You can undo this for 5 seconds.`,
+        )
+      ) {
         await restoreCategory.mutateAsync(ledger.id);
         toast.info("Deletion cancelled");
         return;
@@ -120,10 +221,11 @@ export function NewLedgerDialog({
         duration: 5000,
         action: {
           label: "Undo",
-          onClick: () => restoreCategory.mutate(ledger.id, {
-            onSuccess: () => toast.success("Category restored"),
-            onError: () => toast.error("Couldn't restore category"),
-          }),
+          onClick: () =>
+            restoreCategory.mutate(ledger.id, {
+              onSuccess: () => toast.success("Category restored"),
+              onError: () => toast.error("Couldn't restore category"),
+            }),
         },
       });
     } catch (error) {
@@ -133,7 +235,13 @@ export function NewLedgerDialog({
 
   const busy = createLedger.isPending || updateCategory.isPending || archiveCategory.isPending;
   return (
-    <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); setPresetStep(next && !ledger && scope === "money"); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        setPresetStep(next && !ledger && scope === "money");
+      }}
+    >
       <DialogContent className="max-h-[90vh] gap-6 overflow-y-auto rounded-2xl border-border/80 bg-card/98 p-6 shadow-2xl sm:max-w-lg sm:p-7">
         {presetStep ? (
           <>
@@ -141,46 +249,212 @@ export function NewLedgerDialog({
               <DialogTitle>Choose a category</DialogTitle>
               <DialogDescription>Pick a common category or create your own.</DialogDescription>
             </DialogHeader>
-            <ToggleGroup variant="outline" spacing={0} value={[selectedType]} onValueChange={(v: string[]) => { const next = categoryType.safeParse(v[0]); if (next.success) form.setValue("categoryType", next.data); }}>
-              {(["outflow","inflow","savings"] as const).map((type) => <ToggleGroupItem key={type} value={type} className="flex-1 capitalize">{type}</ToggleGroupItem>)}
+            <ToggleGroup
+              variant="outline"
+              spacing={0}
+              value={[selectedType]}
+              onValueChange={(v: string[]) => {
+                const next = categoryType.safeParse(v[0]);
+                if (next.success) form.setValue("categoryType", next.data);
+              }}
+            >
+              {(["outflow", "inflow", "savings"] as const).map((type) => (
+                <ToggleGroupItem key={type} value={type} className="flex-1 capitalize">
+                  {type}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
-            <Input value={presetSearch} onChange={(e) => setPresetSearch(e.target.value)} placeholder="Search categories…" autoComplete="off" />
+            <Input
+              value={presetSearch}
+              onChange={(e) => setPresetSearch(e.target.value)}
+              placeholder="Search categories…"
+              autoComplete="off"
+            />
             <div className="grid grid-cols-2 gap-2.5">
-              {presets.map((name) => <Button key={name} type="button" variant="outline" className="h-11 justify-start rounded-xl border-border/70 bg-surface/60 px-3 text-sm font-medium transition-all hover:border-primary/30 hover:bg-primary/8" onClick={() => { form.setValue("name", name, { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>{name}</Button>)}
+              {presets.map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  variant="outline"
+                  className="h-11 justify-start rounded-xl border-border/70 bg-surface/60 px-3 text-sm font-medium transition-all hover:border-primary/30 hover:bg-primary/8"
+                  onClick={() => {
+                    form.setValue("name", name, { shouldValidate: true, shouldDirty: true });
+                    setPresetStep(false);
+                  }}
+                >
+                  {name}
+                </Button>
+              ))}
             </div>
-            <Button type="button" onClick={() => { form.setValue("name", "", { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>+ Category</Button>
+            <Button
+              type="button"
+              onClick={() => {
+                form.setValue("name", "", { shouldValidate: true, shouldDirty: true });
+                setPresetStep(false);
+              }}
+            >
+              + Category
+            </Button>
           </>
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-6">
             <DialogHeader>
-              <DialogTitle>{ledger ? "Edit category" : scope === "money" ? "New category" : scope === "splitshare" ? "New Splitshare ledger" : "New ledger"}</DialogTitle>
-              <DialogDescription>{ledger ? "Update this category's details. Existing transactions remain unchanged." : "Create a category to organise your personal money."}</DialogDescription>
+              <DialogTitle>
+                {ledger
+                  ? "Edit category"
+                  : scope === "money"
+                    ? "New category"
+                    : scope === "splitshare"
+                      ? "New Splitshare ledger"
+                      : "New ledger"}
+              </DialogTitle>
+              <DialogDescription>
+                {ledger
+                  ? "Update this category's details. Existing transactions remain unchanged."
+                  : "Create a category to organise your personal money."}
+              </DialogDescription>
             </DialogHeader>
             <FieldGroup className="gap-4">
               {scope === "money" && (
-                <Controller control={form.control} name="categoryType" render={({ field }) => (
-                  <Field><FieldLabel>Category type</FieldLabel>
-                    <ToggleGroup variant="outline" spacing={0} value={[field.value]} onValueChange={(v: string[]) => { const next = categoryType.safeParse(v[0]); if (next.success) field.onChange(next.data); }}>
-                      {(["outflow","inflow","savings"] as const).map((type) => <ToggleGroupItem key={type} value={type} className="flex-1 capitalize">{type}</ToggleGroupItem>)}
-                    </ToggleGroup>
-                  </Field>
-                )} />
+                <Controller
+                  control={form.control}
+                  name="categoryType"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel>Category type</FieldLabel>
+                      <ToggleGroup
+                        variant="outline"
+                        spacing={0}
+                        value={[field.value]}
+                        onValueChange={(v: string[]) => {
+                          const next = categoryType.safeParse(v[0]);
+                          if (next.success) field.onChange(next.data);
+                        }}
+                      >
+                        {(["outflow", "inflow", "savings"] as const).map((type) => (
+                          <ToggleGroupItem key={type} value={type} className="flex-1 capitalize">
+                            {type}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </Field>
+                  )}
+                />
               )}
-              {allowedKinds.length > 1 && <Controller control={form.control} name="kind" render={({ field }) => (
-                <Field><FieldLabel>Type</FieldLabel><ToggleGroup variant="outline" spacing={0} value={[field.value]} onValueChange={(v: string[]) => { const next = ledgerKind.safeParse(v[0]); if (next.success) field.onChange(next.data); }}>
-                  {allowedKinds.map((kind) => <ToggleGroupItem key={kind.value} value={kind.value} className="flex-1">{kind.label}</ToggleGroupItem>)}
-                </ToggleGroup></Field>
-              )} />}
-              <Field data-invalid={!!form.formState.errors.name}><FieldLabel htmlFor="ledger-name">Name</FieldLabel><Input id="ledger-name" autoComplete="off" placeholder="e.g. Groceries, Salary, SIP…" {...form.register("name")} /><FieldError errors={[form.formState.errors.name]} /></Field>
-              <Field><FieldLabel>Icon</FieldLabel><Input value={iconSearch} onChange={(event) => setIconSearch(event.target.value)} placeholder="Search icons…" autoComplete="off" /><div className="grid grid-cols-8 gap-1">{ICONS.filter((item) => item.label.toLowerCase().includes(iconSearch.toLowerCase())).map((item) => <button key={item.label} type="button" aria-label={"Choose " + item.label} aria-pressed={form.watch("icon") === item.emoji} onClick={() => form.setValue("icon", item.emoji)} className="rounded-lg p-2 text-xl aria-pressed:bg-accent">{item.emoji}</button>)}</div></Field>
-              <Field><FieldLabel>Background colour</FieldLabel><div className="flex flex-wrap gap-2">{COLORS.map((color) => <button key={color} type="button" aria-label={`Choose ${color}`} aria-pressed={form.watch("color") === color} onClick={() => form.setValue("color", color)} className="size-8 rounded-full border-2 aria-pressed:border-foreground" style={{ backgroundColor: color }} />)}</div></Field>
-              {selectedType === "outflow" && scope === "money" && <Field data-invalid={!!form.formState.errors.budget}><FieldLabel htmlFor="category-budget">Monthly budget (₹)</FieldLabel><Input id="category-budget" inputMode="decimal" placeholder="e.g. 5000" {...form.register("budget")} /><FieldError errors={[form.formState.errors.budget]} /></Field>}
-              <Field data-invalid={!!form.formState.errors.description}><FieldLabel htmlFor="category-description">Description (optional)</FieldLabel><Input id="category-description" maxLength={200} placeholder="What is this category for?" {...form.register("description")} /><FieldError errors={[form.formState.errors.description]} /></Field>
+              {allowedKinds.length > 1 && (
+                <Controller
+                  control={form.control}
+                  name="kind"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel>Type</FieldLabel>
+                      <ToggleGroup
+                        variant="outline"
+                        spacing={0}
+                        value={[field.value]}
+                        onValueChange={(v: string[]) => {
+                          const next = ledgerKind.safeParse(v[0]);
+                          if (next.success) field.onChange(next.data);
+                        }}
+                      >
+                        {allowedKinds.map((kind) => (
+                          <ToggleGroupItem key={kind.value} value={kind.value} className="flex-1">
+                            {kind.label}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </Field>
+                  )}
+                />
+              )}
+              <Field data-invalid={!!form.formState.errors.name}>
+                <FieldLabel htmlFor="ledger-name">Name</FieldLabel>
+                <Input
+                  id="ledger-name"
+                  autoComplete="off"
+                  placeholder="e.g. Groceries, Salary, SIP…"
+                  {...form.register("name")}
+                />
+                <FieldError errors={[form.formState.errors.name]} />
+              </Field>
+              <Field>
+                <FieldLabel>Icon</FieldLabel>
+                <Input
+                  value={iconSearch}
+                  onChange={(event) => setIconSearch(event.target.value)}
+                  placeholder="Search icons…"
+                  autoComplete="off"
+                />
+                <div className="grid grid-cols-8 gap-1">
+                  {ICONS.filter((item) =>
+                    item.label.toLowerCase().includes(iconSearch.toLowerCase()),
+                  ).map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      aria-label={"Choose " + item.label}
+                      aria-pressed={form.watch("icon") === item.emoji}
+                      onClick={() => form.setValue("icon", item.emoji)}
+                      className="rounded-lg p-2 text-xl aria-pressed:bg-accent"
+                    >
+                      {item.emoji}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <Field>
+                <FieldLabel>Background colour</FieldLabel>
+                <div className="flex flex-wrap gap-2">
+                  {COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      aria-label={`Choose ${color}`}
+                      aria-pressed={form.watch("color") === color}
+                      onClick={() => form.setValue("color", color)}
+                      className="size-8 rounded-full border-2 aria-pressed:border-foreground"
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </div>
+              </Field>
+              {selectedType === "outflow" && scope === "money" && (
+                <Field data-invalid={!!form.formState.errors.budget}>
+                  <FieldLabel htmlFor="category-budget">Monthly budget (₹)</FieldLabel>
+                  <Input
+                    id="category-budget"
+                    inputMode="decimal"
+                    placeholder="e.g. 5000"
+                    {...form.register("budget")}
+                  />
+                  <FieldError errors={[form.formState.errors.budget]} />
+                </Field>
+              )}
+              <Field data-invalid={!!form.formState.errors.description}>
+                <FieldLabel htmlFor="category-description">Description (optional)</FieldLabel>
+                <Input
+                  id="category-description"
+                  maxLength={200}
+                  placeholder="What is this category for?"
+                  {...form.register("description")}
+                />
+                <FieldError errors={[form.formState.errors.description]} />
+              </Field>
             </FieldGroup>
             <DialogFooter className="flex-row justify-between">
-              {ledger && <Button type="button" variant="destructive" onClick={() => void onDelete()} disabled={busy}>Delete</Button>}
+              {ledger && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void onDelete()}
+                  disabled={busy}
+                >
+                  Delete
+                </Button>
+              )}
               <Button type="submit" disabled={busy || !form.formState.isValid}>
-                {busy && <Spinner data-icon="inline-start" />}{ledger ? "Save changes" : "Create category"}
+                {busy && <Spinner data-icon="inline-start" />}
+                {ledger ? "Save changes" : "Create category"}
               </Button>
             </DialogFooter>
           </form>

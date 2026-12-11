@@ -45,9 +45,23 @@ export function LedgerSearch({
       title="Search ledgers"
       description="Jump to a ledger or create a new one"
     >
-      <CommandInput placeholder={scope === "money" ? "Search categories…" : scope === "splitshare" ? "Search friends and groups…" : "Search ledgers…"} />
+      <CommandInput
+        placeholder={
+          scope === "money"
+            ? "Search categories…"
+            : scope === "splitshare"
+              ? "Search friends and groups…"
+              : "Search ledgers…"
+        }
+      />
       <CommandList>
-        <CommandEmpty>{scope === "money" ? "No categories match your search." : scope === "splitshare" ? "No friends or groups match your search." : "No ledgers match your search."}</CommandEmpty>
+        <CommandEmpty>
+          {scope === "money"
+            ? "No categories match your search."
+            : scope === "splitshare"
+              ? "No friends or groups match your search."
+              : "No ledgers match your search."}
+        </CommandEmpty>
         <CommandGroup heading="Ledgers">
           {ledgers.map((ledger) => (
             <CommandItem
@@ -71,7 +85,11 @@ export function LedgerSearch({
             }}
           >
             <PlusIcon />
-            {scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
+            {scope === "money"
+              ? "New category"
+              : scope === "splitshare"
+                ? "New friend or group"
+                : "New ledger"}
           </CommandItem>
         </CommandGroup>
       </CommandList>

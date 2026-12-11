@@ -20,7 +20,6 @@ test("phone OTP sign-in creates a verified user and a session", async ({ page })
   await page.context().storageState({ path: SESSION_FILE });
 });
 
-
 test("new user completes profile setup and receives default categories once", async ({ page }) => {
   await signInWithOtp(page);
   await page.goto("/");

@@ -1,14 +1,27 @@
 import type { CreateLedgerInput, UpdateCategoryInput } from "@cashflow/shared";
-import { queryKeys, useApi, type ApiClient, type CategoryPeriod, type LedgerListItem } from "@/shared/api";
+import {
+  queryKeys,
+  useApi,
+  type ApiClient,
+  type CategoryPeriod,
+  type LedgerListItem,
+} from "@/shared/api";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export const ledgersQueryOptions = (api: ApiClient, period: CategoryPeriod = "this-month", range?: { from?: string; to?: string }) =>
+export const ledgersQueryOptions = (
+  api: ApiClient,
+  period: CategoryPeriod = "this-month",
+  range?: { from?: string; to?: string },
+) =>
   queryOptions({
     queryKey: [...queryKeys.ledgers, period, range?.from, range?.to],
     queryFn: () => api.ledgers.list(period, range),
   });
 
-export function useLedgers(period: CategoryPeriod = "this-month", range?: { from?: string; to?: string }) {
+export function useLedgers(
+  period: CategoryPeriod = "this-month",
+  range?: { from?: string; to?: string },
+) {
   const api = useApi();
   return useQuery(ledgersQueryOptions(api, period, range));
 }
@@ -38,7 +51,8 @@ export function useUpdateCategory() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateCategoryInput }) => api.ledgers.updateCategory(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateCategoryInput }) =>
+      api.ledgers.updateCategory(id, input),
     onSuccess: (ledger) => {
       queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });

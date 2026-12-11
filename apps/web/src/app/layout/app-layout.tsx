@@ -21,7 +21,14 @@ function DesktopNav({ activeSection }: { activeSection?: "money" | "splitshare" 
   return (
     <nav aria-label="Main" className="flex w-full flex-col gap-1.5 p-3">
       {DESKTOP_LINKS.map(({ to, label, icon: Icon }) => {
-        const active = to === "/" ? pathname === "/" : to === "/money" && activeSection === "money" ? true : to === "/splitshare" && activeSection === "splitshare" ? true : pathname.startsWith(to);
+        const active =
+          to === "/"
+            ? pathname === "/"
+            : to === "/money" && activeSection === "money"
+              ? true
+              : to === "/splitshare" && activeSection === "splitshare"
+                ? true
+                : pathname.startsWith(to);
         return (
           <Link
             key={to}
@@ -54,11 +61,14 @@ export function AppLayout() {
       pathname.startsWith("/l/");
     const selectedLedgerId = pathname.startsWith("/l/") ? pathname.split("/")[2] : undefined;
     const selectedLedger = ledgers.data?.find((ledger) => ledger.id === selectedLedgerId);
-    const scope = pathname.startsWith("/splitshare") || selectedLedger?.kind === "friend" || selectedLedger?.kind === "group"
-      ? "splitshare"
-      : pathname.startsWith("/money") || selectedLedger?.kind === "category"
-        ? "money"
-        : "all";
+    const scope =
+      pathname.startsWith("/splitshare") ||
+      selectedLedger?.kind === "friend" ||
+      selectedLedger?.kind === "group"
+        ? "splitshare"
+        : pathname.startsWith("/money") || selectedLedger?.kind === "category"
+          ? "money"
+          : "all";
     const activeSection = scope === "all" ? undefined : scope;
     return (
       <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
