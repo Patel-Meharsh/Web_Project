@@ -37,6 +37,8 @@ import { useUploadAttachment } from "./queries";
 
 type Direction = "outflow" | "inflow";
 
+const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
 const fieldClass =
   "h-11 min-w-0 rounded-input bg-surface-raised px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60";
 
@@ -94,7 +96,8 @@ function TransactionComposer({
 }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [direction, setDirection] = useState<Direction>("outflow");
+  const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : "outflow");
+  const [occurredAt, setOccurredAt] = useState(() => localDateTime(new Date()));
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const upload = useUploadAttachment(ledger.id);
@@ -142,7 +145,7 @@ function TransactionComposer({
         kind: parsedAmount === null ? "note" : direction,
         amount: (parsedAmount ?? 0n).toString(),
         currency: ledger.currency,
-        occurredAt: new Date().toISOString(),
+        occurredAt: new Date(occurredAt).toISOString(),
         note: note.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
         attachmentIds: attachments.map((a) => a.id),
@@ -151,6 +154,7 @@ function TransactionComposer({
     );
     setAmount("");
     setNote("");
+    setOccurredAt(localDateTime(new Date()));
     setAttachments([]);
     setAttachmentError(null);
   };
@@ -167,7 +171,16 @@ function TransactionComposer({
         <span className="font-bold">Add transaction</span>
         <span className={cn("text-sm", inflow ? "text-inflow" : "text-outflow")}>
           {inflow ? "Money in" : "Money out"}
-        </span>
+        </span>        <label className="ml-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="sr-only">Date and time</span>
+          <input
+            type="datetime-local"
+            aria-label="Transaction date and time"
+            value={occurredAt}
+            onChange={(event) => setOccurredAt(event.target.value)}
+            className="h-8 min-w-0 max-w-44 rounded-lg border border-border/70 bg-background/70 px-2 text-xs text-foreground"
+          />
+        </label>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
           {attachments.map((item) => (
             <Attachment key={item.id} size="xs" className="max-w-36 min-w-0">
