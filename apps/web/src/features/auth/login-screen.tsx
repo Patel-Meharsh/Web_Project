@@ -19,6 +19,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   SparklesIcon,
+  WalletCardsIcon,
 } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
@@ -170,9 +171,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
         }}
       >
         <aside className="hidden max-w-2xl justify-self-center lg:block">
-          <div className="mb-8 inline-flex flex-col items-start gap-2">
-            <span className="font-heading text-3xl font-extrabold tracking-[-0.06em]">cashflow</span>
-            <span aria-hidden className="flex items-center gap-1.5 pl-0.5"><span className="h-1 w-9 rounded-full bg-primary" /><span className="h-1 w-4 rounded-full bg-primary/45" /><span className="h-1 w-1 rounded-full bg-primary/25" /></span>
+          <div className="mb-8 inline-flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-[15px] bg-[#07BC64] text-white">
+              <WalletCardsIcon className="size-6" strokeWidth={2} />
+            </span>
+            <span className="font-sans text-2xl font-bold tracking-tight text-white">Cashflow</span>
           </div>
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">A clearer way to manage money</p>
           <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Small money habits. A much clearer picture.</h2>
@@ -231,9 +234,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       <div aria-hidden className="pointer-events-none absolute -top-36 left-1/2 size-[26rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[100px]" />
 
       <aside className="hidden max-w-2xl justify-self-center lg:block">
-        <div className="mb-8 inline-flex flex-col items-start gap-2">
-            <span className="font-heading text-3xl font-extrabold tracking-[-0.06em]">cashflow</span>
-            <span aria-hidden className="flex items-center gap-1.5 pl-0.5"><span className="h-1 w-9 rounded-full bg-primary" /><span className="h-1 w-4 rounded-full bg-primary/45" /><span className="h-1 w-1 rounded-full bg-primary/25" /></span>
+        <div className="mb-8 inline-flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-[15px] bg-[#07BC64] text-white">
+              <WalletCardsIcon className="size-6" strokeWidth={2} />
+            </span>
+            <span className="font-sans text-2xl font-bold tracking-tight text-white">Cashflow</span>
           </div>
         <h2 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">Your money deserves a clearer picture.</h2>
         <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Track spending, manage shared expenses and understand your finances—all in one calm, organised workspace.</p>
@@ -246,7 +251,6 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       <section className="relative z-10 flex w-full max-w-xl flex-col gap-6 lg:justify-self-end">
       <div className="flex w-full flex-col gap-2 px-1 py-2 text-center lg:text-left">
         <div className="mx-auto mb-1 flex items-center justify-center gap-2 text-[11px] lg:mx-0 lg:justify-start font-semibold uppercase tracking-[0.22em] text-primary"><SparklesIcon className="size-3.5" /> Money, made clear</div>
-        <h1 className="font-heading text-3xl font-bold tracking-tight">Cashflow</h1>
         <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground lg:mx-0">
           {step === "phone"
             ? "Sign in with your phone number. We'll text you a code."
