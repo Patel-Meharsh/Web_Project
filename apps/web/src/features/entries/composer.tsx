@@ -33,9 +33,11 @@ import {
   PaperclipIcon,
   SendHorizontalIcon,
   XIcon,
+  Repeat2Icon,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useUploadAttachment } from "./queries";
+import { RepeatRuleDialog } from "./repeat-rule-dialog";
 
 type Direction = "outflow" | "inflow";
 
@@ -102,6 +104,7 @@ function TransactionComposer({
   const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : "outflow");
   const [occurredAt, setOccurredAt] = useState(() => localDateTime(new Date()));
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const upload = useUploadAttachment(ledger.id);
@@ -219,6 +222,14 @@ function TransactionComposer({
               <CalendarClockIcon className="size-4 shrink-0" />
               <span className="flex-1 text-left">Change date &amp; time</span>
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!parsedAmount || parsedAmount <= 0n}
+              onClick={() => setRepeatOpen(true)}
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap"
+            >
+              <Repeat2Icon className="size-4 shrink-0" />
+              <span className="flex-1 text-left">Repeat transaction…</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <AttachMenu
@@ -309,6 +320,15 @@ function TransactionComposer({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <RepeatRuleDialog
+        open={repeatOpen}
+        onOpenChange={setRepeatOpen}
+        ledgerId={ledger.id}
+        currency={ledger.currency}
+        kind={ledger.categoryType === "inflow" ? "inflow" : ledger.categoryType === "savings" ? "saving" : "outflow"}
+        amount={amount}
+        note={note}
+      />
     </form>
   );
 }
