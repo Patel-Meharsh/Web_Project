@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { createHash } from "node:crypto";
 import type { DB, RecurringRules } from "./db/types";
 
@@ -177,7 +177,7 @@ export async function materializeDueRecurring(db: Kysely<DB>, now = new Date()):
 
         if (inserted) {
           created += 1;
-          await trx.updateTable("ledgers").set({ last_entry_at: nextRun })
+          await trx.updateTable("ledgers").set({ last_entry_at: sql<Date>`greatest(coalesce(last_entry_at, ${nextRun}), ${nextRun})` })
             .where("id", "=", rule.ledger_id).execute();
         }
         occurrences += 1;
