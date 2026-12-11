@@ -2,8 +2,6 @@ import { useSession } from "@/features/auth";
 import { ChatList } from "@/features/ledgers";
 import { isNativeShell } from "@/shared/bridge";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
-import { buttonVariants } from "@/shared/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { ArrowLeftRightIcon, ChartPieIcon, UserIcon, WalletIcon } from "lucide-react";
 import { BottomNav } from "./bottom-nav";
@@ -18,24 +16,25 @@ const DESKTOP_LINKS = [
 ] as const;
 
 function DesktopNav() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+
   return (
-    <nav aria-label="Main" className="flex flex-col items-center gap-2 p-2">
-      {DESKTOP_LINKS.map(({ to, label, icon: Icon }) => (
-        <Tooltip key={to}>
-          <TooltipTrigger
-            render={
-              <Link
-                to={to}
-                aria-label={label}
-                className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
-              />
-            }
+    <nav aria-label="Main" className="flex w-full flex-col gap-1.5 p-3">
+      {DESKTOP_LINKS.map(({ to, label, icon: Icon }) => {
+        const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+        return (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: to === "/" }}
+            aria-current={active ? "page" : undefined}
+            className="group flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
           >
-            <Icon />
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      ))}
+            <Icon className="size-5 shrink-0" strokeWidth={1.8} aria-hidden />
+            <span className="truncate">{label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -59,7 +58,11 @@ export function AppLayout() {
         : "all";
     return (
       <div className="flex h-full">
-        <aside className="flex w-16 shrink-0 flex-col items-center border-r bg-background">
+        <aside className="z-20 flex w-52 shrink-0 flex-col border-r bg-background">
+          <div className="px-5 pb-3 pt-6">
+            <span className="text-lg font-bold tracking-tight">Cashflow</span>
+            <p className="mt-1 text-xs text-muted-foreground">Your money, in focus</p>
+          </div>
           <DesktopNav />
         </aside>
         {showChatList && (
