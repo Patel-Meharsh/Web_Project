@@ -5,9 +5,6 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Money } from "@/shared/ui/money";
 import { Link } from "@tanstack/react-router";
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Button } from "@/shared/ui/button";
 import { balanceTone } from "./balance-tone";
 import { LedgerAvatar } from "./ledger-avatar";
 
@@ -23,13 +20,11 @@ export function LedgerRow({
   ledger,
   myId,
   active,
-  onEdit,
   showBudget = true,
 }: {
   ledger: LedgerListItem;
   myId: string;
   active: boolean;
-  onEdit?: () => void;
   showBudget?: boolean;
 }) {
   const entry = ledger.lastEntry;
@@ -82,25 +77,7 @@ export function LedgerRow({
         )}
       </div>
     </Link>
-    {onEdit && ledger.kind === "category" && (
-      <DropdownMenu>
-        <DropdownMenuTrigger render={
-          <Button type="button" variant="ghost" size="icon" aria-label={"More options for " + ledger.name}
-            className="mr-3 ml-2 size-9 shrink-0 rounded-xl text-muted-foreground hover:bg-surface-raised hover:text-foreground"
-            onClick={(event) => event.stopPropagation()}>
-            <MoreHorizontalIcon className="size-5" />
-          </Button>
-        } />
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onEdit}>
-            <PencilIcon /> Edit category
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onEdit} className="text-destructive focus:text-destructive">
-            <Trash2Icon /> Delete category…
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    )}
+
     </div>
   );
 }

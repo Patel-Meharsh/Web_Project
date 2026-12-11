@@ -2,6 +2,7 @@ import type {
   ActivityPage,
   Attachment,
   CreateEntryInput,
+  UpdateEntryInput,
   CreateLedgerInput,
   UpdateCategoryInput,
   EntriesPage,
@@ -44,7 +45,8 @@ export interface ApiClient {
   };
   entries: {
     list(ledgerId: string, query?: PageQuery): Promise<EntriesPage>;
-    create(input: CreateEntryInput): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>; 
+    create(input: CreateEntryInput): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>;
+    update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>; 
   };
   attachments: {
     upload(ledgerId: string, file: File): Promise<Attachment>;

@@ -2,6 +2,8 @@ import type { AppType } from "@cashflow/api";
 import {
   activityPage,
   createEntryOutput,
+  updateEntryInput,
+  updateEntryOutput,
   entriesPage,
   ledgerBalances,
   ledgerDetailOutput,
@@ -140,6 +142,12 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
           api.ledgers[":id"].entries.$post({ param: { id: input.ledgerId }, json: input }),
         );
         return { ...result.entry, budgetAlerts: result.budgetAlerts };
+      },
+      update: async (ledgerId, entryId, input) => {
+        const result = await read(updateEntryOutput, api.ledgers[":id"].entries[":entryId"].$patch({
+          param: { id: ledgerId, entryId }, json: updateEntryInput.parse(input),
+        }));
+        return result.entry;
       },
     },
     attachments: {

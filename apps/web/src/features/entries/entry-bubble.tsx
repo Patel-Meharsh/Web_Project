@@ -22,6 +22,9 @@ import {
   HandshakeIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { Button } from "@/shared/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Tail path from crafter-station/whatsapp-components (MIT). */
@@ -118,13 +121,14 @@ function MyPosition({ entry, myId }: { entry: Entry; myId: string }) {
 }
 
 /** Personal-category entry: right-aligned green bubble, "Lunch ₹1,350", stamp below. */
-function TransactionBubble({ entry, pending }: { entry: Entry; pending: boolean }) {
+function TransactionBubble({ entry, pending, onEdit }: { entry: Entry; pending: boolean; onEdit?: (entry: Entry) => void }) {
   const inflow = entry.kind === "inflow";
   const Icon = inflow ? ArrowDownLeftIcon : ArrowUpRightIcon;
   const hasAmount = entry.kind === "inflow" || entry.kind === "outflow";
   return (
     <Message align="end">
       <MessageContent>
+        {onEdit && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-7 rounded-full"><MoreHorizontalIcon /></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon /> Edit transaction</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         <Bubble
           variant="outgoing"
           align="end"
@@ -151,6 +155,7 @@ function TransactionBubble({ entry, pending }: { entry: Entry; pending: boolean 
                 )}
               </p>
               <span className="flex items-center gap-1 text-label text-timestamp uppercase">
+                {entry.version > 1 && <span>Edited ·</span>}
                 <time dateTime={entry.occurredAt}>{formatStamp(new Date(entry.occurredAt))}</time>
                 <Status pending={pending} />
               </span>
@@ -277,6 +282,7 @@ export function EntryBubble({
   layout,
   firstOfRun,
   pending,
+  onEdit,
 }: {
   entry: Entry;
   myId: string;
@@ -284,6 +290,7 @@ export function EntryBubble({
   layout: "transactions" | "chat";
   firstOfRun: boolean;
   pending: boolean;
+  onEdit?: (entry: Entry) => void;
 }) {
   if (entry.kind === "system") {
     return (
@@ -305,7 +312,7 @@ export function EntryBubble({
       className={cn("px-5", transactions || firstOfRun ? "pt-3" : "pt-1")}
     >
       {transactions ? (
-        <TransactionBubble entry={entry} pending={pending} />
+        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} />
       ) : (
         <ChatBubble
           entry={entry}

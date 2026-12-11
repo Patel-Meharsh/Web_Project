@@ -1,4 +1,4 @@
-import { createEntryInput, type CreateEntryInput } from "@cashflow/shared";
+import { createEntryInput, type CreateEntryInput, type UpdateEntryInput } from "@cashflow/shared";
 import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry } from "@/shared/api";
 import {
   useInfiniteQuery,
@@ -118,5 +118,24 @@ export function useUploadAttachment(ledgerId: string) {
   return useMutation({
     mutationFn: (file: File) => api.attachments.upload(ledgerId, file),
     onError: () => toast.error("Upload failed"),
+  });
+}
+
+
+export function useUpdateEntry(ledgerId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.entries(ledgerId);
+  return useMutation({
+    mutationFn: ({ entryId, input }: { entryId: string; input: UpdateEntryInput }) => api.entries.update(ledgerId, entryId, input),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: page.entries.map((entry) => entry.id === updated.id ? updated : entry) })) } : current);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.balances(ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+      toast.success("Transaction updated");
+    },
+    onError: () => toast.error("Could not update transaction"),
   });
 }

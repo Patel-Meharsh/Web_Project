@@ -67,6 +67,8 @@ export const updateCategoryInput = z.object({
   description: z.string().trim().max(200).nullable().optional(),
   monthlyBudgetMinor: z.string().regex(/^\d+$/).nullable().optional(),
 });
+export const updateEntryInput = z.object({ amount: minorAmount.refine((value) => value > 0n), note: z.string().trim().max(2000).nullable() });
+export type UpdateEntryInput = z.input<typeof updateEntryInput>;
 export type UpdateCategoryInput = z.input<typeof updateCategoryInput>;
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;
 export type CreateEntryInput = z.input<typeof createEntryInput>;

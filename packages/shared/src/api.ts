@@ -94,6 +94,8 @@ export const entriesPage = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export const updateEntryOutput = z.object({ entry });
+
 export const createEntryOutput = z.object({
   entry,
   created: z.boolean(),

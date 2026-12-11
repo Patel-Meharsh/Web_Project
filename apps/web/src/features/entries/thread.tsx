@@ -1,5 +1,7 @@
 import { useMyId } from "@/features/auth";
 import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
+import { NewLedgerDialog } from "@/features/ledgers/new-ledger-dialog";
+import { useArchiveCategory, useRestoreCategory } from "@/features/ledgers/queries";
 import { AddExpenseDrawer } from "@/features/splits";
 import { ApiError, type Attachment, type LedgerDetail } from "@/shared/api";
 import { canShare, haptic, share } from "@/shared/bridge";
@@ -8,20 +10,24 @@ import { cn } from "@/shared/lib/utils";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { Money } from "@/shared/ui/money";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Marker, MarkerContent } from "@/shared/ui/marker";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import type { CreateEntryInput } from "@cashflow/shared";
-import { Link } from "@tanstack/react-router";
-import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Composer } from "./composer";
 import { EntryBubble } from "./entry-bubble";
-import { useCreateEntry, useEntries, usePendingEntryIds, useUploadAttachment } from "./queries";
+import { useCreateEntry, useEntries, usePendingEntryIds, useUpdateEntry, useUploadAttachment } from "./queries";
 import { buildThreadRows } from "./thread-rows";
+import { toast } from "sonner";
 
 const FIRST_INDEX = 1_000_000;
 
@@ -73,7 +79,7 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   );
 }
 
-function ThreadHeader({ ledger }: { ledger: LedgerDetail }) {
+function ThreadHeader({ ledger, onEditCategory, onDeleteCategory }: { ledger: LedgerDetail; onEditCategory: () => void; onDeleteCategory: () => void }) {
   const isDesktop = useIsDesktop();
   const subtitle =
     ledger.kind === "category"
@@ -102,6 +108,7 @@ function ThreadHeader({ ledger }: { ledger: LedgerDetail }) {
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
+        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options"><MoreHorizontalIcon /></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem onClick={onEditCategory}><PencilIcon /> Edit category</DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="text-destructive focus:text-destructive"><Trash2Icon /> Delete category</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         {ledger.kind === "group" && canShare() && (
           <Button
             variant="ghost"
@@ -142,12 +149,20 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const ledger = useLedger(ledgerId);
   const entries = useEntries(ledgerId);
   const createEntry = useCreateEntry(ledgerId);
+  const updateEntry = useUpdateEntry(ledgerId);
+  const archiveCategory = useArchiveCategory();
+  const restoreCategory = useRestoreCategory();
+  const navigate = useNavigate();
   const pending = usePendingEntryIds(ledgerId);
   const upload = useUploadAttachment(ledgerId);
   const markRead = useMarkRead();
   const virtuoso = useRef<VirtuosoHandle>(null);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [categoryEditOpen, setCategoryEditOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<import("@/shared/api").Entry | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editNote, setEditNote] = useState("");
 
   const { mutate: markReadMutate } = markRead;
   useEffect(() => {
@@ -185,7 +200,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label={ledger.data.name}>
-      <ThreadHeader ledger={ledger.data} />
+      <ThreadHeader ledger={ledger.data} onEditCategory={() => setCategoryEditOpen(true)} onDeleteCategory={async () => { if (!window.confirm("Delete this category? Transactions will be kept. You can undo for 5 seconds.")) return; try { const result = await archiveCategory.mutateAsync(ledgerId); toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", { duration: 5000, action: { label: "Undo", onClick: () => { void restoreCategory.mutateAsync(ledgerId); } } }); void navigate({ to: "/" }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete category"); } }} />
 
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
         {entries.isPending ? (
@@ -248,6 +263,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   layout={layout}
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
+                  onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); } : undefined}
                 />
               )
             }
@@ -270,6 +286,8 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       </div>
 
       <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
+      {ledger.data.kind === "category" && <NewLedgerDialog open={categoryEditOpen} onOpenChange={setCategoryEditOpen} scope="money" ledger={ledger.data} />}
+      <Dialog open={!!editingEntry} onOpenChange={(open) => { if (!open) setEditingEntry(null); }}><DialogContent><DialogHeader><DialogTitle>Edit transaction</DialogTitle><DialogDescription>Change the amount or note. The previous version is retained in edit history.</DialogDescription></DialogHeader><div className="grid gap-3"><label className="grid gap-1.5 text-sm font-medium">Amount (₹)<Input type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label><label className="grid gap-1.5 text-sm font-medium">Note<Input value={editNote} maxLength={2000} onChange={(event) => setEditNote(event.target.value)} placeholder="Add a note" /></label></div><DialogFooter><Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button><Button disabled={!editingEntry || !Number.isFinite(Number(editAmount)) || Number(editAmount) <= 0 || updateEntry.isPending} onClick={() => { if (!editingEntry) return; updateEntry.mutate({ entryId: editingEntry.id, input: { amount: String(Math.round(Number(editAmount) * 100)), note: editNote.trim() || null } }, { onSuccess: () => setEditingEntry(null) }); }}>Save changes</Button></DialogFooter></DialogContent></Dialog>
 
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
