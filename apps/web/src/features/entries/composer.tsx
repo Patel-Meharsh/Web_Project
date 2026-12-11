@@ -210,7 +210,7 @@ function TransactionComposer({
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label
           className={cn(
-            "flex h-11 min-w-0 flex-1 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg lg:h-10 lg:w-28 lg:text-base",
+            "flex h-11 min-w-0 flex-1 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg lg:h-9 lg:w-24 lg:flex-none lg:text-sm",
             amountInvalid && "text-destructive",
           )}
         >
