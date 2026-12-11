@@ -2,7 +2,7 @@ import { useMyId } from "@/features/auth";
 import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
-import { ApiError, type Attachment, type LedgerDetail } from "@/shared/api";
+import { ApiError, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
 import { canShare, haptic, share } from "@/shared/bridge";
 import { formatDateDivider } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
@@ -29,7 +29,7 @@ import { ErrorState } from "@/shared/ui/error-state";
 import { Marker, MarkerContent } from "@/shared/ui/marker";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
-import type { CreateEntryInput } from "@cashflow/shared";
+import { money, type CreateEntryInput } from "@cashflow/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownIcon,
@@ -318,7 +318,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [categoryEditOpen, setCategoryEditOpen] = useState(false);
-  const [editingEntry, setEditingEntry] = useState<import("@/shared/api").Entry | null>(null);
+  const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editOccurredAt, setEditOccurredAt] = useState("");
@@ -338,12 +338,12 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
       const amountMatch =
         entry.amount > 0n &&
-        ((Number(entry.amount) / 100).toLocaleString("en-IN").includes(query) ||
-          (Number(entry.amount) / 100).toFixed(2).includes(query));
+        (money.toNumber(entry.amount, ledger.data?.currency ?? "INR").toLocaleString("en-IN").includes(query) ||
+          money.toNumber(entry.amount, ledger.data?.currency ?? "INR").toString().includes(query));
       return noteMatch || amountMatch;
     });
     return buildThreadRows(filtered);
-  }, [entries.data, searchQuery]);
+  }, [entries.data, searchQuery, ledger.data?.currency]);
 
   const send = (input: CreateEntryInput, attachments: Attachment[]) => {
     haptic("light");
@@ -524,8 +524,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   pending={pending.has(row.entry.id)}
                   onEdit={
                     layout === "transactions" &&
-                    row.entry.createdBy === myId &&
-                    Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000
+                    row.entry.createdBy === myId
                       ? (entry) => {
                           setEditingEntry(entry);
                           setEditAmount((Number(entry.amount) / 100).toFixed(2));
