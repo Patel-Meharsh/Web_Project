@@ -88,6 +88,8 @@ export function AccountScreen({ targetRuleId }: { targetRuleId?: string }) {
           </CardHeader>
         </Card>
 
+        <RecurringRulesPanel targetRuleId={targetRuleId} />
+
         <Card>
           <CardHeader>
             <CardTitle>Preferences</CardTitle>
