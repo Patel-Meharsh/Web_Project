@@ -46,7 +46,11 @@ export interface ApiClient {
   entries: {
     list(ledgerId: string, query?: PageQuery): Promise<EntriesPage>;
     create(input: CreateEntryInput): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>;
-    update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>; 
+    update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>;
+    delete(ledgerId: string, entryId: string): Promise<void>;
+    restore(ledgerId: string, entryId: string): Promise<void>;
+    clear(ledgerId: string): Promise<number>;
+    restoreClear(ledgerId: string): Promise<number>; 
   };
   attachments: {
     upload(ledgerId: string, file: File): Promise<Attachment>;
