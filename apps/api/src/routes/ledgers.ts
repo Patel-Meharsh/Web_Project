@@ -105,10 +105,21 @@ async function ledgerDetailOf(
   };
 }
 
+
+function balanceForPeriod(start: Date, end: Date) {
+  return sql<string>`case when l.kind = 'category' then (select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor else 0 end), 0) from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}) else (select coalesce(sum(b.balance_minor), 0) from ledger_balances b where b.ledger_id = l.id and b.profile_id = m.profile_id) end::text`;
+}
+
 export function ledgerRoutes({ db }: AppDeps) {
   return new Hono<AppEnv>()
     .get("/", async (c) => {
       const userId = c.get("user").id;
+      const period = c.req.query("period") ?? "this-month";
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+      const range = period === "last-month" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), end: monthStart } : period === "three-months" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)), end: nextMonth } : period === "this-year" ? { start: new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), end: new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1)) } : { start: monthStart, end: nextMonth };
+      if (!["this-month", "last-month", "three-months", "this-year"].includes(period)) badRequest("invalid period");
       const rows = await db
         .selectFrom("ledger_members as m")
         .innerJoin("ledgers as l", "l.id", "m.ledger_id")
@@ -159,7 +170,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             where u.ledger_id = l.id and u.deleted_at is null
               and u.created_at > m.last_read_at and u.created_by <> m.profile_id
           )`.as("unread_count"),
-          myBalance.as("my_balance"),
+          balanceForPeriod(range.start, range.end).as("my_balance"),
         ])
         .where("m.profile_id", "=", userId)
         .where("l.archived_at", "is", null)
