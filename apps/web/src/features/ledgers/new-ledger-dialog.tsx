@@ -106,9 +106,14 @@ export function NewLedgerDialog({
   });
 
   const onDelete = async () => {
-    if (!ledger || !window.confirm(`Delete ${ledger.name}? Its transactions will be kept and can be restored with Undo for 5 seconds.`)) return;
+    if (!ledger) return;
     try {
       const result = await archiveCategory.mutateAsync(ledger.id);
+      if (!window.confirm(`Delete ${result.name}? It contains ${result.entryCount} transactions. The transactions will be kept. You can undo this for 5 seconds.`)) {
+        await restoreCategory.mutateAsync(ledger.id);
+        toast.info("Deletion cancelled");
+        return;
+      }
       onOpenChange(false);
       toast.success(`${result.name} deleted · ${result.entryCount} transactions kept`, {
         duration: 5000,
