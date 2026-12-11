@@ -71,12 +71,15 @@ export function RepeatRuleDialog({
   const create = useCreateRecurringRule();
   const parsedAmount = money.parse(repeatAmount, currency);
 
+  // This effect intentionally resets editable form values whenever the dialog opens.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (open) {
       setRepeatAmount(amount);
       setRepeatKind(kind);
     }
   }, [open, amount, kind]);
+  /* eslint-enable react-hooks/set-state-in-effect */
   const schedule: Schedule =
     frequency === "daily"
       ? { frequency: "daily" }
