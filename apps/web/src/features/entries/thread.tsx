@@ -31,6 +31,11 @@ import { toast } from "sonner";
 
 const FIRST_INDEX = 1_000_000;
 
+const toDateTimeLocal = (value: string) => {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
 function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   const amount = ledger.myBalance;
   const category = ledger.kind === "category";
@@ -166,6 +171,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [editingEntry, setEditingEntry] = useState<import("@/shared/api").Entry | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [editOccurredAt, setEditOccurredAt] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -279,7 +285,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   layout={layout}
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
-                  onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); } : undefined}
+                  onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); setEditOccurredAt(toDateTimeLocal(entry.occurredAt)); } : undefined}
                   onDelete={layout === "transactions" ? (entry) => { if (window.confirm("Delete this transaction? You can undo for 5 seconds.")) deleteEntry.mutate(entry.id); } : undefined}
                 />
               )
@@ -304,7 +310,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
 
       <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
       {ledger.data.kind === "category" && <NewLedgerDialog open={categoryEditOpen} onOpenChange={setCategoryEditOpen} scope="money" ledger={ledger.data} />}
-      <Dialog open={!!editingEntry} onOpenChange={(open) => { if (!open) setEditingEntry(null); }}><DialogContent><DialogHeader><DialogTitle>Edit transaction</DialogTitle><DialogDescription>Change the amount or note. The previous version is retained in edit history.</DialogDescription></DialogHeader><div className="grid gap-3"><label className="grid gap-1.5 text-sm font-medium">Amount (₹)<Input type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label><label className="grid gap-1.5 text-sm font-medium">Note<Input value={editNote} maxLength={2000} onChange={(event) => setEditNote(event.target.value)} placeholder="Add a note" /></label></div><DialogFooter><Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button><Button disabled={!editingEntry || !Number.isFinite(Number(editAmount)) || Number(editAmount) <= 0 || updateEntry.isPending} onClick={() => { if (!editingEntry) return; updateEntry.mutate({ entryId: editingEntry.id, input: { amount: String(Math.round(Number(editAmount) * 100)), note: editNote.trim() || null } }, { onSuccess: () => setEditingEntry(null) }); }}>Save changes</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={!!editingEntry} onOpenChange={(open) => { if (!open) setEditingEntry(null); }}><DialogContent><DialogHeader><DialogTitle>Edit transaction</DialogTitle><DialogDescription>Update the amount, note or date. The previous version is retained in edit history.</DialogDescription></DialogHeader><div className="grid gap-3"><label className="grid gap-1.5 text-sm font-medium">Amount (₹)<Input type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label><label className="grid gap-1.5 text-sm font-medium">Note<Input value={editNote} maxLength={2000} onChange={(event) => setEditNote(event.target.value)} placeholder="Add a note" /></label><label className="grid gap-1.5 text-sm font-medium">Date and time<Input type="datetime-local" value={editOccurredAt} onChange={(event) => setEditOccurredAt(event.target.value)} /></label></div><DialogFooter><Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button><Button disabled={!editingEntry || !Number.isFinite(Number(editAmount)) || Number(editAmount) <= 0 || updateEntry.isPending} onClick={() => { if (!editingEntry) return; updateEntry.mutate({ entryId: editingEntry.id, input: { amount: String(Math.round(Number(editAmount) * 100)), note: editNote.trim() || null, occurredAt: new Date(editOccurredAt).toISOString() } }, { onSuccess: () => setEditingEntry(null) }); }}>Save changes</Button></DialogFooter></DialogContent></Dialog>
 
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
