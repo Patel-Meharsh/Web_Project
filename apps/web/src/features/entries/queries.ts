@@ -198,11 +198,11 @@ export function useClearEntries(ledgerId: string) {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
       toast.error("Could not clear transactions");
     },
-    onSuccess: (count) => {
-      toast.success(`${count} transaction${count === 1 ? "" : "s"} cleared`, {
+    onSuccess: (result) => {
+      toast.success(`${result.count} transaction${result.count === 1 ? "" : "s"} cleared`, {
         duration: 5000,
         action: { label: "Undo", onClick: () => {
-          void api.entries.restoreClear(ledgerId).then(() => {
+          void api.entries.restoreClear(ledgerId, result.deletedAt).then(() => {
             void queryClient.invalidateQueries({ queryKey: key });
             void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
             toast.success("Transactions restored");
