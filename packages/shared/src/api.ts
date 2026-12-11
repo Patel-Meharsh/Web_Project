@@ -6,6 +6,7 @@ import {
   categoryType,
   minorAmount,
   MAX_ATTACHMENT_SIZE_BYTES,
+  recurringSchedule,
 } from "./schemas";
 
 /*
@@ -84,6 +85,7 @@ export const entry = z.object({
   categoryTag: z.string().nullable(),
   createdBy: z.string(),
   createdAt: timestamp,
+  recurringRuleId: z.string().uuid().nullable(),
   version: z.number().int(),
   shares: z.array(share),
   attachments: z.array(attachment),
@@ -130,6 +132,29 @@ export const ledgerDetail = ledgerListItem
   .extend({ createdAt: timestamp, members: z.array(member) });
 
 export const ledgerDetailOutput = z.object({ ledger: ledgerDetail });
+
+export const recurringRule = z.object({
+  id: z.string().uuid(),
+  ledgerId: z.string().uuid(),
+  ledgerName: z.string(),
+  kind: z.enum(["inflow", "outflow"]),
+  amount: minorAmount,
+  currency: currencyCode,
+  note: z.string().nullable(),
+  schedule: recurringSchedule,
+  timezone: z.string(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date().nullable(),
+  occurrenceLimit: z.number().int().nullable(),
+  occurrencesCreated: z.number().int(),
+  nextRunAt: timestamp.nullable(),
+  status: z.enum(["active", "paused", "completed"]),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+export const recurringRulesOutput = z.object({ rules: z.array(recurringRule) });
+export const recurringRuleOutput = z.object({ rule: recurringRule });
+export type RecurringRule = z.output<typeof recurringRule>;
 
 export const memberBalance = z.object({
   userId: z.string(),
