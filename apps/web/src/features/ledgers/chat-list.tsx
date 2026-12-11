@@ -197,7 +197,7 @@ export function ChatList({
             <Money amount={totalBudget} currency="INR" className="font-semibold" />
           </div>
           <div className="mb-2 h-2 overflow-hidden rounded-full bg-surface-raised">
-            {totalBudget > 0n && <div className={cn("h-full rounded-full", budgetProgress >= 1 ? "bg-destructive" : budgetProgress >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, budgetProgress * 100) + "%" }} />}
+            {totalBudget > 0n && {totalBudget > 0n && <div className={cn("h-full rounded-full", budgetProgress >= 1 ? "bg-destructive" : budgetProgress >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, budgetProgress * 100) + "%" }} />}}
           </div>
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Spent <Money amount={moneySpent} currency="INR" /></span>
