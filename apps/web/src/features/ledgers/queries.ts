@@ -72,7 +72,7 @@ export function useMarkRead() {
   return useMutation({
     mutationFn: (ledgerId: string) => api.ledgers.markRead(ledgerId),
     onMutate: (ledgerId) => {
-      queryClient.setQueryData<LedgerListItem[]>(queryKeys.ledgers, (ledgers) =>
+      queryClient.setQueriesData<LedgerListItem[]>({ queryKey: queryKeys.ledgers }, (ledgers) =>
         ledgers?.map((ledger) => (ledger.id === ledgerId ? { ...ledger, unreadCount: 0 } : ledger)),
       );
     },
