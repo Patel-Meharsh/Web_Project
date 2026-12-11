@@ -171,7 +171,7 @@ export function ChatList({
               key={item.value}
               type="button"
               aria-pressed={period === item.value}
-              onClick={() => setPeriod(item.value)}
+              onClick={() => setPeriod(item.value as CategoryPeriod)}
               className="h-8 shrink-0 rounded-full border border-border/70 bg-surface/50 px-3.5 text-xs font-medium text-muted-foreground transition-all hover:bg-surface-raised aria-pressed:border-primary/25 aria-pressed:bg-primary/12 aria-pressed:text-primary"
             >
               {item.label}
