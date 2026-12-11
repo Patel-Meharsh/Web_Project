@@ -9,6 +9,10 @@ export type MockLedger = {
   currency: string;
   memberIds: string[];
   unreadCount: number;
+  categoryType?: "inflow" | "outflow" | "savings" | null;
+  color?: string | null;
+  description?: string | null;
+  monthlyBudgetMinor?: bigint | null;
 };
 
 type SeedEntry = Omit<Entry, "seq" | "createdAt" | "version">;
