@@ -39,7 +39,7 @@ import { useState, type FormEvent } from "react";
 import { useUploadAttachment } from "./queries";
 import { RepeatRuleDialog } from "./repeat-rule-dialog";
 
-type Direction = "outflow" | "inflow";
+type Direction = "outflow" | "inflow" | "saving";
 
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
@@ -101,7 +101,7 @@ function TransactionComposer({
 }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : "outflow");
+  const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : ledger.categoryType === "savings" ? "saving" : "outflow");
   const [occurredAt, setOccurredAt] = useState(() => localDateTime(new Date()));
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -166,7 +166,7 @@ function TransactionComposer({
     setAttachmentError(null);
   };
 
-  const inflow = direction === "inflow";
+  const inflow = direction === "inflow";\n  const saving = direction === "saving";
 
   return (
     <form
@@ -177,7 +177,7 @@ function TransactionComposer({
       <div className="flex min-h-9 items-center gap-2">
         <span className="font-bold">Add transaction</span>
         <span className={cn("text-sm", inflow ? "text-inflow" : "text-outflow")}>
-          {inflow ? "Money in" : "Money out"}
+          {inflow ? "Money in" : saving ? "Money saved" : "Money out"}
         </span>
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
           {attachments.map((item) => (
@@ -274,7 +274,7 @@ function TransactionComposer({
           size="icon-lg"
           aria-label={inflow ? "Switch to money out" : "Switch to money in"}
           className={cn(inflow ? "text-inflow" : "text-outflow", "sm:order-3")}
-          onClick={() => setDirection(inflow ? "outflow" : "inflow")}
+          onClick={() => setDirection(inflow ? "outflow" : "inflow") }
         >
           <ArrowLeftRightIcon />
         </Button>
