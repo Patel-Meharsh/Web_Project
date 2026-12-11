@@ -58,7 +58,7 @@ export function ChatList({
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const visible =
     scope === "money"
-      ? ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === "category" && ledger.categoryType === filter)
+      ? ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === "category" && (ledger.categoryType === filter || (!ledger.categoryType && filter === "outflow")))
       : scope === "splitshare"
         ? ledgers.data?.filter((ledger: LedgerListItem) =>
             filter === "all" ? ledger.kind !== "category" : ledger.kind === filter,
