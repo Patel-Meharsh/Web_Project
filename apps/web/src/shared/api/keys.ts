@@ -5,4 +5,5 @@ export const queryKeys = {
   entries: (ledgerId: string) => ["entries", ledgerId] as const,
   balances: (ledgerId: string) => ["balances", ledgerId] as const,
   activity: ["activity"] as const,
+  recurring: ["recurring-rules"] as const,
 };
