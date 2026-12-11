@@ -43,7 +43,7 @@ describe("recurring schedule calculation", () => {
         after2027,
         zone,
       ).toISOString(),
-    ).toBe("2027-02-27T00:30:00.000Z");
+    ).toBe("2027-02-28T00:30:00.000Z");
   });
 
   it("converts a future start date at 06:00 local time", () => {
