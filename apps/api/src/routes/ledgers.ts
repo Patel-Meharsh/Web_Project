@@ -1,5 +1,6 @@
 import {
   createLedgerInput,
+  ledgerListQuery,
   updateCategoryInput,
   money,
   type ledgerBalances,
@@ -112,9 +113,9 @@ function balanceForPeriod(start: Date, end: Date) {
 
 export function ledgerRoutes({ db }: AppDeps) {
   return new Hono<AppEnv>()
-    .get("/", async (c) => {
+    .get("/", validate("query", ledgerListQuery), async (c) => {
       const userId = c.get("user").id;
-      const period = c.req.query("period") ?? "this-month";
+      const { period } = c.req.valid("query");
       const now = new Date();
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
       const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));

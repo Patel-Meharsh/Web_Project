@@ -18,6 +18,8 @@ const timestamp = z.iso.datetime({ offset: true });
 /** Cursors are entry `seq` values, which are bigint in Postgres. */
 const seqCursor = z.string().regex(/^\d{1,19}$/);
 
+export const ledgerListQuery = z.object({ period: z.enum(["this-month", "last-month", "three-months", "this-year"]).default("this-month") });
+
 export const pageQuery = z.object({
   before: seqCursor.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
