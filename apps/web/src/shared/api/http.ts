@@ -104,13 +104,24 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         (await read(profileOutput, api.profile.$patch({ json: input }))).profile,
     },
     ledgers: {
-      list: async (period, range) => (await read(ledgerList, api.ledgers.$get({ query: { period, from: range?.from, to: range?.to } }))).ledgers,
+      list: async (period, range) =>
+        (
+          await read(
+            ledgerList,
+            api.ledgers.$get({ query: { period, from: range?.from, to: range?.to } }),
+          )
+        ).ledgers,
       get: async (id) =>
         (await read(ledgerDetailOutput, api.ledgers[":id"].$get({ param: { id } }))).ledger,
       create: async (input) =>
         (await read(ledgerDetailOutput, api.ledgers.$post({ json: input }))).ledger,
       updateCategory: async (id, input) =>
-        (await read(ledgerDetailOutput, api.ledgers[":id"].$patch({ param: { id }, json: updateCategoryInput.parse(input) }))).ledger,
+        (
+          await read(
+            ledgerDetailOutput,
+            api.ledgers[":id"].$patch({ param: { id }, json: updateCategoryInput.parse(input) }),
+          )
+        ).ledger,
       archiveCategory: async (id) => {
         const response = await api.ledgers[":id"].$delete({ param: { id } });
         if (!response.ok) throw await failure(response);
@@ -146,17 +157,25 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         return { ...result.entry, budgetAlerts: result.budgetAlerts };
       },
       update: async (ledgerId, entryId, input) => {
-        const result = await read(updateEntryOutput, api.ledgers[":id"].entries[":entryId"].$patch({
-          param: { id: ledgerId, entryId }, json: updateEntryInput.parse(input),
-        }));
+        const result = await read(
+          updateEntryOutput,
+          api.ledgers[":id"].entries[":entryId"].$patch({
+            param: { id: ledgerId, entryId },
+            json: updateEntryInput.parse(input),
+          }),
+        );
         return result.entry;
       },
       delete: async (ledgerId, entryId) => {
-        const response = await api.ledgers[":id"].entries[":entryId"].$delete({ param: { id: ledgerId, entryId } });
+        const response = await api.ledgers[":id"].entries[":entryId"].$delete({
+          param: { id: ledgerId, entryId },
+        });
         if (!response.ok) throw await failure(response);
       },
       restore: async (ledgerId, entryId) => {
-        const response = await api.ledgers[":id"].entries[":entryId"].restore.$post({ param: { id: ledgerId, entryId } });
+        const response = await api.ledgers[":id"].entries[":entryId"].restore.$post({
+          param: { id: ledgerId, entryId },
+        });
         if (!response.ok) throw await failure(response);
       },
       clear: async (ledgerId) => {
@@ -166,15 +185,25 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         return { count: result.deletedCount, deletedAt: result.deletedAt };
       },
       restoreClear: async (ledgerId, deletedAt) => {
-        const response = await api.ledgers[":id"].entries["restore-clear"].$post({ param: { id: ledgerId }, json: { deletedAt } });
+        const response = await api.ledgers[":id"].entries["restore-clear"].$post({
+          param: { id: ledgerId },
+          json: { deletedAt },
+        });
         if (!response.ok) throw await failure(response);
         return ((await response.json()) as { restoredCount: number }).restoredCount;
       },
     },
     recurring: {
       list: async () => (await read(recurringRulesOutput, api.recurring.$get())).rules,
-      create: async (input) => (await read(recurringRuleOutput, api.recurring.$post({ json: input }))).rule,
-      update: async (id, input) => (await read(recurringRuleOutput, api.recurring[":id"].$patch({ param: { id }, json: input }))).rule,
+      create: async (input) =>
+        (await read(recurringRuleOutput, api.recurring.$post({ json: input }))).rule,
+      update: async (id, input) =>
+        (
+          await read(
+            recurringRuleOutput,
+            api.recurring[":id"].$patch({ param: { id }, json: input }),
+          )
+        ).rule,
       async delete(id) {
         const response = await api.recurring[":id"].$delete({ param: { id } });
         if (!response.ok) throw await failure(response);

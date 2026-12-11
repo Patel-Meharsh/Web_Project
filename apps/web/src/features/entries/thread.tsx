@@ -10,9 +10,21 @@ import { cn } from "@/shared/lib/utils";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { Money } from "@/shared/ui/money";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Marker, MarkerContent } from "@/shared/ui/marker";
@@ -20,12 +32,30 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import type { CreateEntryInput } from "@cashflow/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon, MoreHorizontalIcon, PencilIcon, Trash2Icon, SearchIcon, XIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Share2Icon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Composer } from "./composer";
 import { EntryBubble } from "./entry-bubble";
-import { useCreateEntry, useEntries, usePendingEntryIds, useUpdateEntry, useUploadAttachment, useDeleteEntry, useClearEntries } from "./queries";
+import {
+  useCreateEntry,
+  useEntries,
+  usePendingEntryIds,
+  useUpdateEntry,
+  useUploadAttachment,
+  useDeleteEntry,
+  useClearEntries,
+} from "./queries";
 import { buildThreadRows } from "./thread-rows";
 import { toast } from "sonner";
 
@@ -41,14 +71,28 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   const category = ledger.kind === "category";
   const absoluteAmount = amount < 0n ? -amount : amount;
   const label = category
-    ? ledger.categoryType === "inflow" ? "Total received" : ledger.categoryType === "savings" ? "Total saved" : "Spent"
-    : amount > 0n ? "You're owed" : amount < 0n ? "You owe" : "Settled up";
-  const budgetRatio = ledger.monthlyBudgetMinor && ledger.monthlyBudgetMinor > 0n
-    ? Number(absoluteAmount) / Number(ledger.monthlyBudgetMinor)
-    : 0;
-  const categoryTone = ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor
-    ? budgetRatio >= 1 ? "text-destructive" : budgetRatio >= 0.8 ? "text-amber-500" : "text-foreground"
-    : "text-foreground";
+    ? ledger.categoryType === "inflow"
+      ? "Total received"
+      : ledger.categoryType === "savings"
+        ? "Total saved"
+        : "Spent"
+    : amount > 0n
+      ? "You're owed"
+      : amount < 0n
+        ? "You owe"
+        : "Settled up";
+  const budgetRatio =
+    ledger.monthlyBudgetMinor && ledger.monthlyBudgetMinor > 0n
+      ? Number(absoluteAmount) / Number(ledger.monthlyBudgetMinor)
+      : 0;
+  const categoryTone =
+    ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor
+      ? budgetRatio >= 1
+        ? "text-destructive"
+        : budgetRatio >= 0.8
+          ? "text-amber-500"
+          : "text-foreground"
+      : "text-foreground";
   const content = (
     <>
       <span className="flex flex-col gap-0.5">
@@ -76,15 +120,38 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
       <div className="grid grid-cols-3 divide-x divide-border/70 border-t bg-surface px-4 py-3 sm:px-5">
         <div className="flex min-w-0 flex-col gap-1 pr-3">
           <span className="text-2xs text-muted-foreground">Budget</span>
-          {budget > 0n ? <Money amount={budget} currency={ledger.currency} className="truncate text-base font-semibold" /> : <span className="text-sm text-muted-foreground">Not set</span>}
+          {budget > 0n ? (
+            <Money
+              amount={budget}
+              currency={ledger.currency}
+              className="truncate text-base font-semibold"
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">Not set</span>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-1 px-3">
           <span className="text-2xs text-muted-foreground">Spent</span>
-          <Money amount={absoluteAmount} currency={ledger.currency} className="truncate text-base font-semibold text-amber-500" />
+          <Money
+            amount={absoluteAmount}
+            currency={ledger.currency}
+            className="truncate text-base font-semibold text-amber-500"
+          />
         </div>
         <div className="flex min-w-0 flex-col gap-1 pl-3">
           <span className="text-2xs text-muted-foreground">Balance</span>
-          {budget > 0n ? <Money amount={remaining} currency={ledger.currency} className={cn("truncate text-base font-semibold", remaining < 0n ? "text-destructive" : "text-foreground")} /> : <span className="text-sm text-muted-foreground">—</span>}
+          {budget > 0n ? (
+            <Money
+              amount={remaining}
+              currency={ledger.currency}
+              className={cn(
+                "truncate text-base font-semibold",
+                remaining < 0n ? "text-destructive" : "text-foreground",
+              )}
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">—</span>
+          )}
         </div>
       </div>
     );
@@ -104,7 +171,19 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   );
 }
 
-function ThreadHeader({ ledger, onEditCategory, onDeleteCategory, onClearTransactions, onSearch }: { ledger: LedgerDetail; onEditCategory: () => void; onDeleteCategory: () => void; onClearTransactions: () => void; onSearch: () => void }) {
+function ThreadHeader({
+  ledger,
+  onEditCategory,
+  onDeleteCategory,
+  onClearTransactions,
+  onSearch,
+}: {
+  ledger: LedgerDetail;
+  onEditCategory: () => void;
+  onDeleteCategory: () => void;
+  onClearTransactions: () => void;
+  onSearch: () => void;
+}) {
   const isDesktop = useIsDesktop();
   const subtitle =
     ledger.kind === "category"
@@ -133,8 +212,60 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory, onClearTransac
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {ledger.kind === "category" && <Button variant="ghost" size="icon-lg" aria-label="Search transactions" onClick={onSearch} className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20"><SearchIcon className="size-5" /></Button>}
-        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options" className="shrink-0 rounded-full transition-colors hover:!bg-primary/20 hover:!text-primary focus-visible:!bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60 aria-expanded:!bg-primary/20 aria-expanded:!text-primary active:!bg-primary/30"><MoreHorizontalIcon className="size-5" /></Button>} /><DropdownMenuContent align="end" sideOffset={8} className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"><DropdownMenuItem onClick={onEditCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit category</span></DropdownMenuItem><DropdownMenuItem onClick={onClearTransactions} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Clear transactions</span></DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete category</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+        {ledger.kind === "category" && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Search transactions"
+            onClick={onSearch}
+            className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20"
+          >
+            <SearchIcon className="size-5" />
+          </Button>
+        )}
+        {ledger.kind === "category" && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label="Category options"
+                  className="shrink-0 rounded-full transition-colors hover:!bg-primary/20 hover:!text-primary focus-visible:!bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60 aria-expanded:!bg-primary/20 aria-expanded:!text-primary active:!bg-primary/30"
+                >
+                  <MoreHorizontalIcon className="size-5" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"
+            >
+              <DropdownMenuItem
+                onClick={onEditCategory}
+                className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"
+              >
+                <PencilIcon className="size-4 shrink-0" />
+                <span className="whitespace-nowrap">Edit category</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={onClearTransactions}
+                className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"
+              >
+                <Trash2Icon className="size-4 shrink-0" />
+                <span className="whitespace-nowrap">Clear transactions</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={onDeleteCategory}
+                className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"
+              >
+                <Trash2Icon className="size-4 shrink-0" />
+                <span className="whitespace-nowrap">Delete category</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {ledger.kind === "group" && canShare() && (
           <Button
             variant="ghost"
@@ -206,7 +337,10 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
     const query = searchQuery.trim().toLocaleLowerCase();
     const filtered = all.filter((entry) => {
       const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
-      const amountMatch = entry.amount > 0n && ((Number(entry.amount) / 100).toLocaleString("en-IN").includes(query) || (Number(entry.amount) / 100).toFixed(2).includes(query));
+      const amountMatch =
+        entry.amount > 0n &&
+        ((Number(entry.amount) / 100).toLocaleString("en-IN").includes(query) ||
+          (Number(entry.amount) / 100).toFixed(2).includes(query));
       return noteMatch || amountMatch;
     });
     return buildThreadRows(filtered);
@@ -241,8 +375,90 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
-      <ThreadHeader ledger={ledger.data} onSearch={async () => { if (!searchOpen) { let page = entries; while (page.hasNextPage && !page.isFetchingNextPage) { page = await page.fetchNextPage(); if (page.isFetchNextPageError) break; } } setSearchOpen((open) => !open); setSearchQuery(""); }} onClearTransactions={async () => { let page = entries; while (page.hasNextPage && !page.isFetchingNextPage) { page = await page.fetchNextPage(); if (page.isFetchNextPageError) { toast.error("Could not load all transactions"); return; } } const count = page.data?.length ?? 0; if (!count) { toast.info("There are no transactions to clear"); return; } if (!window.confirm(`Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`)) return; clearEntries.mutate(); }} onEditCategory={() => setCategoryEditOpen(true)} onDeleteCategory={async () => { if (!window.confirm("Delete this category? Transactions will be kept. You can undo for 5 seconds.")) return; try { const result = await archiveCategory.mutateAsync(ledgerId); toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", { duration: 5000, action: { label: "Undo", onClick: () => { void restoreCategory.mutateAsync(ledgerId); } } }); void navigate({ to: "/" }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete category"); } }} />
-      {searchOpen && <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2"><SearchIcon className="size-4 shrink-0 text-muted-foreground" /><Input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes or amounts…" aria-label="Search transactions" className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0" /><Button variant="ghost" size="icon-sm" aria-label="Close search" onClick={() => { setSearchOpen(false); setSearchQuery(""); }}><XIcon className="size-4" /></Button></div>}
+      <ThreadHeader
+        ledger={ledger.data}
+        onSearch={async () => {
+          if (!searchOpen) {
+            let page = entries;
+            while (page.hasNextPage && !page.isFetchingNextPage) {
+              page = await page.fetchNextPage();
+              if (page.isFetchNextPageError) break;
+            }
+          }
+          setSearchOpen((open) => !open);
+          setSearchQuery("");
+        }}
+        onClearTransactions={async () => {
+          let page = entries;
+          while (page.hasNextPage && !page.isFetchingNextPage) {
+            page = await page.fetchNextPage();
+            if (page.isFetchNextPageError) {
+              toast.error("Could not load all transactions");
+              return;
+            }
+          }
+          const count = page.data?.length ?? 0;
+          if (!count) {
+            toast.info("There are no transactions to clear");
+            return;
+          }
+          if (
+            !window.confirm(
+              `Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`,
+            )
+          )
+            return;
+          clearEntries.mutate();
+        }}
+        onEditCategory={() => setCategoryEditOpen(true)}
+        onDeleteCategory={async () => {
+          if (
+            !window.confirm(
+              "Delete this category? Transactions will be kept. You can undo for 5 seconds.",
+            )
+          )
+            return;
+          try {
+            const result = await archiveCategory.mutateAsync(ledgerId);
+            toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", {
+              duration: 5000,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  void restoreCategory.mutateAsync(ledgerId);
+                },
+              },
+            });
+            void navigate({ to: "/" });
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not delete category");
+          }
+        }}
+      />
+      {searchOpen && (
+        <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2">
+          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+          <Input
+            autoFocus
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search notes or amounts…"
+            aria-label="Search transactions"
+            className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close search"
+            onClick={() => {
+              setSearchOpen(false);
+              setSearchQuery("");
+            }}
+          >
+            <XIcon className="size-4" />
+          </Button>
+        </div>
+      )}
 
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
         {entries.isPending ? (
@@ -259,7 +475,9 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
               <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
               <EmptyDescription>
                 {ledger.data.kind === "category"
-                  ? (searchQuery.trim() ? "Try another note or amount." : "Add money in or out below.")
+                  ? searchQuery.trim()
+                    ? "Try another note or amount."
+                    : "Add money in or out below."
                   : "Add an expense to start splitting."}
               </EmptyDescription>
             </EmptyHeader>
@@ -305,8 +523,28 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   layout={layout}
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
-                  onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); setEditOccurredAt(toDateTimeLocal(entry.occurredAt)); } : undefined}
-                  onDelete={layout === "transactions" ? (entry) => { if (window.confirm("Delete this transaction? You can undo for 5 seconds.")) deleteEntry.mutate(entry.id); } : undefined}
+                  onEdit={
+                    layout === "transactions" &&
+                    row.entry.createdBy === myId &&
+                    Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000
+                      ? (entry) => {
+                          setEditingEntry(entry);
+                          setEditAmount((Number(entry.amount) / 100).toFixed(2));
+                          setEditNote(entry.note ?? "");
+                          setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
+                        }
+                      : undefined
+                  }
+                  onDelete={
+                    layout === "transactions"
+                      ? (entry) => {
+                          if (
+                            window.confirm("Delete this transaction? You can undo for 5 seconds.")
+                          )
+                            deleteEntry.mutate(entry.id);
+                        }
+                      : undefined
+                  }
                   onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
                 />
               )
@@ -330,8 +568,87 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       </div>
 
       <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
-      {ledger.data.kind === "category" && <NewLedgerDialog open={categoryEditOpen} onOpenChange={setCategoryEditOpen} scope="money" ledger={ledger.data} />}
-      <Dialog open={!!editingEntry} onOpenChange={(open) => { if (!open) setEditingEntry(null); }}><DialogContent><DialogHeader><DialogTitle>Edit transaction</DialogTitle><DialogDescription>Update the amount, note or date. The previous version is retained in edit history.</DialogDescription></DialogHeader><div className="grid gap-3"><label className="grid gap-1.5 text-sm font-medium">Amount (₹)<Input type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label><label className="grid gap-1.5 text-sm font-medium">Note<Input value={editNote} maxLength={2000} onChange={(event) => setEditNote(event.target.value)} placeholder="Add a note" /></label><label className="grid gap-1.5 text-sm font-medium">Date and time<Input type="datetime-local" value={editOccurredAt} onChange={(event) => setEditOccurredAt(event.target.value)} /></label></div><DialogFooter><Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button><Button disabled={!editingEntry || !Number.isFinite(Number(editAmount)) || Number(editAmount) <= 0 || updateEntry.isPending} onClick={() => { if (!editingEntry) return; updateEntry.mutate({ entryId: editingEntry.id, input: { amount: String(Math.round(Number(editAmount) * 100)), note: editNote.trim() || null, occurredAt: new Date(editOccurredAt).toISOString() } }, { onSuccess: () => setEditingEntry(null) }); }}>Save changes</Button></DialogFooter></DialogContent></Dialog>
+      {ledger.data.kind === "category" && (
+        <NewLedgerDialog
+          open={categoryEditOpen}
+          onOpenChange={setCategoryEditOpen}
+          scope="money"
+          ledger={ledger.data}
+        />
+      )}
+      <Dialog
+        open={!!editingEntry}
+        onOpenChange={(open) => {
+          if (!open) setEditingEntry(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit transaction</DialogTitle>
+            <DialogDescription>
+              Update the amount, note or date. The previous version is retained in edit history.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <label className="grid gap-1.5 text-sm font-medium">
+              Amount (₹)
+              <Input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={editAmount}
+                onChange={(event) => setEditAmount(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Note
+              <Input
+                value={editNote}
+                maxLength={2000}
+                onChange={(event) => setEditNote(event.target.value)}
+                placeholder="Add a note"
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Date and time
+              <Input
+                type="datetime-local"
+                value={editOccurredAt}
+                onChange={(event) => setEditOccurredAt(event.target.value)}
+              />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingEntry(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={
+                !editingEntry ||
+                !Number.isFinite(Number(editAmount)) ||
+                Number(editAmount) <= 0 ||
+                updateEntry.isPending
+              }
+              onClick={() => {
+                if (!editingEntry) return;
+                updateEntry.mutate(
+                  {
+                    entryId: editingEntry.id,
+                    input: {
+                      amount: String(Math.round(Number(editAmount) * 100)),
+                      note: editNote.trim() || null,
+                      occurredAt: new Date(editOccurredAt).toISOString(),
+                    },
+                  },
+                  { onSuccess: () => setEditingEntry(null) },
+                );
+              }}
+            >
+              Save changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer

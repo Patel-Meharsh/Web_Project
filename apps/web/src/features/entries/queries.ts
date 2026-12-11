@@ -1,4 +1,10 @@
-import { createEntryInput, type CreateEntryInput, type UpdateEntryInput, type CreateRecurringRuleInput, type UpdateRecurringRuleInput } from "@cashflow/shared";
+import {
+  createEntryInput,
+  type CreateEntryInput,
+  type UpdateEntryInput,
+  type CreateRecurringRuleInput,
+  type UpdateRecurringRuleInput,
+} from "@cashflow/shared";
 import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry } from "@/shared/api";
 import {
   useInfiniteQuery,
@@ -82,7 +88,11 @@ export function useCreateEntry(ledgerId: string) {
     onSuccess: (entry, { input }) => {
       for (const alert of entry.budgetAlerts) {
         toast.warning(alert.threshold + "% of category budget reached", {
-          description: "Spent ₹" + (Number(alert.spent) / 100).toLocaleString("en-IN") + " of ₹" + (Number(alert.budget) / 100).toLocaleString("en-IN"),
+          description:
+            "Spent ₹" +
+            (Number(alert.spent) / 100).toLocaleString("en-IN") +
+            " of ₹" +
+            (Number(alert.budget) / 100).toLocaleString("en-IN"),
         });
       }
       queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
@@ -124,15 +134,25 @@ export function useUploadAttachment(ledgerId: string) {
   });
 }
 
-
 export function useUpdateEntry(ledgerId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   const key = queryKeys.entries(ledgerId);
   return useMutation({
-    mutationFn: ({ entryId, input }: { entryId: string; input: UpdateEntryInput }) => api.entries.update(ledgerId, entryId, input),
+    mutationFn: ({ entryId, input }: { entryId: string; input: UpdateEntryInput }) =>
+      api.entries.update(ledgerId, entryId, input),
     onSuccess: (updated) => {
-      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: page.entries.map((entry) => entry.id === updated.id ? updated : entry) })) } : current);
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
+        current
+          ? {
+              ...current,
+              pages: current.pages.map((page) => ({
+                ...page,
+                entries: page.entries.map((entry) => (entry.id === updated.id ? updated : entry)),
+              })),
+            }
+          : current,
+      );
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(ledgerId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.balances(ledgerId) });
@@ -143,7 +163,6 @@ export function useUpdateEntry(ledgerId: string) {
   });
 }
 
-
 export function useDeleteEntry(ledgerId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -153,9 +172,17 @@ export function useDeleteEntry(ledgerId: string) {
     onMutate: async (entryId) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<InfiniteData<EntriesPage>>(key);
-      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current
-        ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: page.entries.filter((entry) => entry.id !== entryId) })) }
-        : current);
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
+        current
+          ? {
+              ...current,
+              pages: current.pages.map((page) => ({
+                ...page,
+                entries: page.entries.filter((entry) => entry.id !== entryId),
+              })),
+            }
+          : current,
+      );
       return { previous };
     },
     onError: (_error, _entryId, context) => {
@@ -165,13 +192,19 @@ export function useDeleteEntry(ledgerId: string) {
     onSuccess: (_result, entryId) => {
       toast.success("Transaction deleted", {
         duration: 5000,
-        action: { label: "Undo", onClick: () => {
-          void api.entries.restore(ledgerId, entryId).then(() => {
-            void queryClient.invalidateQueries({ queryKey: key });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
-            toast.success("Transaction restored");
-          }).catch(() => toast.error("Undo period has expired"));
-        } },
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void api.entries
+              .restore(ledgerId, entryId)
+              .then(() => {
+                void queryClient.invalidateQueries({ queryKey: key });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+                toast.success("Transaction restored");
+              })
+              .catch(() => toast.error("Undo period has expired"));
+          },
+        },
       });
     },
     onSettled: () => {
@@ -192,9 +225,11 @@ export function useClearEntries(ledgerId: string) {
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<InfiniteData<EntriesPage>>(key);
-      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) => current
-        ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: [] })) }
-        : current);
+      queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
+        current
+          ? { ...current, pages: current.pages.map((page) => ({ ...page, entries: [] })) }
+          : current,
+      );
       return { previous };
     },
     onError: (_error, _variables, context) => {
@@ -204,13 +239,19 @@ export function useClearEntries(ledgerId: string) {
     onSuccess: (result) => {
       toast.success(`${result.count} transaction${result.count === 1 ? "" : "s"} cleared`, {
         duration: 5000,
-        action: { label: "Undo", onClick: () => {
-          void api.entries.restoreClear(ledgerId, result.deletedAt).then(() => {
-            void queryClient.invalidateQueries({ queryKey: key });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
-            toast.success("Transactions restored");
-          }).catch(() => toast.error("Undo period has expired"));
-        } },
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void api.entries
+              .restoreClear(ledgerId, result.deletedAt)
+              .then(() => {
+                void queryClient.invalidateQueries({ queryKey: key });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+                toast.success("Transactions restored");
+              })
+              .catch(() => toast.error("Undo period has expired"));
+          },
+        },
       });
     },
     onSettled: () => {
@@ -239,7 +280,10 @@ export function useCreateRecurringRule() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
       toast.success("Recurring transaction created");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not create recurring transaction"),
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Could not create recurring transaction",
+      ),
   });
 }
 
@@ -247,12 +291,16 @@ export function useUpdateRecurringRule() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateRecurringRuleInput }) => api.recurring.update(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateRecurringRuleInput }) =>
+      api.recurring.update(id, input),
     onSuccess: (rule) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.recurring });
       void queryClient.invalidateQueries({ queryKey: queryKeys.entries(rule.ledgerId) });
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update recurring transaction"),
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Could not update recurring transaction",
+      ),
   });
 }
 
@@ -265,7 +313,7 @@ export function useDeleteRecurringRule() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.recurring });
       toast.success("Recurring rule deleted. Past transactions are unchanged.");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not delete recurring rule"),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Could not delete recurring rule"),
   });
 }
-

@@ -13,7 +13,15 @@ export const minorAmount = z
 
 export const ledgerKind = z.enum(["category", "friend", "group"]);
 export const categoryType = z.enum(["inflow", "outflow", "savings"]);
-export const entryKind = z.enum(["inflow", "outflow", "saving", "expense", "settlement", "note", "system"]);
+export const entryKind = z.enum([
+  "inflow",
+  "outflow",
+  "saving",
+  "expense",
+  "settlement",
+  "note",
+  "system",
+]);
 
 export const createLedgerInput = z.object({
   kind: ledgerKind,
@@ -71,21 +79,34 @@ export const recurringFrequency = z.enum(["daily", "weekly", "monthly", "yearly"
 export const recurringSchedule = z.discriminatedUnion("frequency", [
   z.object({ frequency: z.literal("daily") }),
   z.object({ frequency: z.literal("weekly"), weekday: z.number().int().min(0).max(6) }),
-  z.object({ frequency: z.literal("monthly"), dayOfMonth: z.number().int().min(1).max(31).default(1), lastDay: z.boolean().default(false) }),
-  z.object({ frequency: z.literal("yearly"), month: z.number().int().min(1).max(12), dayOfMonth: z.number().int().min(1).max(31) }),
+  z.object({
+    frequency: z.literal("monthly"),
+    dayOfMonth: z.number().int().min(1).max(31).default(1),
+    lastDay: z.boolean().default(false),
+  }),
+  z.object({
+    frequency: z.literal("yearly"),
+    month: z.number().int().min(1).max(12),
+    dayOfMonth: z.number().int().min(1).max(31),
+  }),
 ]);
-export const createRecurringRuleInput = z.object({
-  ledgerId: z.string().uuid(),
-  kind: z.enum(["inflow", "outflow", "saving"]),
-  amount: minorAmount.refine((value) => value > 0n),
-  currency: currencyCode,
-  note: z.string().trim().max(2000).nullable().optional(),
-  schedule: recurringSchedule,
-  timezone: z.string().min(1).max(80),
-  startDate: z.iso.date(),
-  endDate: z.iso.date().optional(),
-  occurrenceLimit: z.number().int().min(1).max(10000).optional(),
-}).refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ["endDate"], message: "End date must be on or after the start date" });
+export const createRecurringRuleInput = z
+  .object({
+    ledgerId: z.string().uuid(),
+    kind: z.enum(["inflow", "outflow", "saving"]),
+    amount: minorAmount.refine((value) => value > 0n),
+    currency: currencyCode,
+    note: z.string().trim().max(2000).nullable().optional(),
+    schedule: recurringSchedule,
+    timezone: z.string().min(1).max(80),
+    startDate: z.iso.date(),
+    endDate: z.iso.date().optional(),
+    occurrenceLimit: z.number().int().min(1).max(10000).optional(),
+  })
+  .refine((v) => !v.endDate || v.endDate >= v.startDate, {
+    path: ["endDate"],
+    message: "End date must be on or after the start date",
+  });
 export type CreateRecurringRuleInput = z.input<typeof createRecurringRuleInput>;
 export const updateRecurringRuleInput = z.object({
   amount: minorAmount.refine((value) => value > 0n).optional(),
@@ -98,8 +119,11 @@ export const updateRecurringRuleInput = z.object({
 });
 export type UpdateRecurringRuleInput = z.input<typeof updateRecurringRuleInput>;
 
-
-export const updateEntryInput = z.object({ amount: minorAmount.refine((value) => value > 0n), note: z.string().trim().max(2000).nullable(), occurredAt: z.iso.datetime().optional() });
+export const updateEntryInput = z.object({
+  amount: minorAmount.refine((value) => value > 0n),
+  note: z.string().trim().max(2000).nullable(),
+  occurredAt: z.iso.datetime().optional(),
+});
 export type UpdateEntryInput = z.input<typeof updateEntryInput>;
 export type UpdateCategoryInput = z.input<typeof updateCategoryInput>;
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;

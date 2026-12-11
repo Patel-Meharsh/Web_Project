@@ -37,7 +37,10 @@ export interface ApiClient {
     update(input: ProfileUpdateInput): Promise<ProfileOutput["profile"]>;
   };
   ledgers: {
-    list(period?: CategoryPeriod, range?: { from?: string; to?: string }): Promise<LedgerListItem[]>;
+    list(
+      period?: CategoryPeriod,
+      range?: { from?: string; to?: string },
+    ): Promise<LedgerListItem[]>;
     get(ledgerId: string): Promise<LedgerDetail>;
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;
@@ -48,12 +51,14 @@ export interface ApiClient {
   };
   entries: {
     list(ledgerId: string, query?: PageQuery): Promise<EntriesPage>;
-    create(input: CreateEntryInput): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>;
+    create(
+      input: CreateEntryInput,
+    ): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>;
     update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>;
     delete(ledgerId: string, entryId: string): Promise<void>;
     restore(ledgerId: string, entryId: string): Promise<void>;
     clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
-    restoreClear(ledgerId: string, deletedAt: string): Promise<number>; 
+    restoreClear(ledgerId: string, deletedAt: string): Promise<number>;
   };
   recurring: {
     list(): Promise<RecurringRule[]>;

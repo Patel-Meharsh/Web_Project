@@ -15,7 +15,14 @@ import {
   AttachmentTitle,
 } from "@/shared/ui/attachment";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +48,8 @@ import { RepeatRuleDialog } from "./repeat-rule-dialog";
 
 type Direction = "outflow" | "inflow" | "saving";
 
-const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+const localDateTime = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 const fieldClass =
   "h-11 min-w-0 rounded-input bg-surface-raised px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60";
@@ -101,7 +109,13 @@ function TransactionComposer({
 }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : ledger.categoryType === "savings" ? "saving" : "outflow");
+  const [direction, setDirection] = useState<Direction>(
+    ledger.categoryType === "inflow"
+      ? "inflow"
+      : ledger.categoryType === "savings"
+        ? "saving"
+        : "outflow",
+  );
   const [occurredAt, setOccurredAt] = useState(() => localDateTime(new Date()));
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -205,7 +219,13 @@ function TransactionComposer({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button type="button" variant="ghost" size="icon-lg" aria-label="More transaction options" className="rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                aria-label="More transaction options"
+                className="rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20"
+              >
                 <CalendarClockIcon />
               </Button>
             }
@@ -275,7 +295,7 @@ function TransactionComposer({
           size="icon-lg"
           aria-label={inflow ? "Switch to money out" : "Switch to money in"}
           className={cn(inflow ? "text-inflow" : "text-outflow", "sm:order-3")}
-          onClick={() => setDirection(inflow ? "outflow" : "inflow") }
+          onClick={() => setDirection(inflow ? "outflow" : "inflow")}
         >
           <ArrowLeftRightIcon />
         </Button>
@@ -301,7 +321,9 @@ function TransactionComposer({
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Change transaction date &amp; time</DialogTitle>
-            <DialogDescription>By default, transactions use the current date and time.</DialogDescription>
+            <DialogDescription>
+              By default, transactions use the current date and time.
+            </DialogDescription>
           </DialogHeader>
           <label className="grid gap-1.5 text-sm font-medium">
             Date and time
@@ -314,10 +336,19 @@ function TransactionComposer({
             />
           </label>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => { setOccurredAt(localDateTime(new Date())); setDateTimeOpen(false); }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setOccurredAt(localDateTime(new Date()));
+                setDateTimeOpen(false);
+              }}
+            >
               Use now
             </Button>
-            <Button type="button" onClick={() => setDateTimeOpen(false)}>Done</Button>
+            <Button type="button" onClick={() => setDateTimeOpen(false)}>
+              Done
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -329,7 +360,12 @@ function TransactionComposer({
         kind={direction}
         amount={amount}
         note={note}
-        onCreated={() => { setAmount(""); setNote(""); setAttachments([]); setOccurredAt(localDateTime(new Date())); }}
+        onCreated={() => {
+          setAmount("");
+          setNote("");
+          setAttachments([]);
+          setOccurredAt(localDateTime(new Date()));
+        }}
       />
     </form>
   );

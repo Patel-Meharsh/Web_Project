@@ -1,21 +1,37 @@
-import {
-  createRecurringRuleInput,
-  updateRecurringRuleInput,
-} from "@cashflow/shared";
+import { createRecurringRuleInput, updateRecurringRuleInput } from "@cashflow/shared";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppDeps, AppEnv } from "../context";
 import { badRequest, validate } from "../http";
-import { localDateString, nextRecurringAt, recurringIdempotencyKey, recurringLabel, zonedDateTime, type RecurringSchedule } from "../recurring";
+import {
+  localDateString,
+  nextRecurringAt,
+  recurringIdempotencyKey,
+  recurringLabel,
+  zonedDateTime,
+  type RecurringSchedule,
+} from "../recurring";
 
 const updateInput = updateRecurringRuleInput;
 
 function serializeRule(rule: {
-  id: string; ledger_id: string; ledger_name: string; kind: "inflow" | "outflow" | "saving";
-  amount_minor: string | bigint; currency: string; note: string | null; schedule: unknown;
-  timezone: string; start_date: string; end_date: string | null; occurrence_limit: number | null;
-  occurrences_created: number; next_run_at: Date | null; status: "active" | "paused" | "completed";
-  created_at: Date; updated_at: Date;
+  id: string;
+  ledger_id: string;
+  ledger_name: string;
+  kind: "inflow" | "outflow" | "saving";
+  amount_minor: string | bigint;
+  currency: string;
+  note: string | null;
+  schedule: unknown;
+  timezone: string;
+  start_date: string;
+  end_date: string | null;
+  occurrence_limit: number | null;
+  occurrences_created: number;
+  next_run_at: Date | null;
+  status: "active" | "paused" | "completed";
+  created_at: Date;
+  updated_at: Date;
 }) {
   return {
     id: rule.id,
@@ -39,47 +55,87 @@ function serializeRule(rule: {
 }
 
 async function getRule(db: AppDeps["db"], id: string, ownerId: string) {
-  return db.selectFrom("recurring_rules as r")
+  return db
+    .selectFrom("recurring_rules as r")
     .innerJoin("ledgers as l", "l.id", "r.ledger_id")
     .select([
-      "r.id", "r.ledger_id", "l.name as ledger_name", "r.kind", "r.amount_minor",
-      "r.currency", "r.note", "r.schedule", "r.timezone", "r.start_date", "r.end_date",
-      "r.occurrence_limit", "r.occurrences_created", "r.next_run_at", "r.status",
-      "r.created_at", "r.updated_at",
+      "r.id",
+      "r.ledger_id",
+      "l.name as ledger_name",
+      "r.kind",
+      "r.amount_minor",
+      "r.currency",
+      "r.note",
+      "r.schedule",
+      "r.timezone",
+      "r.start_date",
+      "r.end_date",
+      "r.occurrence_limit",
+      "r.occurrences_created",
+      "r.next_run_at",
+      "r.status",
+      "r.created_at",
+      "r.updated_at",
     ])
-    .where("r.id", "=", id).where("r.owner_id", "=", ownerId).executeTakeFirst();
+    .where("r.id", "=", id)
+    .where("r.owner_id", "=", ownerId)
+    .executeTakeFirst();
 }
 
 export function recurringRoutes({ db }: AppDeps) {
   return new Hono<AppEnv>()
     .get("/", async (c) => {
       const ownerId = c.get("user").id;
-      const rows = await db.selectFrom("recurring_rules as r")
+      const rows = await db
+        .selectFrom("recurring_rules as r")
         .innerJoin("ledgers as l", "l.id", "r.ledger_id")
         .select([
-          "r.id", "r.ledger_id", "l.name as ledger_name", "r.kind", "r.amount_minor",
-          "r.currency", "r.note", "r.schedule", "r.timezone", "r.start_date", "r.end_date",
-          "r.occurrence_limit", "r.occurrences_created", "r.next_run_at", "r.status",
-          "r.created_at", "r.updated_at",
+          "r.id",
+          "r.ledger_id",
+          "l.name as ledger_name",
+          "r.kind",
+          "r.amount_minor",
+          "r.currency",
+          "r.note",
+          "r.schedule",
+          "r.timezone",
+          "r.start_date",
+          "r.end_date",
+          "r.occurrence_limit",
+          "r.occurrences_created",
+          "r.next_run_at",
+          "r.status",
+          "r.created_at",
+          "r.updated_at",
         ])
         .where("r.owner_id", "=", ownerId)
-        .orderBy("r.status").orderBy("r.next_run_at", "asc").orderBy("r.created_at", "desc")
+        .orderBy("r.status")
+        .orderBy("r.next_run_at", "asc")
+        .orderBy("r.created_at", "desc")
         .execute();
       return c.json({ rules: rows.map(serializeRule) }, 200);
     })
     .post("/", validate("json", createRecurringRuleInput), async (c) => {
       const ownerId = c.get("user").id;
       const input = c.req.valid("json");
-      try { new Intl.DateTimeFormat("en", { timeZone: input.timezone }); }
-      catch { badRequest("Choose a valid time zone"); }
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: input.timezone });
+      } catch {
+        badRequest("Choose a valid time zone");
+      }
 
       const created = await db.transaction().execute(async (trx) => {
-        const ledger = await trx.selectFrom("ledgers").select(["id", "kind", "owner_id", "currency", "category_type"])
-          .where("id", "=", input.ledgerId).where("archived_at", "is", null).executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["id", "kind", "owner_id", "currency", "category_type"])
+          .where("id", "=", input.ledgerId)
+          .where("archived_at", "is", null)
+          .executeTakeFirst();
         if (!ledger || ledger.owner_id !== ownerId || ledger.kind !== "category") {
           throw new HTTPException(404, { message: "category not found" });
         }
-        if (ledger.currency !== input.currency) badRequest("Rule currency must match the category currency");
+        if (ledger.currency !== input.currency)
+          badRequest("Rule currency must match the category currency");
 
         const now = new Date();
         const today = localDateString(now, input.timezone);
@@ -88,45 +144,62 @@ export function recurringRoutes({ db }: AppDeps) {
         const firstScheduledBoundary = zonedDateTime(today, 6, input.timezone);
         const initialNextRun = startsLater
           ? zonedDateTime(input.startDate, 6, input.timezone)
-          : nextRecurringAt(input.schedule as RecurringSchedule, now < firstScheduledBoundary ? firstScheduledBoundary : now, input.timezone);
+          : nextRecurringAt(
+              input.schedule as RecurringSchedule,
+              now < firstScheduledBoundary ? firstScheduledBoundary : now,
+              input.timezone,
+            );
         const limitReached = !startsLater && input.occurrenceLimit === 1;
-        const pastEnd = Boolean(input.endDate && localDateString(initialNextRun, input.timezone) > input.endDate);
+        const pastEnd = Boolean(
+          input.endDate && localDateString(initialNextRun, input.timezone) > input.endDate,
+        );
         const nextRunAt = limitReached || pastEnd ? null : initialNextRun;
-        const status = limitReached || pastEnd ? "completed" as const : "active" as const;
+        const status = limitReached || pastEnd ? ("completed" as const) : ("active" as const);
 
-        const rule = await trx.insertInto("recurring_rules").values({
-          owner_id: ownerId,
-          ledger_id: ledger.id,
-          kind: input.kind,
-          amount_minor: input.amount.toString(),
-          currency: input.currency,
-          note: input.note ?? null,
-          schedule: input.schedule as never,
-          timezone: input.timezone,
-          start_date: input.startDate,
-          end_date: input.endDate ?? null,
-          occurrence_limit: input.occurrenceLimit ?? null,
-          occurrences_created: firstOccurrence ? 1 : 0,
-          next_run_at: nextRunAt,
-          status,
-        }).returning("id").executeTakeFirstOrThrow();
-
-        if (firstOccurrence) {
-          await trx.insertInto("entries").values({
+        const rule = await trx
+          .insertInto("recurring_rules")
+          .values({
+            owner_id: ownerId,
             ledger_id: ledger.id,
             kind: input.kind,
             amount_minor: input.amount.toString(),
             currency: input.currency,
-            occurred_at: firstOccurrence,
             note: input.note ?? null,
-            category_tag: null,
-            created_by: ownerId,
-            idempotency_key: recurringIdempotencyKey(rule.id, firstOccurrence),
-            recurring_rule_id: rule.id,
-            recurring_occurrence_at: firstOccurrence,
-            recurring_label: recurringLabel(input.schedule as RecurringSchedule),
-          }).execute();
-          await trx.updateTable("ledgers").set({ last_entry_at: firstOccurrence }).where("id", "=", ledger.id).execute();
+            schedule: input.schedule as never,
+            timezone: input.timezone,
+            start_date: input.startDate,
+            end_date: input.endDate ?? null,
+            occurrence_limit: input.occurrenceLimit ?? null,
+            occurrences_created: firstOccurrence ? 1 : 0,
+            next_run_at: nextRunAt,
+            status,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+
+        if (firstOccurrence) {
+          await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: ledger.id,
+              kind: input.kind,
+              amount_minor: input.amount.toString(),
+              currency: input.currency,
+              occurred_at: firstOccurrence,
+              note: input.note ?? null,
+              category_tag: null,
+              created_by: ownerId,
+              idempotency_key: recurringIdempotencyKey(rule.id, firstOccurrence),
+              recurring_rule_id: rule.id,
+              recurring_occurrence_at: firstOccurrence,
+              recurring_label: recurringLabel(input.schedule as RecurringSchedule),
+            })
+            .execute();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: firstOccurrence })
+            .where("id", "=", ledger.id)
+            .execute();
         }
 
         const row = await getRule(trx as never, rule.id, ownerId);
@@ -142,45 +215,77 @@ export function recurringRoutes({ db }: AppDeps) {
       const parsed = updateInput.safeParse(await c.req.json());
       if (!parsed.success) badRequest("Invalid recurring rule update");
       const input = parsed.data;
-      try { if (input.timezone) new Intl.DateTimeFormat("en", { timeZone: input.timezone }); }
-      catch { badRequest("Choose a valid time zone"); }
+      try {
+        if (input.timezone) new Intl.DateTimeFormat("en", { timeZone: input.timezone });
+      } catch {
+        badRequest("Choose a valid time zone");
+      }
 
       await db.transaction().execute(async (trx) => {
-        const current = await trx.selectFrom("recurring_rules").selectAll()
-          .where("id", "=", id).where("owner_id", "=", ownerId).forUpdate().executeTakeFirst();
+        const current = await trx
+          .selectFrom("recurring_rules")
+          .selectAll()
+          .where("id", "=", id)
+          .where("owner_id", "=", ownerId)
+          .forUpdate()
+          .executeTakeFirst();
         if (!current) throw new HTTPException(404, { message: "recurring rule not found" });
-        const schedule = input.schedule ?? current.schedule as unknown as RecurringSchedule;
+        const schedule = input.schedule ?? (current.schedule as unknown as RecurringSchedule);
         const timezone = input.timezone ?? current.timezone;
         const endDate = input.endDate === undefined ? current.end_date : input.endDate;
-        const occurrenceLimit = input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
-        if (endDate && endDate < current.start_date) badRequest("End date must be on or after the start date");
+        const occurrenceLimit =
+          input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
+        if (endDate && endDate < current.start_date)
+          badRequest("End date must be on or after the start date");
         const now = new Date();
-        const nextRun = input.schedule || input.timezone || (input.status === "active" && current.status === "paused")
-          ? nextRecurringAt(schedule, now, timezone)
-          : current.next_run_at;
-        const limitReached = occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
+        const nextRun =
+          input.schedule ||
+          input.timezone ||
+          (input.status === "active" && current.status === "paused")
+            ? nextRecurringAt(schedule, now, timezone)
+            : current.next_run_at;
+        const limitReached =
+          occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
         const ended = Boolean(endDate && localDateString(now, timezone) > endDate);
-        const nextPastEnd = Boolean(endDate && nextRun && localDateString(nextRun, timezone) > endDate);
-        const nextStatus = limitReached || ended || nextPastEnd ? "completed" : input.status ?? current.status;
-        await trx.updateTable("recurring_rules").set({
-          ...(input.amount !== undefined ? { amount_minor: input.amount.toString() } : {}),
-          ...(input.note !== undefined ? { note: input.note } : {}),
-          ...(input.schedule ? { schedule: input.schedule as never } : {}),
-          ...(input.timezone ? { timezone } : {}),
-          ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
-          ...(input.occurrenceLimit !== undefined ? { occurrence_limit: input.occurrenceLimit } : {}),
-          status: nextStatus,
-          next_run_at: nextStatus === "completed" ? null : input.status === "paused" ? current.next_run_at : nextRun,
-          updated_at: now,
-        }).where("id", "=", id).execute();
+        const nextPastEnd = Boolean(
+          endDate && nextRun && localDateString(nextRun, timezone) > endDate,
+        );
+        const nextStatus =
+          limitReached || ended || nextPastEnd ? "completed" : (input.status ?? current.status);
+        await trx
+          .updateTable("recurring_rules")
+          .set({
+            ...(input.amount !== undefined ? { amount_minor: input.amount.toString() } : {}),
+            ...(input.note !== undefined ? { note: input.note } : {}),
+            ...(input.schedule ? { schedule: input.schedule as never } : {}),
+            ...(input.timezone ? { timezone } : {}),
+            ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
+            ...(input.occurrenceLimit !== undefined
+              ? { occurrence_limit: input.occurrenceLimit }
+              : {}),
+            status: nextStatus,
+            next_run_at:
+              nextStatus === "completed"
+                ? null
+                : input.status === "paused"
+                  ? current.next_run_at
+                  : nextRun,
+            updated_at: now,
+          })
+          .where("id", "=", id)
+          .execute();
       });
       const row = await getRule(db, id, ownerId);
       if (!row) throw new HTTPException(404, { message: "recurring rule not found" });
       return c.json({ rule: serializeRule(row) }, 200);
     })
     .delete("/:id", async (c) => {
-      const deleted = await db.deleteFrom("recurring_rules").where("id", "=", c.req.param("id"))
-        .where("owner_id", "=", c.get("user").id).returning("id").executeTakeFirst();
+      const deleted = await db
+        .deleteFrom("recurring_rules")
+        .where("id", "=", c.req.param("id"))
+        .where("owner_id", "=", c.get("user").id)
+        .returning("id")
+        .executeTakeFirst();
       if (!deleted) throw new HTTPException(404, { message: "recurring rule not found" });
       return c.json({ deleted: true }, 200);
     });

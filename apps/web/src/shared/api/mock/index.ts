@@ -81,7 +81,11 @@ export function createMockApi({
     if (ledger.kind === "category") {
       return money.sum(
         entriesOf(ledger.id).map((e) =>
-          e.kind === "inflow" ? e.amount : e.kind === "outflow" || e.kind === "saving" ? -e.amount : 0n,
+          e.kind === "inflow"
+            ? e.amount
+            : e.kind === "outflow" || e.kind === "saving"
+              ? -e.amount
+              : 0n,
         ),
       );
     }
@@ -211,7 +215,14 @@ export function createMockApi({
         requireSession();
         const ledger = ledgerOf(ledgerId);
         if (ledger.kind !== "category") throw new ApiError(400, "Only categories can be edited");
-        Object.assign(ledger, { name: input.name, categoryType: input.categoryType, icon: input.icon ?? ledger.icon, color: input.color ?? ledger.color, description: input.description ?? null, monthlyBudgetMinor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null });
+        Object.assign(ledger, {
+          name: input.name,
+          categoryType: input.categoryType,
+          icon: input.icon ?? ledger.icon,
+          color: input.color ?? ledger.color,
+          description: input.description ?? null,
+          monthlyBudgetMinor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
+        });
         return wait(detail(ledger));
       },
       async archiveCategory(ledgerId) {
@@ -307,23 +318,53 @@ export function createMockApi({
         const now = new Date();
         const date = now.toLocaleDateString("en-CA");
         const isImmediate = data.startDate <= date;
-        const labels: Record<string, string> = { daily: "Repeats every day", weekly: "Repeats weekly", monthly: "Repeats monthly", yearly: "Repeats yearly" };
+        const labels: Record<string, string> = {
+          daily: "Repeats every day",
+          weekly: "Repeats weekly",
+          monthly: "Repeats monthly",
+          yearly: "Repeats yearly",
+        };
         const rule = overWire(recurringRule, {
-          id, ledgerId: ledger.id, ledgerName: ledger.name, kind: data.kind, amount: data.amount,
-          currency: data.currency, note: data.note ?? null, schedule: data.schedule, timezone: data.timezone,
-          startDate: data.startDate, endDate: data.endDate ?? null, occurrenceLimit: data.occurrenceLimit ?? null,
+          id,
+          ledgerId: ledger.id,
+          ledgerName: ledger.name,
+          kind: data.kind,
+          amount: data.amount,
+          currency: data.currency,
+          note: data.note ?? null,
+          schedule: data.schedule,
+          timezone: data.timezone,
+          startDate: data.startDate,
+          endDate: data.endDate ?? null,
+          occurrenceLimit: data.occurrenceLimit ?? null,
           occurrencesCreated: isImmediate ? 1 : 0,
-          nextRunAt: data.occurrenceLimit === 1 && isImmediate ? null : new Date(now.getTime() + 86400000).toISOString(),
+          nextRunAt:
+            data.occurrenceLimit === 1 && isImmediate
+              ? null
+              : new Date(now.getTime() + 86400000).toISOString(),
           status: data.occurrenceLimit === 1 && isImmediate ? "completed" : "active",
-          createdAt: now.toISOString(), updatedAt: now.toISOString(),
+          createdAt: now.toISOString(),
+          updatedAt: now.toISOString(),
         });
         recurring.set(id, rule);
         if (isImmediate) {
           const entry: Entry = overWire(entrySchema, {
-            id: crypto.randomUUID(), seq: String(++seq), ledgerId: ledger.id, kind: data.kind,
-            amount: data.amount, currency: data.currency, occurredAt: now.toISOString(), note: data.note ?? null,
-            categoryTag: null, createdBy: db.me.id, createdAt: now.toISOString(), recurringRuleId: id,
-            recurringLabel: labels[data.schedule.frequency], version: 1, shares: [], attachments: [],
+            id: crypto.randomUUID(),
+            seq: String(++seq),
+            ledgerId: ledger.id,
+            kind: data.kind,
+            amount: data.amount,
+            currency: data.currency,
+            occurredAt: now.toISOString(),
+            note: data.note ?? null,
+            categoryTag: null,
+            createdBy: db.me.id,
+            createdAt: now.toISOString(),
+            recurringRuleId: id,
+            recurringLabel: labels[data.schedule.frequency],
+            version: 1,
+            shares: [],
+            attachments: [],
           });
           db.entries.set(ledger.id, [...entriesOf(ledger.id), entry]);
         }
@@ -333,7 +374,12 @@ export function createMockApi({
         requireSession();
         const current = recurring.get(id);
         if (!current) throw new ApiError(404, "Recurring rule not found");
-        const next = overWire(recurringRule, { ...current, ...input, amount: input.amount ?? current.amount, updatedAt: new Date().toISOString() });
+        const next = overWire(recurringRule, {
+          ...current,
+          ...input,
+          amount: input.amount ?? current.amount,
+          updatedAt: new Date().toISOString(),
+        });
         recurring.set(id, next);
         return wait(next);
       },

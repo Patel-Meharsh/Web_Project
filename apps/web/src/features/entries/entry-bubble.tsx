@@ -25,7 +25,12 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -145,15 +150,50 @@ function TransactionBubble({
       <MessageContent>
         {(onEdit || onDelete || (entry.recurringRuleId && onManageRepeat)) && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} />
-            <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg">
-              {onEdit && <DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon className="size-4 shrink-0" />Edit transaction</DropdownMenuItem>}
-              {entry.recurringRuleId && onManageRepeat && <DropdownMenuItem onClick={() => onManageRepeat(entry.recurringRuleId!)}><Repeat2Icon className="size-4 shrink-0" />Manage repeat</DropdownMenuItem>}
-              {onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive"><Trash2Icon className="size-4 shrink-0" />Delete transaction</DropdownMenuItem>}
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Transaction options"
+                  className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  <MoreHorizontalIcon className="size-4" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+            >
+              {onEdit && (
+                <DropdownMenuItem onClick={() => onEdit(entry)}>
+                  <PencilIcon className="size-4 shrink-0" />
+                  Edit transaction
+                </DropdownMenuItem>
+              )}
+              {entry.recurringRuleId && onManageRepeat && (
+                <DropdownMenuItem onClick={() => onManageRepeat(entry.recurringRuleId!)}>
+                  <Repeat2Icon className="size-4 shrink-0" />
+                  Manage repeat
+                </DropdownMenuItem>
+              )}
+              {onDelete && (
+                <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive">
+                  <Trash2Icon className="size-4 shrink-0" />
+                  Delete transaction
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Bubble variant="outgoing" align="end" className="w-66 max-w-4/5 lg:w-80" data-entry-kind={entry.kind}>
+        <Bubble
+          variant="outgoing"
+          align="end"
+          className="w-66 max-w-4/5 lg:w-80"
+          data-entry-kind={entry.kind}
+        >
           <BubbleContent className="flex w-full flex-col gap-2 p-1.5">
             <Attachments items={entry.attachments} />
             <div className="flex flex-col gap-0.5 px-1.5 pb-1">
@@ -162,12 +202,23 @@ function TransactionBubble({
                 {hasAmount && (
                   <span className="tabular whitespace-nowrap">
                     {entry.note ? " " : ""}
-                    <Icon className={cn("mb-0.5 inline size-4", inflow ? "text-inflow" : saving ? "text-primary" : "text-outflow")} aria-label={inflow ? "Money in" : saving ? "Money saved" : "Money out"} />
+                    <Icon
+                      className={cn(
+                        "mb-0.5 inline size-4",
+                        inflow ? "text-inflow" : saving ? "text-primary" : "text-outflow",
+                      )}
+                      aria-label={inflow ? "Money in" : saving ? "Money saved" : "Money out"}
+                    />
                     {money.format(entry.amount, entry.currency)}
                   </span>
                 )}
               </p>
-              {entry.recurringLabel && <span className="inline-flex items-center gap-1 text-xs text-primary"><Repeat2Icon className="size-3.5" />{entry.recurringLabel}</span>}
+              {entry.recurringLabel && (
+                <span className="inline-flex items-center gap-1 text-xs text-primary">
+                  <Repeat2Icon className="size-3.5" />
+                  {entry.recurringLabel}
+                </span>
+              )}
               <span className="flex items-center gap-1 text-label text-timestamp uppercase">
                 {entry.version > 1 && <span>Edited ·</span>}
                 <time dateTime={entry.occurredAt}>{formatStamp(new Date(entry.occurredAt))}</time>
@@ -220,7 +271,8 @@ function ChatBody({
       return (
         <>
           <p>
-            {entry.kind === "inflow" ? "received" : entry.kind === "saving" ? "saved" : "spent"} {amount}
+            {entry.kind === "inflow" ? "received" : entry.kind === "saving" ? "saved" : "spent"}{" "}
+            {amount}
           </p>
           {entry.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
         </>
@@ -331,7 +383,13 @@ export function EntryBubble({
       className={cn("px-5", transactions || firstOfRun ? "pt-3" : "pt-1")}
     >
       {transactions ? (
-        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} onDelete={onDelete} onManageRepeat={onManageRepeat} />
+        <TransactionBubble
+          entry={entry}
+          pending={pending}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onManageRepeat={onManageRepeat}
+        />
       ) : (
         <ChatBubble
           entry={entry}

@@ -163,7 +163,9 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
               throw new HTTPException(409, { message: "idempotency key already used" });
             }
             const [serialized] = await serializeEntries(trx, [existing]);
-            return { entry: serialized!, created: false, budgetAlerts: [] } satisfies z.input<typeof createEntryOutput>;
+            return { entry: serialized!, created: false, budgetAlerts: [] } satisfies z.input<
+              typeof createEntryOutput
+            >;
           }
 
           if (input.shares.length > 0) {
@@ -230,35 +232,62 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
 
           const budgetAlerts: { threshold: 80 | 100; budget: string; spent: string }[] = [];
           if (input.kind === "outflow") {
-            const category = await trx.selectFrom("ledgers").select(["category_type", "monthly_budget_minor"])
-              .where("id", "=", ledgerId).where("kind", "=", "category").executeTakeFirst();
-            if (category?.category_type === "outflow" && category.monthly_budget_minor && BigInt(category.monthly_budget_minor) > 0n) {
+            const category = await trx
+              .selectFrom("ledgers")
+              .select(["category_type", "monthly_budget_minor"])
+              .where("id", "=", ledgerId)
+              .where("kind", "=", "category")
+              .executeTakeFirst();
+            if (
+              category?.category_type === "outflow" &&
+              category.monthly_budget_minor &&
+              BigInt(category.monthly_budget_minor) > 0n
+            ) {
               const now = new Date();
               const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
               const periodEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-              const totalRow = await trx.selectFrom("entries")
+              const totalRow = await trx
+                .selectFrom("entries")
                 .select(sql<string>`coalesce(sum(amount_minor), 0)::text`.as("total"))
-                .where("ledger_id", "=", ledgerId).where("kind", "=", "outflow").where("deleted_at", "is", null)
-                .where("occurred_at", ">=", periodStart).where("occurred_at", "<", periodEnd)
+                .where("ledger_id", "=", ledgerId)
+                .where("kind", "=", "outflow")
+                .where("deleted_at", "is", null)
+                .where("occurred_at", ">=", periodStart)
+                .where("occurred_at", "<", periodEnd)
                 .executeTakeFirstOrThrow();
               const spent = BigInt(totalRow.total);
               const previousSpent = spent - input.amount;
               const budget = BigInt(category.monthly_budget_minor);
               for (const threshold of [80, 100] as const) {
-                const target = budget * BigInt(threshold) / 100n;
+                const target = (budget * BigInt(threshold)) / 100n;
                 if (previousSpent < target && spent >= target) {
-                  const recorded = await trx.insertInto("category_budget_alerts")
-                    .values({ ledger_id: ledgerId, period_start: periodStart.toISOString().slice(0, 10), threshold })
-                    .onConflict((oc) => oc.columns(["ledger_id", "period_start", "threshold"]).doNothing())
-                    .returning("threshold").executeTakeFirst();
-                  if (recorded) budgetAlerts.push({ threshold, budget: budget.toString(), spent: spent.toString() });
+                  const recorded = await trx
+                    .insertInto("category_budget_alerts")
+                    .values({
+                      ledger_id: ledgerId,
+                      period_start: periodStart.toISOString().slice(0, 10),
+                      threshold,
+                    })
+                    .onConflict((oc) =>
+                      oc.columns(["ledger_id", "period_start", "threshold"]).doNothing(),
+                    )
+                    .returning("threshold")
+                    .executeTakeFirst();
+                  if (recorded)
+                    budgetAlerts.push({
+                      threshold,
+                      budget: budget.toString(),
+                      spent: spent.toString(),
+                    });
                 }
               }
             }
           }
 
           const [serialized] = await serializeEntries(trx, [inserted]);
-          return { entry: serialized!, created: true, budgetAlerts } satisfies z.input<typeof createEntryOutput>;
+          return { entry: serialized!, created: true, budgetAlerts } satisfies z.input<
+            typeof createEntryOutput
+          >;
         });
 
         if (result.created) {
@@ -276,19 +305,32 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const deleted = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"])
-          .where("id", "=", ledgerId).executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirst();
         if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, { message: "only the category owner can delete transactions" });
+          throw new HTTPException(403, {
+            message: "only the category owner can delete transactions",
+          });
         }
-        const row = await trx.updateTable("entries")
+        const row = await trx
+          .updateTable("entries")
           .set({ deleted_at: sql<Date>`now()` })
-          .where("id", "=", entryId).where("ledger_id", "=", ledgerId)
-          .where("deleted_at", "is", null).returning("id").executeTakeFirst();
+          .where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId)
+          .where("deleted_at", "is", null)
+          .returning("id")
+          .executeTakeFirst();
         if (!row) throw new HTTPException(404, { message: "transaction not found" });
-        await trx.updateTable("ledgers")
-          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
-          .where("id", "=", ledgerId).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({
+            last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
+          })
+          .where("id", "=", ledgerId)
+          .execute();
         return row.id;
       });
       return c.json({ deleted: true, entryId: deleted }, 200);
@@ -299,19 +341,32 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"])
-          .where("id", "=", ledgerId).executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirst();
         if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, { message: "only the category owner can restore transactions" });
+          throw new HTTPException(403, {
+            message: "only the category owner can restore transactions",
+          });
         }
-        const row = await trx.updateTable("entries").set({ deleted_at: null })
-          .where("id", "=", entryId).where("ledger_id", "=", ledgerId)
+        const row = await trx
+          .updateTable("entries")
+          .set({ deleted_at: null })
+          .where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId)
           .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
-          .returning("id").executeTakeFirst();
+          .returning("id")
+          .executeTakeFirst();
         if (!row) throw new HTTPException(410, { message: "undo period has expired" });
-        await trx.updateTable("ledgers")
-          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
-          .where("id", "=", ledgerId).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({
+            last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
+          })
+          .where("id", "=", ledgerId)
+          .execute();
       });
       return c.json({ restored: true }, 200);
     })
@@ -320,19 +375,31 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const count = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"])
-          .where("id", "=", ledgerId).executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirst();
         if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, { message: "only the category owner can clear transactions" });
+          throw new HTTPException(403, {
+            message: "only the category owner can clear transactions",
+          });
         }
         const deletedAt = new Date();
-        const result = await trx.updateTable("entries").set({ deleted_at: deletedAt })
-          .where("ledger_id", "=", ledgerId).where("deleted_at", "is", null)
+        const result = await trx
+          .updateTable("entries")
+          .set({ deleted_at: deletedAt })
+          .where("ledger_id", "=", ledgerId)
+          .where("deleted_at", "is", null)
           .where("kind", "in", ["inflow", "outflow", "note"])
           .executeTakeFirst();
-        await trx.updateTable("ledgers")
-          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
-          .where("id", "=", ledgerId).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({
+            last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
+          })
+          .where("id", "=", ledgerId)
+          .execute();
         return { count: Number(result.numUpdatedRows), deletedAt: deletedAt.toISOString() };
       });
       return c.json({ deletedCount: count.count, deletedAt: count.deletedAt }, 200);
@@ -343,12 +410,19 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const count = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"])
-          .where("id", "=", ledgerId).executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirst();
         if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, { message: "only the category owner can restore transactions" });
+          throw new HTTPException(403, {
+            message: "only the category owner can restore transactions",
+          });
         }
-        const result = await trx.updateTable("entries").set({ deleted_at: null })
+        const result = await trx
+          .updateTable("entries")
+          .set({ deleted_at: null })
           .where("ledger_id", "=", ledgerId)
           .where("deleted_at", "=", new Date(body.deletedAt))
           .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
@@ -357,24 +431,62 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       });
       return c.json({ restoredCount: count }, 200);
     })
-    .patch("/:id/entries/:entryId", validate("param", ledgerParam), validate("json", updateEntryInput), async (c) => {
-      const { id: ledgerId } = c.req.valid("param");
-      const { amount, note, occurredAt } = c.req.valid("json");
-      const entryId = c.req.param("entryId");
-      const userId = c.get("user").id;
-      if (amount <= 0n) badRequest("amount must be greater than zero");
-      const updated = await db.transaction().execute(async (trx) => {
-        await requireMember(trx, ledgerId, userId);
-        const current = await trx.selectFrom("entries").selectAll().where("id", "=", entryId).where("ledger_id", "=", ledgerId).where("deleted_at", "is", null).forUpdate().executeTakeFirst();
-        if (!current) throw new HTTPException(404, { message: "entry not found" });
-        if (current.created_by !== userId) throw new HTTPException(403, { message: "only the author can edit this entry" });
-        if (!["inflow", "outflow", "note"].includes(current.kind)) badRequest("this entry cannot be edited");
-        if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000) throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
-        await trx.insertInto("entry_revisions").values({ entry_id: current.id, version: current.version, edited_by: userId, snapshot: { amount_minor: current.amount_minor, note: current.note, occurred_at: current.occurred_at.toISOString(), kind: current.kind } as never }).execute();
-        const row = await trx.updateTable("entries").set({ amount_minor: amount.toString(), note, ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}), version: current.version + 1 }).where("id", "=", entryId).returningAll().executeTakeFirstOrThrow();
-        const [serialized] = await serializeEntries(trx, [row]);
-        return serialized!;
-      });
-      return c.json({ entry: updated } satisfies z.input<typeof updateEntryOutput>, 200);
-    });
+    .patch(
+      "/:id/entries/:entryId",
+      validate("param", ledgerParam),
+      validate("json", updateEntryInput),
+      async (c) => {
+        const { id: ledgerId } = c.req.valid("param");
+        const { amount, note, occurredAt } = c.req.valid("json");
+        const entryId = c.req.param("entryId");
+        const userId = c.get("user").id;
+        if (amount <= 0n) badRequest("amount must be greater than zero");
+        const updated = await db.transaction().execute(async (trx) => {
+          await requireMember(trx, ledgerId, userId);
+          const current = await trx
+            .selectFrom("entries")
+            .selectAll()
+            .where("id", "=", entryId)
+            .where("ledger_id", "=", ledgerId)
+            .where("deleted_at", "is", null)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!current) throw new HTTPException(404, { message: "entry not found" });
+          if (current.created_by !== userId)
+            throw new HTTPException(403, { message: "only the author can edit this entry" });
+          if (!["inflow", "outflow", "note"].includes(current.kind))
+            badRequest("this entry cannot be edited");
+          if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000)
+            throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
+          await trx
+            .insertInto("entry_revisions")
+            .values({
+              entry_id: current.id,
+              version: current.version,
+              edited_by: userId,
+              snapshot: {
+                amount_minor: current.amount_minor,
+                note: current.note,
+                occurred_at: current.occurred_at.toISOString(),
+                kind: current.kind,
+              } as never,
+            })
+            .execute();
+          const row = await trx
+            .updateTable("entries")
+            .set({
+              amount_minor: amount.toString(),
+              note,
+              ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}),
+              version: current.version + 1,
+            })
+            .where("id", "=", entryId)
+            .returningAll()
+            .executeTakeFirstOrThrow();
+          const [serialized] = await serializeEntries(trx, [row]);
+          return serialized!;
+        });
+        return c.json({ entry: updated } satisfies z.input<typeof updateEntryOutput>, 200);
+      },
+    );
 }

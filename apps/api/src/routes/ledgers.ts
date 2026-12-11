@@ -106,7 +106,6 @@ async function ledgerDetailOf(
   };
 }
 
-
 function balanceForPeriod(start: Date, end: Date) {
   return sql<string>`case when l.kind = 'category' then (select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0) from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}) else (select coalesce(sum(b.balance_minor), 0) from ledger_balances b where b.ledger_id = l.id and b.profile_id = m.profile_id) end::text`;
 }
@@ -119,7 +118,28 @@ export function ledgerRoutes({ db }: AppDeps) {
       const now = new Date();
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
       const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-      const range = period === "custom" ? { start: new Date(from! + "T00:00:00.000Z"), end: new Date(new Date(to! + "T00:00:00.000Z").getTime() + 86_400_000) } : period === "last-month" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), end: monthStart } : period === "three-months" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)), end: nextMonth } : period === "this-year" ? { start: new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), end: new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1)) } : { start: monthStart, end: nextMonth };
+      const range =
+        period === "custom"
+          ? {
+              start: new Date(from! + "T00:00:00.000Z"),
+              end: new Date(new Date(to! + "T00:00:00.000Z").getTime() + 86_400_000),
+            }
+          : period === "last-month"
+            ? {
+                start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)),
+                end: monthStart,
+              }
+            : period === "three-months"
+              ? {
+                  start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)),
+                  end: nextMonth,
+                }
+              : period === "this-year"
+                ? {
+                    start: new Date(Date.UTC(now.getUTCFullYear(), 0, 1)),
+                    end: new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1)),
+                  }
+                : { start: monthStart, end: nextMonth };
       const rows = await db
         .selectFrom("ledger_members as m")
         .innerJoin("ledgers as l", "l.id", "m.ledger_id")
@@ -153,7 +173,11 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.color",
           "l.category_type",
           "l.description",
-          sql<string | null>`case when exists (select 1 from category_budget_history h where h.ledger_id = l.id) then (select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1) else l.monthly_budget_minor::text end`.as("monthly_budget_minor"),
+          sql<
+            string | null
+          >`case when exists (select 1 from category_budget_history h where h.ledger_id = l.id) then (select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1) else l.monthly_budget_minor::text end`.as(
+            "monthly_budget_minor",
+          ),
           "l.currency",
           "l.last_entry_at",
           "m.muted",
@@ -238,11 +262,15 @@ export function ledgerRoutes({ db }: AppDeps) {
           if (found.length !== others.length) badRequest("unknown member");
         }
         if (input.kind === "category") {
-          const duplicate = await trx.selectFrom("ledgers").select("id")
-            .where("owner_id", "=", userId).where("kind", "=", "category")
+          const duplicate = await trx
+            .selectFrom("ledgers")
+            .select("id")
+            .where("owner_id", "=", userId)
+            .where("kind", "=", "category")
             .where("category_type", "=", input.categoryType ?? "outflow")
             .where(sql`lower(name)`, "=", input.name.toLowerCase())
-            .where("archived_at", "is", null).executeTakeFirst();
+            .where("archived_at", "is", null)
+            .executeTakeFirst();
           if (duplicate) badRequest("You already have a category called " + input.name);
         }
         const created = await trx
@@ -254,16 +282,34 @@ export function ledgerRoutes({ db }: AppDeps) {
             icon: input.icon ?? null,
             color: input.color ?? null,
             category_type: input.kind === "category" ? (input.categoryType ?? "outflow") : null,
-            description: input.kind === "category" ? input.description ?? null : null,
-            monthly_budget_minor: input.kind === "category" && input.categoryType === "outflow" && input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
+            description: input.kind === "category" ? (input.description ?? null) : null,
+            monthly_budget_minor:
+              input.kind === "category" &&
+              input.categoryType === "outflow" &&
+              input.monthlyBudgetMinor
+                ? BigInt(input.monthlyBudgetMinor)
+                : null,
             owner_id: userId,
           })
           .returning("id")
           .executeTakeFirstOrThrow();
-        if (input.kind === "category" && input.categoryType === "outflow" && input.monthlyBudgetMinor) {
+        if (
+          input.kind === "category" &&
+          input.categoryType === "outflow" &&
+          input.monthlyBudgetMinor
+        ) {
           const today = new Date();
-          const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString().slice(0, 10);
-          await trx.insertInto("category_budget_history").values({ ledger_id: created.id, effective_from: effectiveFrom, monthly_budget_minor: BigInt(input.monthlyBudgetMinor) }).execute();
+          const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
+            .toISOString()
+            .slice(0, 10);
+          await trx
+            .insertInto("category_budget_history")
+            .values({
+              ledger_id: created.id,
+              effective_from: effectiveFrom,
+              monthly_budget_minor: BigInt(input.monthlyBudgetMinor),
+            })
+            .execute();
         }
         await trx
           .insertInto("ledger_members")
@@ -278,46 +324,104 @@ export function ledgerRoutes({ db }: AppDeps) {
       return c.json({ ledger }, 201);
     })
 
-    .patch("/:id", validate("param", ledgerParam), validate("json", updateCategoryInput), async (c) => {
-      const { id } = c.req.valid("param");
-      const input = c.req.valid("json");
-      const userId = c.get("user").id;
-      const result = await db.transaction().execute(async (trx) => {
-        const current = await trx.selectFrom("ledgers").selectAll().where("id", "=", id)
-          .where("owner_id", "=", userId).where("kind", "=", "category").where("archived_at", "is", null)
-          .forUpdate().executeTakeFirst();
-        if (!current) throw new HTTPException(404, { message: "category not found" });
-        const duplicate = await trx.selectFrom("ledgers").select("id").where("owner_id", "=", userId)
-          .where("kind", "=", "category").where("category_type", "=", input.categoryType)
-          .where(sql`lower(name)`, "=", input.name.toLowerCase()).where("archived_at", "is", null)
-          .where("id", "!=", id).executeTakeFirst();
-        if (duplicate) badRequest("You already have a category called " + input.name);
-        await trx.updateTable("ledgers").set({
-          name: input.name, category_type: input.categoryType, icon: input.icon ?? current.icon,
-          color: input.color ?? current.color, description: input.description ?? null,
-          monthly_budget_minor: input.categoryType === "outflow" && input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
-        }).where("id", "=", id).execute();
-        if (input.categoryType === "outflow") {
-          const today = new Date();
-          const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString().slice(0, 10);
-          await trx.insertInto("category_budget_history").values({ ledger_id: id, effective_from: effectiveFrom, monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : 0n })
-            .onConflict((oc) => oc.columns(["ledger_id", "effective_from"]).doUpdateSet({ monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : 0n })).execute();
-        }
-        return ledgerDetailOf(trx, id, userId);
-      });
-      return c.json({ ledger: result }, 200);
-    })
+    .patch(
+      "/:id",
+      validate("param", ledgerParam),
+      validate("json", updateCategoryInput),
+      async (c) => {
+        const { id } = c.req.valid("param");
+        const input = c.req.valid("json");
+        const userId = c.get("user").id;
+        const result = await db.transaction().execute(async (trx) => {
+          const current = await trx
+            .selectFrom("ledgers")
+            .selectAll()
+            .where("id", "=", id)
+            .where("owner_id", "=", userId)
+            .where("kind", "=", "category")
+            .where("archived_at", "is", null)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!current) throw new HTTPException(404, { message: "category not found" });
+          const duplicate = await trx
+            .selectFrom("ledgers")
+            .select("id")
+            .where("owner_id", "=", userId)
+            .where("kind", "=", "category")
+            .where("category_type", "=", input.categoryType)
+            .where(sql`lower(name)`, "=", input.name.toLowerCase())
+            .where("archived_at", "is", null)
+            .where("id", "!=", id)
+            .executeTakeFirst();
+          if (duplicate) badRequest("You already have a category called " + input.name);
+          await trx
+            .updateTable("ledgers")
+            .set({
+              name: input.name,
+              category_type: input.categoryType,
+              icon: input.icon ?? current.icon,
+              color: input.color ?? current.color,
+              description: input.description ?? null,
+              monthly_budget_minor:
+                input.categoryType === "outflow" && input.monthlyBudgetMinor
+                  ? BigInt(input.monthlyBudgetMinor)
+                  : null,
+            })
+            .where("id", "=", id)
+            .execute();
+          if (input.categoryType === "outflow") {
+            const today = new Date();
+            const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
+              .toISOString()
+              .slice(0, 10);
+            await trx
+              .insertInto("category_budget_history")
+              .values({
+                ledger_id: id,
+                effective_from: effectiveFrom,
+                monthly_budget_minor: input.monthlyBudgetMinor
+                  ? BigInt(input.monthlyBudgetMinor)
+                  : 0n,
+              })
+              .onConflict((oc) =>
+                oc.columns(["ledger_id", "effective_from"]).doUpdateSet({
+                  monthly_budget_minor: input.monthlyBudgetMinor
+                    ? BigInt(input.monthlyBudgetMinor)
+                    : 0n,
+                }),
+              )
+              .execute();
+          }
+          return ledgerDetailOf(trx, id, userId);
+        });
+        return c.json({ ledger: result }, 200);
+      },
+    )
     .delete("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
       const result = await db.transaction().execute(async (trx) => {
-        const category = await trx.selectFrom("ledgers").select(["id", "name"])
-          .where("id", "=", id).where("owner_id", "=", userId).where("kind", "=", "category")
-          .where("archived_at", "is", null).forUpdate().executeTakeFirst();
+        const category = await trx
+          .selectFrom("ledgers")
+          .select(["id", "name"])
+          .where("id", "=", id)
+          .where("owner_id", "=", userId)
+          .where("kind", "=", "category")
+          .where("archived_at", "is", null)
+          .forUpdate()
+          .executeTakeFirst();
         if (!category) throw new HTTPException(404, { message: "category not found" });
-        const count = await trx.selectFrom("entries").select(sql<number>`count(*)::int`.as("count"))
-          .where("ledger_id", "=", id).where("deleted_at", "is", null).executeTakeFirstOrThrow();
-        await trx.updateTable("ledgers").set({ archived_at: new Date() }).where("id", "=", id).execute();
+        const count = await trx
+          .selectFrom("entries")
+          .select(sql<number>`count(*)::int`.as("count"))
+          .where("ledger_id", "=", id)
+          .where("deleted_at", "is", null)
+          .executeTakeFirstOrThrow();
+        await trx
+          .updateTable("ledgers")
+          .set({ archived_at: new Date() })
+          .where("id", "=", id)
+          .execute();
         return { name: category.name, entryCount: count.count };
       });
       return c.json(result, 200);
@@ -325,9 +429,15 @@ export function ledgerRoutes({ db }: AppDeps) {
     .post("/:id/restore", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
-      const restored = await db.updateTable("ledgers").set({ archived_at: null })
-        .where("id", "=", id).where("owner_id", "=", userId).where("kind", "=", "category")
-        .where("archived_at", "is not", null).returning("id").executeTakeFirst();
+      const restored = await db
+        .updateTable("ledgers")
+        .set({ archived_at: null })
+        .where("id", "=", id)
+        .where("owner_id", "=", userId)
+        .where("kind", "=", "category")
+        .where("archived_at", "is not", null)
+        .returning("id")
+        .executeTakeFirst();
       if (!restored) throw new HTTPException(404, { message: "category not found" });
       return c.json({ restored: true }, 200);
     })
