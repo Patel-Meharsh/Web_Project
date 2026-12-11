@@ -45,7 +45,7 @@ export function LedgerSearch({
     >
       <CommandInput placeholder="Search ledgers…" />
       <CommandList>
-        <CommandEmpty>No ledgers match.</CommandEmpty>
+        <CommandEmpty>{ledgers.every((ledger) => ledger.kind === "category") ? "No categories match your search." : "No ledgers match."}</CommandEmpty>
         <CommandGroup heading="Ledgers">
           {ledgers.map((ledger) => (
             <CommandItem
