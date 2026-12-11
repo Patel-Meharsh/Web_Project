@@ -3,8 +3,7 @@ import { cn } from "@/shared/lib/utils";
 import { PersonAvatar } from "@/shared/ui/person-avatar";
 import { UsersIcon } from "lucide-react";
 
-/* Category icon circles in the Figma use pastel fills (style guide §2). */
-const PASTELS = ["bg-accent-yellow", "bg-accent-green", "bg-accent-orange", "bg-accent-teal"];
+/* Keep category icon circles visually consistent; emoji provides the category identity. */
 
 export function LedgerAvatar({
   ledger,
@@ -19,7 +18,7 @@ export function LedgerAvatar({
         aria-hidden
         className={cn(
           "flex size-10.5 shrink-0 items-center justify-center rounded-full text-xl",
-          PASTELS[[...ledger.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % PASTELS.length],
+          "bg-surface-raised border border-border/70",
           className,
         )}
       >
