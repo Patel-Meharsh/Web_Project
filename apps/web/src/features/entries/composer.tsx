@@ -166,7 +166,8 @@ function TransactionComposer({
     setAttachmentError(null);
   };
 
-  const inflow = direction === "inflow";\n  const saving = direction === "saving";
+  const inflow = direction === "inflow";
+  const saving = direction === "saving";
 
   return (
     <form
