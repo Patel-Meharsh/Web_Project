@@ -7,6 +7,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { useParams } from "@tanstack/react-router";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import type { CategoryPeriod, LedgerListItem } from "@/shared/api";
+import { Money } from "@/shared/ui/money";
 import { useState, type ReactNode } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { LedgerRow } from "./ledger-row";
@@ -77,6 +78,11 @@ export function ChatList({
         return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
       })
     : visible;
+  const budgetRows = scope === "money" && filter === "outflow" && period === "this-month" ? (visible ?? []) : [];
+  const totalBudget = budgetRows.reduce((sum, item) => sum + (item.monthlyBudgetMinor ?? 0n), 0n);
+  const moneySpent = budgetRows.reduce((sum, item) => sum + (item.myBalance < 0n ? -item.myBalance : 0n), 0n);
+  const budgetBalance = totalBudget - moneySpent;
+  const budgetProgress = totalBudget > 0n ? Number(moneySpent) / Number(totalBudget) : 0;
   const filters =
     scope === "money"
       ? CATEGORY_FILTERS
@@ -176,6 +182,21 @@ export function ChatList({
         />
       )}
 
+      {scope === "money" && filter === "outflow" && period === "this-month" && totalBudget > 0n && (
+        <footer className="border-t bg-surface px-5 py-4">
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="font-semibold">Total budget</span>
+            <Money amount={totalBudget} currency="INR" className="font-semibold" />
+          </div>
+          <div className="mb-2 h-2 overflow-hidden rounded-full bg-surface-raised">
+            <div className={cn("h-full rounded-full", budgetProgress >= 1 ? "bg-destructive" : budgetProgress >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, budgetProgress * 100) + "%" }} />
+          </div>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Spent <Money amount={moneySpent} currency="INR" /></span>
+            <span className={budgetBalance < 0n ? "text-destructive" : ""}>Balance <Money amount={budgetBalance} currency="INR" /></span>
+          </div>
+        </footer>
+      )}
       <LedgerSearch
         ledgers={orderedVisible ?? []}
         open={searchOpen}
