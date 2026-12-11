@@ -4,3 +4,4 @@ export { ChatList } from "./chat-list";
 export { LedgerAvatar } from "./ledger-avatar";
 export { ledgersQueryOptions, useLedger, useLedgers, useMarkRead } from "./queries";
 export { NewLedgerDialog } from "./new-ledger-dialog";
+export { useArchiveCategory, useRestoreCategory } from "./queries";
