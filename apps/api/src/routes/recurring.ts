@@ -62,7 +62,7 @@ async function getRule(db: AppDeps["db"], id: string, ownerId: string) {
     .where("r.id", "=", id).where("r.owner_id", "=", ownerId).executeTakeFirst();
 }
 
-export function recurringRoutes({ db, jobs }: AppDeps) {
+export function recurringRoutes({ db }: AppDeps) {
   return new Hono<AppEnv>()
     .get("/", async (c) => {
       const ownerId = c.get("user").id;
@@ -103,7 +103,6 @@ export function recurringRoutes({ db, jobs }: AppDeps) {
         const initialNextRun = startsLater
           ? zonedDateTime(input.startDate, 6, input.timezone)
           : nextRecurringAt(input.schedule as RecurringSchedule, now, input.timezone);
-        const alreadyEnded = Boolean(input.endDate && input.endDate < input.startDate);
         const limitReached = !startsLater && input.occurrenceLimit === 1;
         const nextRunAt = limitReached ? null : initialNextRun;
         const status = limitReached ? "completed" as const : "active" as const;
@@ -167,7 +166,7 @@ export function recurringRoutes({ db, jobs }: AppDeps) {
         const endDate = input.endDate === undefined ? current.end_date : input.endDate;
         const occurrenceLimit = input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
         const now = new Date();
-        const nextRun = input.schedule || input.timezone
+        const nextRun = input.schedule || input.timezone || (input.status === "active" && current.status === "paused")
           ? nextRecurringAt(schedule, now, timezone)
           : current.next_run_at;
         const limitReached = occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
