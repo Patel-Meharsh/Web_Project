@@ -54,20 +54,27 @@ export function LedgerRow({
           <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
             {entry ? describeEntry(entry, previewActor(ledger, myId)) : "No entries yet"}
           </span>
-          {ledger.myBalance !== 0n && (
-            <Money
-              amount={ledger.myBalance}
-              currency={ledger.currency}
-              signed
-              className={cn("shrink-0 text-sm font-medium", balanceTone(ledger.myBalance))}
-            />
-          )}
+          {ledger.kind === "category" ? (
+            <span className={cn("shrink-0 text-sm font-medium", ledger.categoryType === "inflow" ? "text-success" : "text-destructive")}>
+              {ledger.categoryType === "inflow" ? "↑ " : "↓ "}<Money amount={ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance} currency={ledger.currency} />
+            </span>
+          ) : ledger.myBalance !== 0n ? (
+            <Money amount={ledger.myBalance} currency={ledger.currency} signed className={cn("shrink-0 text-sm font-medium", balanceTone(ledger.myBalance))} />
+          ) : null}
           {unread && (
             <Badge className="min-w-5 tabular" aria-label={`${ledger.unreadCount} unread`}>
               {ledger.unreadCount > 99 ? "99+" : ledger.unreadCount}
             </Badge>
           )}
         </div>
+        {ledger.kind === "category" && ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor && (
+          <div className="mt-1 flex items-center gap-2 pr-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised">
+              <div className={cn("h-full rounded-full", Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) >= 1 ? "bg-destructive" : Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) * 100) + "%" }} />
+            </div>
+            <span className="text-2xs text-muted-foreground">Budget ₹{(Number(ledger.monthlyBudgetMinor) / 100).toLocaleString("en-IN")}</span>
+          </div>
+        )}
       </div>
     </Link>
     {onEdit && <button type="button" aria-label={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="rounded-md px-2 py-2 text-sm text-muted-foreground opacity-0 transition-opacity hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100">✎</button>}
