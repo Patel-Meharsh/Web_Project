@@ -35,7 +35,9 @@ describe("routing and auth", () => {
     ["GET", `/api/ledgers/${ledgerId}/entries`],
     ["POST", "/api/attachments/upload-url"],
     ["GET", `/api/ledgers/${ledgerId}`],
-    ["GET", "/api/activity"],\n    ["GET", "/api/recurring"],\n    ["POST", "/api/recurring"],
+    ["GET", "/api/activity"],
+    ["GET", "/api/recurring"],
+    ["POST", "/api/recurring"],
     ["GET", `/api/attachments/${ledgerId}/file`],
   ])("rejects %s %s without a session", async (method, path) => {
     const res = await app.request(path, { method });
