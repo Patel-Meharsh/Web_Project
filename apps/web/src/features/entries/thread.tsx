@@ -532,7 +532,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                     layout === "transactions" && row.entry.createdBy === myId
                       ? (entry) => {
                           setEditingEntry(entry);
-                          setEditAmount((Number(entry.amount) / 100).toFixed(2));
+                          setEditAmount(money.toNumber(entry.amount, ledger.data.currency).toString());
                           setEditNote(entry.note ?? "");
                           setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
                         }
