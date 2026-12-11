@@ -233,7 +233,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
               <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
               <EmptyDescription>
                 {ledger.data.kind === "category"
-                  ? "{searchQuery.trim() ? "Try another note or amount." : "Add money in or out below."}"
+                  ? (searchQuery.trim() ? "Try another note or amount." : "Add money in or out below.")
                   : "Add an expense to start splitting."}
               </EmptyDescription>
             </EmptyHeader>
