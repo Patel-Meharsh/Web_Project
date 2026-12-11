@@ -20,12 +20,12 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import type { CreateEntryInput } from "@cashflow/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ChevronLeftIcon, ChevronRightIcon, Share2Icon, MoreHorizontalIcon, PencilIcon, Trash2Icon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Composer } from "./composer";
 import { EntryBubble } from "./entry-bubble";
-import { useCreateEntry, useEntries, usePendingEntryIds, useUpdateEntry, useUploadAttachment } from "./queries";
+import { useCreateEntry, useEntries, usePendingEntryIds, useUpdateEntry, useUploadAttachment, useDeleteEntry, useClearEntries } from "./queries";
 import { buildThreadRows } from "./thread-rows";
 import { toast } from "sonner";
 
@@ -79,7 +79,7 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   );
 }
 
-function ThreadHeader({ ledger, onEditCategory, onDeleteCategory }: { ledger: LedgerDetail; onEditCategory: () => void; onDeleteCategory: () => void }) {
+function ThreadHeader({ ledger, onEditCategory, onDeleteCategory, onClearTransactions, onSearch }: { ledger: LedgerDetail; onEditCategory: () => void; onDeleteCategory: () => void; onClearTransactions: () => void; onSearch: () => void }) {
   const isDesktop = useIsDesktop();
   const subtitle =
     ledger.kind === "category"
@@ -108,7 +108,8 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory }: { ledger: Le
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options" className="shrink-0 rounded-full transition-colors hover:!bg-primary/20 hover:!text-primary focus-visible:!bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60 aria-expanded:!bg-primary/20 aria-expanded:!text-primary active:!bg-primary/30"><MoreHorizontalIcon className="size-5" /></Button>} /><DropdownMenuContent align="end" sideOffset={8} className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"><DropdownMenuItem onClick={onEditCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit category</span></DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete category</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+        {ledger.kind === "category" && <Button variant="ghost" size="icon-lg" aria-label="Search transactions" onClick={onSearch}><SearchIcon className="size-5" /></Button>}
+        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options" className="shrink-0 rounded-full transition-colors hover:!bg-primary/20 hover:!text-primary focus-visible:!bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60 aria-expanded:!bg-primary/20 aria-expanded:!text-primary active:!bg-primary/30"><MoreHorizontalIcon className="size-5" /></Button>} /><DropdownMenuContent align="end" sideOffset={8} className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"><DropdownMenuItem onClick={onEditCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit category</span></DropdownMenuItem><DropdownMenuItem onClick={onClearTransactions} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white transition-colors hover:bg-white/15 focus:bg-white/15 data-[highlighted]:bg-white/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Clear transactions</span></DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete category</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         {ledger.kind === "group" && canShare() && (
           <Button
             variant="ghost"
@@ -150,6 +151,8 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const entries = useEntries(ledgerId);
   const createEntry = useCreateEntry(ledgerId);
   const updateEntry = useUpdateEntry(ledgerId);
+  const deleteEntry = useDeleteEntry(ledgerId);
+  const clearEntries = useClearEntries(ledgerId);
   const archiveCategory = useArchiveCategory();
   const restoreCategory = useRestoreCategory();
   const navigate = useNavigate();
@@ -163,13 +166,25 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [editingEntry, setEditingEntry] = useState<import("@/shared/api").Entry | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { mutate: markReadMutate } = markRead;
   useEffect(() => {
     markReadMutate(ledgerId);
   }, [ledgerId, markReadMutate]);
 
-  const rows = useMemo(() => buildThreadRows(entries.data ?? []), [entries.data]);
+  const rows = useMemo(() => {
+    const all = entries.data ?? [];
+    if (!searchQuery.trim()) return buildThreadRows(all);
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const filtered = all.filter((entry) => {
+      const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
+      const amountMatch = entry.amount > 0n && ((Number(entry.amount) / 100).toLocaleString("en-IN").includes(query) || (Number(entry.amount) / 100).toFixed(2).includes(query));
+      return noteMatch || amountMatch;
+    });
+    return buildThreadRows(filtered);
+  }, [entries.data, searchQuery]);
 
   const send = (input: CreateEntryInput, attachments: Attachment[]) => {
     haptic("light");
@@ -200,7 +215,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
-      <ThreadHeader ledger={ledger.data} onEditCategory={() => setCategoryEditOpen(true)} onDeleteCategory={async () => { if (!window.confirm("Delete this category? Transactions will be kept. You can undo for 5 seconds.")) return; try { const result = await archiveCategory.mutateAsync(ledgerId); toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", { duration: 5000, action: { label: "Undo", onClick: () => { void restoreCategory.mutateAsync(ledgerId); } } }); void navigate({ to: "/" }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete category"); } }} />
+      <ThreadHeader ledger={ledger.data} onSearch={() => { setSearchOpen((open) => !open); setSearchQuery(""); }} onClearTransactions={async () => { const count = entries.data?.length ?? 0; if (!count) { toast.info("There are no transactions to clear"); return; } if (!window.confirm(`Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`)) return; clearEntries.mutate(); }} onEditCategory={() => setCategoryEditOpen(true)} onDeleteCategory={async () => { if (!window.confirm("Delete this category? Transactions will be kept. You can undo for 5 seconds.")) return; try { const result = await archiveCategory.mutateAsync(ledgerId); toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", { duration: 5000, action: { label: "Undo", onClick: () => { void restoreCategory.mutateAsync(ledgerId); } } }); void navigate({ to: "/" }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete category"); } }} />
 
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
         {entries.isPending ? (
@@ -264,6 +279,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
                   onEdit={layout === "transactions" && row.entry.createdBy === myId && Date.now() - new Date(row.entry.createdAt).getTime() <= 86400000 ? (entry) => { setEditingEntry(entry); setEditAmount((Number(entry.amount) / 100).toFixed(2)); setEditNote(entry.note ?? ""); } : undefined}
+                  onDelete={layout === "transactions" ? (entry) => { if (window.confirm("Delete this transaction? You can undo for 5 seconds.")) deleteEntry.mutate(entry.id); } : undefined}
                 />
               )
             }
@@ -304,3 +320,4 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
     </section>
   );
 }
+      {searchOpen && <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2"><SearchIcon className="size-4 shrink-0 text-muted-foreground" /><Input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes or amounts…" aria-label="Search transactions" className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0" /><Button variant="ghost" size="icon-sm" aria-label="Close search" onClick={() => { setSearchOpen(false); setSearchQuery(""); }}><XIcon className="size-4" /></Button></div>}
