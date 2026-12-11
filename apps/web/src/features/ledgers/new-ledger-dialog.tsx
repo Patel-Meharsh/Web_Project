@@ -66,15 +66,15 @@ export function NewLedgerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+      <DialogContent className="gap-6 p-6 sm:max-w-md sm:p-7">
+        <form onSubmit={onSubmit} className="flex flex-col gap-7">
           <DialogHeader>
-            <DialogTitle>{scope === "money" ? "New category" : scope === "splitshare" ? "New Splitshare ledger" : "New ledger"}</DialogTitle>
+            <DialogTitle className="text-lg">{scope === "money" ? "New category" : scope === "splitshare" ? "New Splitshare ledger" : "New ledger"}</DialogTitle>
             <DialogDescription>
               {scope === "money" ? "Create a category to organise your personal money." : scope === "splitshare" ? "Start a friend ledger or create a group to split expenses." : "A category for your own money, a friend, or a group to split with."}
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup>
+          <FieldGroup className="gap-5">
             {allowedKinds.length > 1 && <Controller
               control={form.control}
               name="kind"
@@ -91,7 +91,7 @@ export function NewLedgerDialog({
                     }}
                   >
                     {allowedKinds.map((kind) => (
-                      <ToggleGroupItem key={kind.value} value={kind.value} className="flex-1">
+                      <ToggleGroupItem key={kind.value} value={kind.value} className="flex-1 text-sm">
                         {kind.label}
                       </ToggleGroupItem>
                     ))}
@@ -100,7 +100,7 @@ export function NewLedgerDialog({
               )}
             />}
             <Field data-invalid={!!form.formState.errors.name || undefined}>
-              <FieldLabel htmlFor="ledger-name">Name</FieldLabel>
+              <FieldLabel className="text-sm" htmlFor="ledger-name">Name</FieldLabel>
               <Input
                 id="ledger-name"
                 autoComplete="off"
@@ -111,7 +111,7 @@ export function NewLedgerDialog({
               <FieldError errors={[form.formState.errors.name]} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="ledger-icon">Emoji (optional)</FieldLabel>
+              <FieldLabel className="text-sm" htmlFor="ledger-icon">Emoji (optional)</FieldLabel>
               <Input
                 id="ledger-icon"
                 autoComplete="off"

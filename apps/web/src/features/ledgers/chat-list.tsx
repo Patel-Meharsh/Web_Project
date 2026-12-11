@@ -61,6 +61,14 @@ export function ChatList({
         : filter === "all"
           ? ledgers.data
           : ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === filter);
+  const orderedVisible = scope === "money"
+    ? [...(visible ?? [])].sort((a, b) => {
+        const aTime = a.lastEntry ? new Date(a.lastEntry.occurredAt).getTime() : 0;
+        const bTime = b.lastEntry ? new Date(b.lastEntry.occurredAt).getTime() : 0;
+        if (aTime !== bTime) return bTime - aTime;
+        return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      })
+    : visible;
   const filters =
     scope === "money"
       ? []
@@ -108,12 +116,12 @@ export function ChatList({
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
         <Button
-          className="h-12.5 rounded-input px-4 text-base font-bold"
+          className={scope === "money" ? "h-10 shrink-0 rounded-[10px] px-3 text-sm font-semibold" : "h-12.5 rounded-input px-4 text-base font-bold"}
           aria-label={scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
           onClick={() => setNewOpen(true)}
         >
           <PlusIcon data-icon="inline-start" />
-          {scope === "money" ? "New category" : "New"}
+          {scope === "money" ? "New" : "New"}
         </Button>
       </div>
 
@@ -151,7 +159,7 @@ export function ChatList({
       ) : (
         <Virtuoso
           className="flex-1 overscroll-contain"
-          data={visible}
+          data={orderedVisible}
           computeItemKey={(_, ledger) => ledger.id}
           itemContent={(_, ledger) => (
             <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} />
@@ -160,7 +168,7 @@ export function ChatList({
       )}
 
       <LedgerSearch
-        ledgers={visible ?? []}
+        ledgers={orderedVisible ?? []}
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onNewLedger={() => setNewOpen(true)}
