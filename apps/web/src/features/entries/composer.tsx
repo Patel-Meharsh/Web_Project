@@ -205,10 +205,18 @@ function TransactionComposer({
               </Button>
             }
           />
-          <DropdownMenuContent align="end" side="top">
-            <DropdownMenuItem onClick={() => setDateTimeOpen(true)}>
-              <CalendarClockIcon />
-              Change date &amp; time
+          <DropdownMenuContent
+            align="end"
+            side="top"
+            sideOffset={8}
+            className="min-w-[190px] rounded-xl border border-border bg-popover p-1.5 shadow-menu"
+          >
+            <DropdownMenuItem
+              onClick={() => setDateTimeOpen(true)}
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap"
+            >
+              <CalendarClockIcon className="size-4 shrink-0" />
+              <span className="flex-1 text-left">Change date &amp; time</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
