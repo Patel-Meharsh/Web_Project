@@ -17,6 +17,8 @@ import type { DB, Entries } from "../db/types";
 import { badRequest, ledgerParam, requireMember, validate } from "../http";
 
 const SHARED_KINDS = new Set(["expense", "settlement"]);
+const entryParam = z.object({ id: z.uuid(), entryId: z.uuid() });
+const restoreClearInput = z.object({ deletedAt: z.iso.datetime() });
 
 export const attachmentUrl = (id: string) => `/api/attachments/${id}/file`;
 
@@ -299,9 +301,8 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         return c.json(result, 200);
       },
     )
-    .delete("/:id/entries/:entryId", validate("param", ledgerParam), async (c) => {
-      const { id: ledgerId } = c.req.valid("param");
-      const entryId = c.req.param("entryId");
+    .delete("/:id/entries/:entryId", validate("param", entryParam), async (c) => {
+      const { id: ledgerId, entryId } = c.req.valid("param");
       const userId = c.get("user").id;
       const deleted = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
@@ -335,9 +336,8 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       });
       return c.json({ deleted: true, entryId: deleted }, 200);
     })
-    .post("/:id/entries/:entryId/restore", validate("param", ledgerParam), async (c) => {
-      const { id: ledgerId } = c.req.valid("param");
-      const entryId = c.req.param("entryId");
+    .post("/:id/entries/:entryId/restore", validate("param", entryParam), async (c) => {
+      const { id: ledgerId, entryId } = c.req.valid("param");
       const userId = c.get("user").id;
       await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
@@ -404,9 +404,13 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       });
       return c.json({ deletedCount: count.count, deletedAt: count.deletedAt }, 200);
     })
-    .post("/:id/entries/restore-clear", validate("param", ledgerParam), async (c) => {
+    .post(
+      "/:id/entries/restore-clear",
+      validate("param", ledgerParam),
+      validate("json", restoreClearInput),
+      async (c) => {
       const { id: ledgerId } = c.req.valid("param");
-      const body = z.object({ deletedAt: z.iso.datetime() }).parse(await c.req.json());
+      const body = c.req.valid("json");
       const userId = c.get("user").id;
       const count = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
@@ -433,12 +437,11 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
     })
     .patch(
       "/:id/entries/:entryId",
-      validate("param", ledgerParam),
+      validate("param", entryParam),
       validate("json", updateEntryInput),
       async (c) => {
-        const { id: ledgerId } = c.req.valid("param");
+        const { id: ledgerId, entryId } = c.req.valid("param");
         const { amount, note, occurredAt } = c.req.valid("json");
-        const entryId = c.req.param("entryId");
         const userId = c.get("user").id;
         if (amount <= 0n) badRequest("amount must be greater than zero");
         const updated = await db.transaction().execute(async (trx) => {
