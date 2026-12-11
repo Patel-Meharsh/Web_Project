@@ -105,6 +105,13 @@ export interface Invites {
   ledger_id: string;
 }
 
+export interface CategoryBudgetHistory {
+  created_at: Generated<Timestamp>;
+  effective_from: string;
+  ledger_id: string;
+  monthly_budget_minor: Int8;
+}
+
 export interface CategoryBudgetAlerts {
   created_at: Generated<Timestamp>;
   ledger_id: string;
@@ -209,6 +216,7 @@ export interface DB {
   entry_shares: EntryShares;
   invites: Invites;
   category_budget_alerts: CategoryBudgetAlerts;
+  category_budget_history: CategoryBudgetHistory;
   ledger_balances: LedgerBalances;
   ledger_members: LedgerMembers;
   ledgers: Ledgers;
