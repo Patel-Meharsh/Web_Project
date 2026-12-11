@@ -6,7 +6,7 @@ on:
     branches: [main, dev]
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.run_id }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,11 +24,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec prettier --write apps/web/src/app/routes/_app/index.tsx
       - run: pnpm format:check
-      - name: Capture formatted dashboard source
-        if: runner.os == 'Linux'
-        run: node -e "process.stdout.write('DASHBOARD_BASE64=' + require('node:fs').readFileSync('apps/web/src/app/routes/_app/index.tsx').toString('base64') + '\\n')"
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
