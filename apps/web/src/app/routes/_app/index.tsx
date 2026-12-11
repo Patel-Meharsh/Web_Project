@@ -30,23 +30,6 @@ export const Route = createFileRoute("/_app/")({ component: Home });
 
 type BreakdownType = "outflow" | "inflow" | "savings";
 type Period = "month" | "threeMonths" | "sixMonths" | "year" | "custom";
-type EntryRow = {
-  ledger: NonNullable<ReturnType<typeof useLedgersPlaceholder>>[number];
-  entry: {
-    id: string;
-    kind: string;
-    amount: bigint;
-    currency: string;
-    occurredAt: string;
-    note: string | null;
-  };
-};
-// Keeps the ledger shape local to this screen without duplicating the API contract.
-function useLedgersPlaceholder() { return [] as Array<{
-  id: string; name: string; kind: "category" | "friend" | "group"; icon: string | null;
-  currency: string; categoryType: "inflow" | "outflow" | "savings" | null;
-}>; }
-
 const formatMoney = (amount: bigint, currency: string) => money.format(amount, currency);
 const dateInput = (date: Date) => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -222,9 +205,12 @@ function Home() {
       anchor.click();
       URL.revokeObjectURL(url);
     } else {
-      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+      const escapeHtml = (value: string) => {
+        const replacements: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+        return value.replace(/[&<>"']/g, (char) => replacements[char] ?? char);
+      };
       const tableRows = rows.map((row) => `<tr><td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.note)}</td><td class="amount">${escapeHtml(row.amount)}</td></tr>`).join("");
-      const printWindow = window.open("", "_blank", "noopener,noreferrer,width=900,height=700");
+      const printWindow = window.open("", "_blank", "width=900,height=700");
       if (!printWindow) return;
       printWindow.document.write(`<!doctype html><html><head><title>Cashflow report</title><style>
         body{font:14px Arial,sans-serif;color:#171717;padding:36px}h1{font-size:24px;margin:0 0 6px}
@@ -300,7 +286,7 @@ function Home() {
               <EmptyTitle>No money activity in this period</EmptyTitle>
               <EmptyDescription>Add your first transaction to see your income, spending and savings insights here.</EmptyDescription>
             </EmptyHeader>
-            <Button asChild><Link to="/money"><PlusIcon className="size-4" /> Add your first transaction</Link></Button>
+            <Link to="/money" className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"><PlusIcon className="size-4" /> Add your first transaction</Link>
           </Empty>
         </div>
       ) : (
@@ -365,10 +351,10 @@ function Home() {
                   <div className="max-h-52 space-y-1 overflow-y-auto">
                     {breakdown.map((item, index) => {
                       const percent = breakdownTotal > 0n ? Number((item.total * 10000n) / breakdownTotal) / 100 : 0;
-                      return <Link key={item.id} to={item.id === "other" ? "/money" : "/l/$ledgerId"} params={item.id === "other" ? undefined : { ledgerId: item.id }} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted">
-                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLORS[index % COLORS.length] }} /><span className="truncate">{item.icon ? item.icon + " " : ""}{item.name}</span></span>
-                        <span className="shrink-0 text-right"><strong className="block tabular-nums">{formatMoney(item.total, currency)}</strong><small className="text-muted-foreground">{percent.toFixed(1)}%</small></span>
-                      </Link>;
+                      const content = <><span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLORS[index % COLORS.length] }} /><span className="truncate">{item.icon ? item.icon + " " : ""}{item.name}</span></span><span className="shrink-0 text-right"><strong className="block tabular-nums">{formatMoney(item.total, currency)}</strong><small className="text-muted-foreground">{percent.toFixed(1)}%</small></span></>;
+                      return item.id === "other"
+                        ? <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm">{content}</div>
+                        : <Link key={item.id} to="/l/$ledgerId" params={{ ledgerId: item.id }} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted">{content}</Link>;
                     })}
                   </div>
                 </div>
