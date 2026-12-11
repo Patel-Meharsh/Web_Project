@@ -128,7 +128,7 @@ function TransactionBubble({ entry, pending, onEdit }: { entry: Entry; pending: 
   return (
     <Message align="end">
       <MessageContent>
-        {onEdit && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-7 rounded-full"><MoreHorizontalIcon /></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon /> Edit transaction</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+        {onEdit && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} /><DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"><DropdownMenuItem onClick={() => onEdit(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none transition-colors hover:bg-accent focus:bg-accent data-highlighted:bg-accent"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit transaction</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         <Bubble
           variant="outgoing"
           align="end"
