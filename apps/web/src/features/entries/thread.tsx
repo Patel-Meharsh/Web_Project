@@ -27,30 +27,39 @@ const FIRST_INDEX = 1_000_000;
 
 function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   const amount = ledger.myBalance;
-  const label =
-    ledger.kind === "category"
-      ? "Net"
-      : amount > 0n
-        ? "You're owed"
-        : amount < 0n
-          ? "You owe"
-          : "Settled up";
+  const category = ledger.kind === "category";
+  const absoluteAmount = amount < 0n ? -amount : amount;
+  const label = category
+    ? ledger.categoryType === "inflow" ? "Total received" : ledger.categoryType === "savings" ? "Total saved" : "Spent"
+    : amount > 0n ? "You're owed" : amount < 0n ? "You owe" : "Settled up";
+  const budgetRatio = ledger.monthlyBudgetMinor && ledger.monthlyBudgetMinor > 0n
+    ? Number(absoluteAmount) / Number(ledger.monthlyBudgetMinor)
+    : 0;
+  const categoryTone = ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor
+    ? budgetRatio >= 1 ? "text-destructive" : budgetRatio >= 0.8 ? "text-amber-500" : "text-foreground"
+    : "text-foreground";
   const content = (
     <>
       <span className="flex flex-col gap-0.5">
         <span className="text-2xs">{label}</span>
         <Money
-          amount={amount}
+          amount={category ? absoluteAmount : amount}
           currency={ledger.currency}
-          signed={ledger.kind === "category"}
-          className={cn("text-xl font-bold", ledger.kind !== "category" && balanceTone(amount))}
+          signed={!category}
+          className={cn("text-xl font-bold", category ? categoryTone : balanceTone(amount))}
         />
+        {category && ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor && (
+          <span className="text-2xs text-muted-foreground">
+            Budget ₹{(Number(ledger.monthlyBudgetMinor) / 100).toLocaleString("en-IN")}
+            {budgetRatio >= 1 ? " · Over budget" : budgetRatio >= 0.8 ? " · 80% reached" : ""}
+          </span>
+        )}
       </span>
-      {ledger.kind !== "category" && <ChevronRightIcon className="size-5" aria-hidden />}
+      {!category && <ChevronRightIcon className="size-5" aria-hidden />}
     </>
   );
   const className = "flex items-center justify-between border-t bg-surface px-5 py-3";
-  return ledger.kind === "category" ? (
+  return category ? (
     <div className={className}>{content}</div>
   ) : (
     <Link
