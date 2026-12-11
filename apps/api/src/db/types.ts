@@ -77,6 +77,8 @@ export interface Entries {
   ledger_id: string;
   note: string | null;
   occurred_at: Timestamp;
+  recurring_rule_id: string | null;
+  recurring_occurrence_at: Timestamp | null;
   seq: Generated<Int8>;
   version: Generated<number>;
 }
@@ -175,6 +177,26 @@ export interface RateLimit {
   lastRequest: Int8;
 }
 
+export interface RecurringRules {
+  amount_minor: Int8;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  end_date: string | null;
+  id: Generated<string>;
+  kind: "inflow" | "outflow";
+  ledger_id: string;
+  next_run_at: Timestamp | null;
+  note: string | null;
+  occurrence_limit: number | null;
+  occurrences_created: Generated<number>;
+  owner_id: string;
+  schedule: Json;
+  start_date: string;
+  status: "active" | "paused" | "completed";
+  timezone: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Session {
   createdAt: Generated<Timestamp>;
   expiresAt: Timestamp;
@@ -223,6 +245,7 @@ export interface DB {
   profiles: Profiles;
   push_tokens: PushTokens;
   rateLimit: RateLimit;
+  recurring_rules: RecurringRules;
   session: Session;
   user: User;
   verification: Verification;
