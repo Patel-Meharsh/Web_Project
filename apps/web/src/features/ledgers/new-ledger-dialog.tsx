@@ -65,6 +65,9 @@ export function NewLedgerDialog({
   useEffect(() => {
     form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
   }, [ledger, open, form, scope]);
+  useEffect(() => {
+    form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
+  }, [ledger, open, form, scope]);
   const selectedType = form.watch("categoryType");
   const allowedKinds = scope === "money" ? [{ value: "category", label: "Category" }] : scope === "splitshare" ? [{ value: "friend", label: "Friend" }, { value: "group", label: "Group" }] : [{ value: "category", label: "Category" }, { value: "friend", label: "Friend" }, { value: "group", label: "Group" }];
   const presets = PRESETS[selectedType].filter((name) => name.toLowerCase().includes(presetSearch.toLowerCase()));
