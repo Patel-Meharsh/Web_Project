@@ -108,7 +108,7 @@ async function ledgerDetailOf(
 
 
 function balanceForPeriod(start: Date, end: Date) {
-  return sql<string>`case when l.kind = 'category' then (select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor else 0 end), 0) from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}) else (select coalesce(sum(b.balance_minor), 0) from ledger_balances b where b.ledger_id = l.id and b.profile_id = m.profile_id) end::text`;
+  return sql<string>`case when l.kind = 'category' then (select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0) from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}) else (select coalesce(sum(b.balance_minor), 0) from ledger_balances b where b.ledger_id = l.id and b.profile_id = m.profile_id) end::text`;
 }
 
 export function ledgerRoutes({ db }: AppDeps) {
