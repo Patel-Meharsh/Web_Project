@@ -32,32 +32,32 @@ export function LedgerRow({
   const entry = ledger.lastEntry;
   const unread = ledger.unreadCount > 0;
   return (
-    <div className="group mx-2 flex items-center rounded-xl pr-2 transition-colors hover:bg-surface/70">
+    <div className="group mx-3 flex items-center rounded-[15px] pr-2 transition-colors hover:bg-surface/70">
     <Link
       to="/l/$ledgerId"
       params={{ ledgerId: ledger.id }}
       data-active={active || undefined}
-      className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl pl-3 outline-none select-none focus-visible:bg-surface active:bg-surface data-active:bg-surface"
+      className="flex min-w-0 flex-1 items-center gap-3 rounded-[15px] px-2.5 outline-none select-none focus-visible:bg-surface active:bg-surface data-active:bg-surface"
     >
       <LedgerAvatar ledger={ledger} />
-      <div className="flex min-h-[76px] min-w-0 flex-1 flex-col justify-center gap-1 border-b border-border/60 pr-2">
+      <div className="flex min-h-[82px] min-w-0 flex-1 flex-col justify-center gap-1.5 border-b border-border/60 pr-2">
         <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold tracking-[-0.01em]">{ledger.name}</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.025em]">{ledger.name}</span>
           {entry && (
             <time
               dateTime={entry.occurredAt}
-              className={cn("shrink-0 text-[10px] font-medium text-muted-foreground/80", unread && "text-primary")}
+              className={cn("shrink-0 text-[10px] font-medium tracking-wide text-muted-foreground/75", unread && "text-primary")}
             >
               {formatListTime(new Date(entry.occurredAt))}
             </time>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-[12px] leading-5 text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate text-[12px] leading-[18px] text-muted-foreground">
             {entry ? describeEntry(entry, previewActor(ledger, myId)) : "No entries yet"}
           </span>
           {ledger.kind === "category" ? (
-            <span className={cn("shrink-0 text-[12px] font-semibold tabular-nums", ledger.categoryType === "inflow" ? "text-success" : "text-destructive")}>
+            <span className={cn("shrink-0 text-[12px] font-semibold tabular-nums tracking-tight", ledger.categoryType === "inflow" ? "text-success" : "text-destructive")}>
               {ledger.categoryType === "inflow" ? "↑ " : "↓ "}<Money amount={ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance} currency={ledger.currency} />
             </span>
           ) : ledger.myBalance !== 0n ? (

@@ -99,13 +99,16 @@ export function ChatList({
 
   return (
     <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
-      <header className="flex items-start gap-3 px-5 pb-4 pt-safe pt-5">
+      <header className="flex items-center gap-3 px-6 pb-5 pt-safe pt-7">
         <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-2xl font-bold tracking-tight">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary/90">
+            {scope === "money" ? "PERSONAL FINANCE" : scope === "splitshare" ? "YOUR SHARED SPACE" : "YOUR WORKSPACE"}
+          </p>
+          <h1 className="font-heading text-[26px] font-bold leading-none tracking-[-0.045em]">
             {scope === "money" ? "My Money" : scope === "splitshare" ? "Splitshare" : "Cashflow"}
           </h1>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {scope === "money" ? "Your personal income, spending and savings" : scope === "splitshare" ? "Shared expenses with friends and groups" : "Your conversations and transactions"}
+          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+            {scope === "money" ? "Every rupee, thoughtfully organised." : scope === "splitshare" ? "Expenses are better shared." : "Your conversations and transactions"}
           </p>
         </div>
         {navigation}
@@ -128,11 +131,11 @@ export function ChatList({
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">From<input type="date" value={rangeStart} max={rangeEnd} onChange={(event) => setRangeStart(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">To<input type="date" value={rangeEnd} min={rangeStart} max={today} onChange={(event) => setRangeEnd(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
       </div>}
-      <div className="flex items-center gap-2 px-5 pb-4 pt-1">
+      <div className="flex items-center gap-2 px-5 pb-4 pt-2">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-border/70 bg-surface-raised/75 px-4 text-left text-sm text-muted-foreground shadow-sm transition-all placeholder:text-muted-foreground hover:border-border hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:bg-accent"
+          className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-[14px] border border-border/70 bg-surface-raised/80 px-3.5 text-left text-[13px] text-muted-foreground transition-all placeholder:text-muted-foreground hover:border-primary/25 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:bg-accent"
         >
           <SearchIcon className="size-4 shrink-0 opacity-75" />
           <span className="flex-1 truncate">
@@ -145,7 +148,7 @@ export function ChatList({
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
         <Button
-          className="h-12 shrink-0 rounded-xl px-4 text-sm font-semibold shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
+          className="h-11 shrink-0 rounded-[14px] px-4 text-[13px] font-semibold shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
           aria-label={scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
           onClick={() => setNewOpen(true)}
         >
@@ -197,7 +200,7 @@ export function ChatList({
       )}
 
       {scope === "money" && filter === "outflow" && (visible?.length ?? 0) > 0 && (period === "this-month" || period === "last-month") && (
-        <footer className="mx-4 mb-4 mt-3 rounded-2xl border border-border/70 bg-surface/80 px-4 py-4 shadow-sm">
+        <footer className="mx-5 mb-5 mt-3 rounded-[18px] border border-border/70 bg-surface/90 px-4 py-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           <div className="mb-3 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
             <Money amount={totalBudget} currency="INR" className="font-semibold" />
