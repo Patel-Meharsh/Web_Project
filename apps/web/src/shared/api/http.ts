@@ -149,6 +149,24 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         }));
         return result.entry;
       },
+      delete: async (ledgerId, entryId) => {
+        const response = await api.ledgers[":id"].entries[":entryId"].$delete({ param: { id: ledgerId, entryId } });
+        if (!response.ok) throw await failure(response);
+      },
+      restore: async (ledgerId, entryId) => {
+        const response = await api.ledgers[":id"].entries[":entryId"].restore.$post({ param: { id: ledgerId, entryId } });
+        if (!response.ok) throw await failure(response);
+      },
+      clear: async (ledgerId) => {
+        const response = await api.ledgers[":id"].entries.$delete({ param: { id: ledgerId } });
+        if (!response.ok) throw await failure(response);
+        return ((await response.json()) as { deletedCount: number }).deletedCount;
+      },
+      restoreClear: async (ledgerId) => {
+        const response = await api.ledgers[":id"].entries["restore-clear"].$post({ param: { id: ledgerId } });
+        if (!response.ok) throw await failure(response);
+        return ((await response.json()) as { restoredCount: number }).restoredCount;
+      },
     },
     attachments: {
       async upload(ledgerId, file) {
