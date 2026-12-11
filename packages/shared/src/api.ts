@@ -136,7 +136,7 @@ export const ledgerDetailOutput = z.object({ ledger: ledgerDetail });
 
 export const recurringRule = z.object({
   id: z.string().uuid(),
-  ledgerId: z.string().uuid(),
+  ledgerId: z.string(),
   ledgerName: z.string(),
   kind: z.enum(["inflow", "outflow", "saving"]),
   amount: minorAmount,
