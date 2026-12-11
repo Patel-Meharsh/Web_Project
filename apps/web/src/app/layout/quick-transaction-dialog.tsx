@@ -97,6 +97,7 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
             <label className="grid gap-1.5 text-sm font-medium">What for?
               <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add a note (optional)" />
             </label>
+            <Button type="button" variant="outline" className="w-full" disabled={!parsed || parsed <= 0n} onClick={() => setRepeatOpen(true)}><Repeat2Icon className="mr-2 size-4" />Repeat transaction…</Button>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
