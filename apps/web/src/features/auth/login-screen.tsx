@@ -260,6 +260,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
       {step === "phone" ? (
         <form
+          autoComplete="off"
           className="w-full rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-7 lg:p-8"
           onSubmit={(event) => {
             event.preventDefault();
@@ -279,7 +280,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
                     id="phone"
                     type="tel"
                     inputMode="tel"
-                    autoComplete="tel-national"
+                    autoComplete="off"
                     enterKeyHint="next"
                     placeholder={countryCode === "+91" ? "98765 43210" : "Phone number"}
                     value={phone}

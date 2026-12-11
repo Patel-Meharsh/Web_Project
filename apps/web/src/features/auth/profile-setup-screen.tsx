@@ -132,6 +132,7 @@ export function ProfileSetupScreen() {
         </ol>
       </aside>
       <form
+        autoComplete="off"
         className="relative z-10 flex w-full max-w-2xl flex-col gap-6 rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-7 lg:grid lg:grid-cols-2 lg:gap-7 lg:p-8"
         onSubmit={(event) => {
           event.preventDefault();
@@ -159,7 +160,7 @@ export function ProfileSetupScreen() {
                   className="min-w-0 flex-1"
                   type="tel"
                   inputMode="numeric"
-                  autoComplete="tel-national"
+                  autoComplete="off"
                   placeholder="98765 43210"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
@@ -226,7 +227,7 @@ export function ProfileSetupScreen() {
             <FieldLabel htmlFor="profile-name">Full name</FieldLabel>
             <Input
               id="profile-name"
-              autoComplete="name"
+              autoComplete="off"
               maxLength={60}
               value={name}
               onChange={(event) => setNameOverride(event.target.value)}
