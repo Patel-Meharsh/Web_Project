@@ -121,7 +121,7 @@ export function ProfileSetupScreen() {
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[110px]" />
 
       <aside className="hidden max-w-2xl justify-self-center lg:block">
-        <div className="mb-8 flex size-16 items-center justify-center rounded-[20px] bg-primary text-3xl text-primary-foreground">₹</div>
+        <div className="mb-8 inline-flex flex-col items-start gap-2"><span className="font-heading text-3xl font-extrabold tracking-[-0.06em]">cashflow</span><span aria-hidden className="flex items-center gap-1.5 pl-0.5"><span className="h-1 w-9 rounded-full bg-primary" /><span className="h-1 w-4 rounded-full bg-primary/45" /><span className="h-1 w-1 rounded-full bg-primary/25" /></span></div>
         <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">Make it yours</p>
         <h1 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">A better view of your money starts here.</h1>
         <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">Set up the details that make Cashflow useful from day one. You can update your preferences later.</p>
@@ -139,9 +139,7 @@ export function ProfileSetupScreen() {
         }}
       >
         <header className="space-y-3 text-center lg:col-span-2 lg:text-left">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-[20px] lg:mx-0 bg-primary text-3xl text-primary-foreground shadow-lg shadow-primary/20">
-            ₹
-          </div>
+          <div className="inline-flex flex-col items-center gap-2 lg:items-start"><span className="font-heading text-2xl font-extrabold tracking-[-0.06em]">cashflow</span><span aria-hidden className="flex items-center gap-1.5"><span className="h-1 w-9 rounded-full bg-primary" /><span className="h-1 w-4 rounded-full bg-primary/45" /><span className="h-1 w-1 rounded-full bg-primary/25" /></span></div>
           <div className="flex items-center justify-center gap-2 text-[11px] lg:justify-start font-semibold uppercase tracking-[0.2em] text-primary"><SparklesIcon className="size-3.5" /> One last step</div>
           <h1 className="font-heading text-2xl font-bold tracking-tight">Let's set up your profile</h1>
           <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground lg:mx-0">
