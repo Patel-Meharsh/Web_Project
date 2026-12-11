@@ -161,7 +161,7 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
           updateEntryOutput,
           api.ledgers[":id"].entries[":entryId"].$patch({
             param: { id: ledgerId, entryId },
-            json: updateEntryInput.parse(input),
+            json: input,
           }),
         );
         return result.entry;
