@@ -73,7 +73,7 @@ export interface Entries {
   deleted_at: Timestamp | null;
   id: Generated<string>;
   idempotency_key: string;
-  kind: "inflow" | "outflow" | "expense" | "settlement" | "note" | "system";
+  kind: "inflow" | "outflow" | "saving" | "expense" | "settlement" | "note" | "system";
   ledger_id: string;
   note: string | null;
   occurred_at: Timestamp;
@@ -183,7 +183,7 @@ export interface RecurringRules {
   currency: string;
   end_date: string | null;
   id: Generated<string>;
-  kind: "inflow" | "outflow";
+  kind: "inflow" | "outflow" | "saving";
   ledger_id: string;
   next_run_at: Timestamp | null;
   note: string | null;
