@@ -226,6 +226,14 @@ export function ledgerRoutes({ db }: AppDeps) {
             .execute();
           if (found.length !== others.length) badRequest("unknown member");
         }
+        if (input.kind === "category") {
+          const duplicate = await trx.selectFrom("ledgers").select("id")
+            .where("owner_id", "=", userId).where("kind", "=", "category")
+            .where("category_type", "=", input.categoryType ?? "outflow")
+            .where(sql`lower(name)`, "=", input.name.toLowerCase())
+            .where("archived_at", "is", null).executeTakeFirst();
+          if (duplicate) badRequest("You already have a category called " + input.name);
+        }
         const created = await trx
           .insertInto("ledgers")
           .values({

@@ -65,7 +65,7 @@ export const updateCategoryInput = z.object({
   icon: z.string().max(32).nullable().optional(),
   color: z.string().max(32).nullable().optional(),
   description: z.string().trim().max(200).nullable().optional(),
-  monthlyBudgetMinor: z.string().regex(/^\\d+$/).nullable().optional(),
+  monthlyBudgetMinor: z.string().regex(/^\d+$/).nullable().optional(),
 });
 export type UpdateCategoryInput = z.input<typeof updateCategoryInput>;
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;
