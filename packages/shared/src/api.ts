@@ -18,7 +18,7 @@ const timestamp = z.iso.datetime({ offset: true });
 /** Cursors are entry `seq` values, which are bigint in Postgres. */
 const seqCursor = z.string().regex(/^\d{1,19}$/);
 
-export const ledgerListQuery = z.object({ period: z.enum(["this-month", "last-month", "three-months", "this-year"]).default("this-month") });
+export const ledgerListQuery = z.object({ period: z.enum(["this-month", "last-month", "three-months", "this-year", "custom"]).default("this-month"), from: z.iso.date().optional(), to: z.iso.date().optional() }).superRefine((value, ctx) => { if (value.period === "custom" && (!value.from || !value.to || value.from > value.to)) ctx.addIssue({ code: "custom", message: "Custom range needs valid start and end dates" }); });
 
 export const pageQuery = z.object({
   before: seqCursor.optional(),
