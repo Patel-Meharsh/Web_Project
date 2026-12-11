@@ -334,7 +334,10 @@ export function createMockApi({
         if (!entry) throw new ApiError(404, "Transaction not found");
         const deletedAt = new Date().toISOString();
         deletedEntries.set(`${ledgerId}:${entryId}`, { entry, deletedAt });
-        db.entries.set(ledgerId, list.filter((item) => item.id !== entryId));
+        db.entries.set(
+          ledgerId,
+          list.filter((item) => item.id !== entryId),
+        );
         await wait(undefined);
       },
       async restore(ledgerId, entryId) {
@@ -358,7 +361,10 @@ export function createMockApi({
         const removed = list.filter((entry) => ["inflow", "outflow", "note"].includes(entry.kind));
         const deletedAt = new Date().toISOString();
         clearedEntries.set(ledgerId, { entries: removed, deletedAt });
-        db.entries.set(ledgerId, list.filter((entry) => !removed.includes(entry)));
+        db.entries.set(
+          ledgerId,
+          list.filter((entry) => !removed.includes(entry)),
+        );
         return wait({ count: removed.length, deletedAt });
       },
       async restoreClear(ledgerId, deletedAt) {
