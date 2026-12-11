@@ -288,3 +288,4 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       });
       return c.json({ entry: updated } satisfies z.input<typeof updateEntryOutput>, 200);
     });
+}
