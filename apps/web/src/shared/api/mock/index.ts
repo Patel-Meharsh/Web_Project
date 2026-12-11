@@ -328,7 +328,7 @@ export function createMockApi({
       },
       async delete(ledgerId, entryId) {
         requireSession();
-        const ledger = ledgerOf(ledgerId);
+        ledgerOf(ledgerId);
         const list = entriesOf(ledgerId);
         const entry = list.find((item) => item.id === entryId);
         if (!entry) throw new ApiError(404, "Transaction not found");
