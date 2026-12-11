@@ -30,7 +30,7 @@ const formSchema = z.object({
   icon: z.string().max(32),
   color: z.string().max(32),
   description: z.string().max(200, "Description must be 200 characters or fewer"),
-  budget: z.string().refine((value) => !value || (/^\\d+(\\.\\d{1,2})?$/.test(value) && Number(value) >= 0), "Enter a valid monthly budget"),
+  budget: z.string().refine((value) => !value || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) >= 0), "Enter a valid monthly budget"),
 });
 type FormValues = z.infer<typeof formSchema>;
 
@@ -62,9 +62,6 @@ export function NewLedgerDialog({
       budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "",
     },
   });
-  useEffect(() => {
-    form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
-  }, [ledger, open, form, scope]);
   useEffect(() => {
     form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
   }, [ledger, open, form, scope]);
