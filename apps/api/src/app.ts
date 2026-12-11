@@ -8,6 +8,7 @@ import { attachmentRoutes } from "./routes/attachments";
 import { entryRoutes } from "./routes/entries";
 import { ledgerRoutes } from "./routes/ledgers";
 import { profileRoutes } from "./routes/profile";
+import { recurringRoutes } from "./routes/recurring";
 
 export function createApp(deps: AppDeps) {
   const authed = requireUser(deps.auth);
@@ -20,11 +21,14 @@ export function createApp(deps: AppDeps) {
     .use("/attachments/*", authed)
     .use("/activity/*", authed)
     .use("/profile/*", authed)
+    .use("/recurring", authed)
+    .use("/recurring/*", authed)
     .route("/ledgers", ledgerRoutes(deps))
     .route("/ledgers", entryRoutes(deps))
     .route("/attachments", attachmentRoutes(deps))
     .route("/activity", activityRoutes(deps))
-    .route("/profile", profileRoutes(deps));
+    .route("/profile", profileRoutes(deps))
+    .route("/recurring", recurringRoutes(deps));
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) {
