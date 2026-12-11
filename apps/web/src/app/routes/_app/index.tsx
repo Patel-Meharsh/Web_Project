@@ -357,6 +357,7 @@ function Home() {
             onClick={() => {
               void profile.refetch();
               void ledgersQuery.refetch();
+              for (const query of entriesQueries) void query.refetch();
             }}
           >
             Try again
@@ -627,7 +628,10 @@ function Home() {
                           onClick={(_, index) => {
                             const selected = breakdown[index];
                             if (selected && selected.id !== "other") {
-                              void navigate({ to: "/l/$ledgerId", params: { ledgerId: selected.id } });
+                              void navigate({
+                                to: "/l/$ledgerId",
+                                params: { ledgerId: selected.id },
+                              });
                             }
                           }}
                         >
@@ -676,7 +680,9 @@ function Home() {
                             <strong className="block tabular-nums">
                               {formatMoney(item.total, currency)}
                             </strong>
-                            <small className="text-muted-foreground">{Math.round(percent * 10) / 10}%</small>
+                            <small className="text-muted-foreground">
+                              {Math.round(percent * 10) / 10}%
+                            </small>
                           </span>
                         </>
                       );
@@ -746,7 +752,9 @@ function Home() {
                   <div className="flex h-36 w-full items-end justify-center gap-1 rounded-lg bg-muted/30 px-1">
                     <div
                       className="w-3 rounded-t-md bg-inflow sm:w-5"
-                      style={{ height: `${item.inflow > 0n ? Math.max(3, Number((item.inflow * 100n) / maxTrend)) : 0}%` }}
+                      style={{
+                        height: `${item.inflow > 0n ? Math.max(3, Number((item.inflow * 100n) / maxTrend)) : 0}%`,
+                      }}
                       title={`Inflow ${formatMoney(item.inflow, currency)}`}
                     />
                     <div
