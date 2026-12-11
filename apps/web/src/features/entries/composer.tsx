@@ -60,6 +60,7 @@ function AttachMenu({
             variant="ghost"
             size="icon-lg"
             aria-label="Attach"
+            className="rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20"
             disabled={disabled}
           >
             <PaperclipIcon />
@@ -200,7 +201,7 @@ function TransactionComposer({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button type="button" variant="ghost" size="icon-lg" aria-label="More transaction options">
+              <Button type="button" variant="ghost" size="icon-lg" aria-label="More transaction options" className="rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20">
                 <CalendarClockIcon />
               </Button>
             }
