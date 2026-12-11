@@ -154,7 +154,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.color",
           "l.category_type",
           "l.description",
-          "l.monthly_budget_minor",
+          sql<string | null>`coalesce((select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1), l.monthly_budget_minor::text)`.as("monthly_budget_minor"),
           "l.currency",
           "l.last_entry_at",
           "m.muted",
@@ -261,6 +261,11 @@ export function ledgerRoutes({ db }: AppDeps) {
           })
           .returning("id")
           .executeTakeFirstOrThrow();
+        if (input.kind === "category" && input.categoryType === "outflow" && input.monthlyBudgetMinor) {
+          const today = new Date();
+          const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString().slice(0, 10);
+          await trx.insertInto("category_budget_history").values({ ledger_id: created.id, effective_from: effectiveFrom, monthly_budget_minor: BigInt(input.monthlyBudgetMinor) }).execute();
+        }
         await trx
           .insertInto("ledger_members")
           .values([
@@ -293,6 +298,12 @@ export function ledgerRoutes({ db }: AppDeps) {
           color: input.color ?? current.color, description: input.description ?? null,
           monthly_budget_minor: input.categoryType === "outflow" && input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
         }).where("id", "=", id).execute();
+        if (input.categoryType === "outflow") {
+          const today = new Date();
+          const effectiveFrom = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString().slice(0, 10);
+          await trx.insertInto("category_budget_history").values({ ledger_id: id, effective_from: effectiveFrom, monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : 0n })
+            .onConflict((oc) => oc.columns(["ledger_id", "effective_from"]).doUpdateSet({ monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : 0n })).execute();
+        }
         return ledgerDetailOf(trx, id, userId);
       });
       return c.json({ ledger: result }, 200);
