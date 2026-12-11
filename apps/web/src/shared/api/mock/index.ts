@@ -344,7 +344,10 @@ export function createMockApi({
         const deleted = deletedEntries.get(key);
         if (!deleted || Date.now() - new Date(deleted.deletedAt).getTime() > 5000)
           throw new ApiError(410, "Undo period has expired");
-        db.entries.set(ledgerId, [...entriesOf(ledgerId), deleted.entry].sort((a, b) => Number(a.seq) - Number(b.seq)));
+        db.entries.set(
+          ledgerId,
+          [...entriesOf(ledgerId), deleted.entry].sort((a, b) => Number(a.seq) - Number(b.seq)),
+        );
         deletedEntries.delete(key);
         await wait(undefined);
       },
@@ -362,9 +365,16 @@ export function createMockApi({
         requireSession();
         ledgerOf(ledgerId);
         const cleared = clearedEntries.get(ledgerId);
-        if (!cleared || cleared.deletedAt !== deletedAt || Date.now() - new Date(deletedAt).getTime() > 5000)
+        if (
+          !cleared ||
+          cleared.deletedAt !== deletedAt ||
+          Date.now() - new Date(deletedAt).getTime() > 5000
+        )
           throw new ApiError(410, "Undo period has expired");
-        db.entries.set(ledgerId, [...entriesOf(ledgerId), ...cleared.entries].sort((a, b) => Number(a.seq) - Number(b.seq)));
+        db.entries.set(
+          ledgerId,
+          [...entriesOf(ledgerId), ...cleared.entries].sort((a, b) => Number(a.seq) - Number(b.seq)),
+        );
         clearedEntries.delete(ledgerId);
         return wait(cleared.entries.length);
       },
