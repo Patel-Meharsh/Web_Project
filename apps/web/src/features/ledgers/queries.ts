@@ -8,9 +8,9 @@ export const ledgersQueryOptions = (api: ApiClient, period: CategoryPeriod = "th
     queryFn: () => api.ledgers.list(period, range),
   });
 
-export function useLedgers(period = "this-month") {
+export function useLedgers(period: CategoryPeriod = "this-month", range?: { from?: string; to?: string }) {
   const api = useApi();
-  return useQuery(ledgersQueryOptions(api, period));
+  return useQuery(ledgersQueryOptions(api, period, range));
 }
 
 export function useLedger(ledgerId: string) {
