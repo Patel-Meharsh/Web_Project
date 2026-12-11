@@ -244,7 +244,6 @@ function TransactionComposer({
               <span className="flex-1 text-left">Change date &amp; time</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={!parsedAmount || parsedAmount <= 0n}
               onClick={() => setRepeatOpen(true)}
               className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap"
             >
