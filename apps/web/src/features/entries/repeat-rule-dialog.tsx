@@ -21,6 +21,7 @@ export function RepeatRuleDialog({
   kind,
   amount,
   note,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,6 +30,7 @@ export function RepeatRuleDialog({
   kind: Kind;
   amount: string;
   note: string;
+  onCreated?: () => void;
 }) {
   const now = new Date();
   const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
