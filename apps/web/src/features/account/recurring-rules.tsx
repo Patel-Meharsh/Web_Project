@@ -97,6 +97,7 @@ export function RecurringRulesPanel({ targetRuleId }: { targetRuleId?: string })
   const remove = useDeleteRecurringRule();
   const [editing, setEditing] = useState<RecurringRule | null>(null);
   const [targetHandled, setTargetHandled] = useState(false);
+  const items = rules.data ?? [];
 
   useEffect(() => {
     if (!targetRuleId || targetHandled || !rules.data) return;
@@ -114,8 +115,8 @@ export function RecurringRulesPanel({ targetRuleId }: { targetRuleId?: string })
       <CardContent className="grid gap-3">
         {rules.isPending ? <p className="text-sm text-muted-foreground">Loading recurring rules…</p> :
           rules.isError ? <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Could not load recurring rules.</p><Button variant="outline" size="sm" onClick={() => void rules.refetch()}>Retry</Button></div> :
-          rules.data.length === 0 ? <p className="text-sm text-muted-foreground">No recurring transactions yet. Choose “Repeat transaction” while adding a category transaction.</p> :
-          rules.data.map((rule) => (
+          items.length === 0 ? <p className="text-sm text-muted-foreground">No recurring transactions yet. Choose “Repeat transaction” while adding a category transaction.</p> :
+          items.map((rule) => (
             <div key={rule.id} className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-3 last:border-0 last:pb-0">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{rule.note || rule.ledgerName}</p>
