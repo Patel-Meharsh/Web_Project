@@ -1,6 +1,4 @@
 import { useApi, type LedgerListItem } from "@/shared/api";
-import { useSession } from "@/features/auth";
-import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Button } from "@/shared/ui/button";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +24,6 @@ const monthLabel = (date: Date) => date.toLocaleDateString("en-IN", { month: "sh
 
 function Home() {
   const api = useApi();
-  const isDesktop = useIsDesktop();
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const ledgersQuery = useQuery({ queryKey: ["ledgers"], queryFn: () => api.ledgers.list() });
   const currency = profile.data?.defaultCurrency ?? "INR";
