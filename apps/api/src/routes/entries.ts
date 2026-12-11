@@ -85,6 +85,12 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       async (c) => {
         const { id } = c.req.valid("param");
         const { before, limit } = c.req.valid("query");
+        const cursor = before
+          ? (() => {
+              const [occurredAt, sequence] = before.split("~");
+              return { occurredAt: new Date(occurredAt!), sequence: sequence! };
+            })()
+          : null;
         const page = await db.transaction().execute(async (trx) => {
           await requireMember(trx, id, c.get("user").id);
           let query = trx
@@ -92,15 +98,27 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             .selectAll()
             .where("ledger_id", "=", id)
             .where("deleted_at", "is", null)
+            .orderBy("occurred_at", "desc")
             .orderBy("seq", "desc")
             .limit(limit + 1);
-          if (before) query = query.where("seq", "<", before);
+          if (cursor) {
+            query = query.where((eb) =>
+              eb.or([
+                eb("occurred_at", "<", cursor.occurredAt),
+                eb.and([
+                  eb("occurred_at", "=", cursor.occurredAt),
+                  eb("seq", "<", cursor.sequence),
+                ]),
+              ]),
+            );
+          }
           const rows = await query.execute();
           const hasMore = rows.length > limit;
           const entries = await serializeEntries(trx, rows.slice(0, limit));
+          const last = rows[Math.min(limit, rows.length) - 1];
           const page: z.input<typeof entriesPage> = {
             entries,
-            nextCursor: hasMore ? (entries.at(-1)?.seq ?? null) : null,
+            nextCursor: hasMore && last ? `${last.occurred_at.toISOString()}~${last.seq}` : null,
           };
           return page;
         });
@@ -228,7 +246,9 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
 
           await trx
             .updateTable("ledgers")
-            .set({ last_entry_at: sql<Date>`now()` })
+            .set({
+              last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
+            })
             .where("id", "=", ledgerId)
             .execute();
 
