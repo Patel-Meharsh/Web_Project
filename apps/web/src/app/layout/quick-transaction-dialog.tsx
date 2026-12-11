@@ -2,12 +2,14 @@ import { useMyId } from "@/features/auth";
 import { NewLedgerDialog } from "@/features/ledgers/new-ledger-dialog";
 import { useLedgers } from "@/features/ledgers/queries";
 import { useCreateEntry } from "@/features/entries/queries";
+import { RepeatRuleDialog } from "@/features/entries/repeat-rule-dialog";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { money } from "@cashflow/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { Repeat2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 type QuickType = "inflow" | "outflow" | "savings";
@@ -22,6 +24,7 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
   const [newCategoryOpen, setNewCategoryOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const categories = useMemo(() => (ledgers.data ?? [])
     .filter((item) => item.kind === "category" && item.categoryType === type)
     .sort((a, b) => {
@@ -40,7 +43,7 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
     createEntry.mutate({
       input: {
         ledgerId: selected.id,
-        kind: type === "inflow" ? "inflow" : "outflow",
+        kind: type === "inflow" ? "inflow" : type === "savings" ? "saving" : "outflow",
         amount: parsed.toString(),
         currency: selected.currency,
         occurredAt: new Date().toISOString(),
@@ -102,6 +105,15 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
         </DialogContent>
       </Dialog>
       <NewLedgerDialog open={newCategoryOpen} onOpenChange={(value) => { setNewCategoryOpen(value); if (!value) void ledgers.refetch(); }} scope="money" />
+      {selected && <RepeatRuleDialog
+        open={repeatOpen}
+        onOpenChange={setRepeatOpen}
+        ledgerId={selected.id}
+        currency={selected.currency}
+        kind={type === "inflow" ? "inflow" : type === "savings" ? "saving" : "outflow"}
+        amount={amount}
+        note={note}
+      />}
     </>
   );
 }
