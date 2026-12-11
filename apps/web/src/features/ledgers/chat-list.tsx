@@ -213,7 +213,7 @@ export function ChatList({
         </footer>
       )}
       <LedgerSearch
-        ledgers={orderedVisible ?? []}
+        ledgers={(ledgers.data ?? []).filter((ledger) => scope === "money" ? ledger.kind === "category" : scope === "splitshare" ? ledger.kind !== "category" : true)}
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onNewLedger={() => setNewOpen(true)}
