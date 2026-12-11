@@ -21,11 +21,13 @@ export function LedgerRow({
   myId,
   active,
   onEdit,
+  showBudget = true,
 }: {
   ledger: LedgerListItem;
   myId: string;
   active: boolean;
   onEdit?: () => void;
+  showBudget?: boolean;
 }) {
   const entry = ledger.lastEntry;
   const unread = ledger.unreadCount > 0;
@@ -67,7 +69,7 @@ export function LedgerRow({
             </Badge>
           )}
         </div>
-        {ledger.kind === "category" && ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor && (
+        {showBudget && ledger.kind === "category" && ledger.categoryType === "outflow" && ledger.monthlyBudgetMinor && (
           <div className="mt-1 flex items-center gap-2 pr-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised">
               <div className={cn("h-full rounded-full", Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) >= 1 ? "bg-destructive" : Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, Number(ledger.myBalance < 0n ? -ledger.myBalance : ledger.myBalance) / Number(ledger.monthlyBudgetMinor) * 100) + "%" }} />

@@ -119,7 +119,7 @@ export function ledgerRoutes({ db }: AppDeps) {
       const now = new Date();
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
       const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-      const range = period === "custom" ? { start: new Date(from + "T00:00:00.000Z"), end: new Date(new Date(to + "T00:00:00.000Z").getTime() + 86_400_000) } : period === "last-month" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), end: monthStart } : period === "three-months" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)), end: nextMonth } : period === "this-year" ? { start: new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), end: new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1)) } : { start: monthStart, end: nextMonth };
+      const range = period === "custom" ? { start: new Date(from! + "T00:00:00.000Z"), end: new Date(new Date(to! + "T00:00:00.000Z").getTime() + 86_400_000) } : period === "last-month" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), end: monthStart } : period === "three-months" ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)), end: nextMonth } : period === "this-year" ? { start: new Date(Date.UTC(now.getUTCFullYear(), 0, 1)), end: new Date(Date.UTC(now.getUTCFullYear() + 1, 0, 1)) } : { start: monthStart, end: nextMonth };
       const rows = await db
         .selectFrom("ledger_members as m")
         .innerJoin("ledgers as l", "l.id", "m.ledger_id")

@@ -185,7 +185,7 @@ export function ChatList({
           data={orderedVisible}
           computeItemKey={(_, ledger) => ledger.id}
           itemContent={(_, ledger) => (
-            <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} onEdit={scope === "money" ? () => setEditingId(ledger.id) : undefined} />
+            <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} onEdit={scope === "money" ? () => setEditingId(ledger.id) : undefined} showBudget={period === "this-month" || period === "last-month"} />
           )}
         />
       )}
