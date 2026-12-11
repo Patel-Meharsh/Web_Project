@@ -12,7 +12,7 @@ import { Virtuoso } from "react-virtuoso";
 import { LedgerRow } from "./ledger-row";
 import { LedgerSearch } from "./ledger-search";
 import { NewLedgerDialog } from "./new-ledger-dialog";
-import { useLedgers } from "./queries";
+import { useLedger, useLedgers } from "./queries";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -55,6 +55,8 @@ export function ChatList({
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editingLedger = useLedger(editingId ?? "");
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const visible =
     scope === "money"
@@ -167,7 +169,7 @@ export function ChatList({
           data={orderedVisible}
           computeItemKey={(_, ledger) => ledger.id}
           itemContent={(_, ledger) => (
-            <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} />
+            <LedgerRow ledger={ledger} myId={myId} active={ledger.id === ledgerId} onEdit={scope === "money" ? () => setEditingId(ledger.id) : undefined} />
           )}
         />
       )}
@@ -179,6 +181,7 @@ export function ChatList({
         onNewLedger={() => setNewOpen(true)}
       />
       <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} scope={scope} />
+      {scope === "money" && editingId && editingLedger.data && <NewLedgerDialog open={true} onOpenChange={(open) => { if (!open) setEditingId(null); }} scope="money" ledger={editingLedger.data} />}
     </section>
   );
 }
