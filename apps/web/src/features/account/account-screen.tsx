@@ -24,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOutIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { RecurringRulesPanel } from "./recurring-rules";
 
 const THEMES = [
   { value: "system", label: "System" },
@@ -62,7 +63,7 @@ function AppLockItem() {
   );
 }
 
-export function AccountScreen() {
+export function AccountScreen({ targetRuleId }: { targetRuleId?: string }) {
   const api = useApi();
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const navigate = useNavigate();
