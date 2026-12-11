@@ -37,7 +37,7 @@ async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
 /** The caller's balance; expects the ledger aliased `l` and the caller's membership `m`. */
 const myBalance = sql<string>`case when l.kind = 'category' then (
   select coalesce(sum(case t.kind when 'inflow' then t.amount_minor
-                                  when 'outflow' then -t.amount_minor else 0 end), 0)
+                                  when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0)
   from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= date_trunc('month', now()) and t.occurred_at < date_trunc('month', now()) + interval '1 month'
 ) else (
   select coalesce(sum(b.balance_minor), 0) from ledger_balances b
