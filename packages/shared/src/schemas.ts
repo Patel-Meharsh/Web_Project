@@ -22,6 +22,8 @@ export const createLedgerInput = z.object({
   icon: z.string().max(32).optional(),
   color: z.string().max(32).optional(),
   categoryType: categoryType.optional(),
+  description: z.string().trim().max(200).optional(),
+  monthlyBudgetMinor: z.string().regex(/^\d+$/).optional(),
   memberIds: z.array(z.string()).default([]),
 });
 
@@ -57,6 +59,15 @@ export const createEntryInput = z
     }
   });
 
+export const updateCategoryInput = z.object({
+  name: z.string().trim().min(1).max(40),
+  categoryType: categoryType,
+  icon: z.string().max(32).nullable().optional(),
+  color: z.string().max(32).nullable().optional(),
+  description: z.string().trim().max(200).nullable().optional(),
+  monthlyBudgetMinor: z.string().regex(/^\\d+$/).nullable().optional(),
+});
+export type UpdateCategoryInput = z.input<typeof updateCategoryInput>;
 export type CreateLedgerInput = z.input<typeof createLedgerInput>;
 export type CreateEntryInput = z.input<typeof createEntryInput>;
 

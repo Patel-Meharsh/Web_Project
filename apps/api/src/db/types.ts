@@ -122,6 +122,8 @@ export interface LedgerMembers {
 
 export interface Ledgers {
   category_type: "inflow" | "outflow" | "savings" | null;
+  description: string | null;
+  monthly_budget_minor: Int8 | null;
   archived_at: Timestamp | null;
   color: string | null;
   created_at: Generated<Timestamp>;

@@ -1,5 +1,6 @@
 import {
   createLedgerInput,
+  updateCategoryInput,
   money,
   type ledgerBalances,
   type ledgerDetail,
@@ -58,6 +59,8 @@ async function ledgerDetailOf(
         "l.icon",
         "l.color",
         "l.category_type",
+        "l.description",
+        "l.monthly_budget_minor",
         "l.currency",
         "l.created_at",
         "m.muted",
@@ -87,6 +90,8 @@ async function ledgerDetailOf(
     icon: ledger.icon,
     color: ledger.color,
     categoryType: ledger.category_type,
+    description: ledger.description,
+    monthlyBudgetMinor: ledger.monthly_budget_minor?.toString() ?? null,
     currency: ledger.currency,
     muted: ledger.muted,
     myBalance: ledger.my_balance,
@@ -136,6 +141,8 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.icon",
           "l.color",
           "l.category_type",
+          "l.description",
+          "l.monthly_budget_minor",
           "l.currency",
           "l.last_entry_at",
           "m.muted",
@@ -168,6 +175,8 @@ export function ledgerRoutes({ db }: AppDeps) {
           icon: r.icon,
           color: r.color,
           categoryType: r.category_type,
+          description: r.description,
+          monthlyBudgetMinor: r.monthly_budget_minor?.toString() ?? null,
           currency: r.currency,
           muted: r.muted,
           lastEntryAt: r.last_entry_at?.toISOString() ?? null,
@@ -225,7 +234,9 @@ export function ledgerRoutes({ db }: AppDeps) {
             currency: input.currency,
             icon: input.icon ?? null,
             color: input.color ?? null,
-            category_type: input.categoryType ?? null,
+            category_type: input.kind === "category" ? (input.categoryType ?? "outflow") : null,
+            description: input.kind === "category" ? input.description ?? null : null,
+            monthly_budget_minor: input.kind === "category" && input.categoryType === "outflow" && input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
             owner_id: userId,
           })
           .returning("id")
@@ -243,6 +254,53 @@ export function ledgerRoutes({ db }: AppDeps) {
       return c.json({ ledger }, 201);
     })
 
+    .patch("/:id", validate("param", ledgerParam), validate("json", updateCategoryInput), async (c) => {
+      const { id } = c.req.valid("param");
+      const input = c.req.valid("json");
+      const userId = c.get("user").id;
+      const result = await db.transaction().execute(async (trx) => {
+        const current = await trx.selectFrom("ledgers").selectAll().where("id", "=", id)
+          .where("owner_id", "=", userId).where("kind", "=", "category").where("archived_at", "is", null)
+          .forUpdate().executeTakeFirst();
+        if (!current) throw new HTTPException(404, { message: "category not found" });
+        const duplicate = await trx.selectFrom("ledgers").select("id").where("owner_id", "=", userId)
+          .where("kind", "=", "category").where("category_type", "=", input.categoryType)
+          .where(sql`lower(name)`, "=", input.name.toLowerCase()).where("archived_at", "is", null)
+          .where("id", "!=", id).executeTakeFirst();
+        if (duplicate) badRequest("You already have a category called " + input.name);
+        await trx.updateTable("ledgers").set({
+          name: input.name, category_type: input.categoryType, icon: input.icon ?? current.icon,
+          color: input.color ?? current.color, description: input.description ?? null,
+          monthly_budget_minor: input.categoryType === "outflow" && input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
+        }).where("id", "=", id).execute();
+        return ledgerDetailOf(trx, id, userId);
+      });
+      return c.json({ ledger: result }, 200);
+    })
+    .delete("/:id", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const result = await db.transaction().execute(async (trx) => {
+        const category = await trx.selectFrom("ledgers").select(["id", "name"])
+          .where("id", "=", id).where("owner_id", "=", userId).where("kind", "=", "category")
+          .where("archived_at", "is", null).forUpdate().executeTakeFirst();
+        if (!category) throw new HTTPException(404, { message: "category not found" });
+        const count = await trx.selectFrom("entries").select(sql<number>`count(*)::int`.as("count"))
+          .where("ledger_id", "=", id).where("deleted_at", "is", null).executeTakeFirstOrThrow();
+        await trx.updateTable("ledgers").set({ archived_at: new Date() }).where("id", "=", id).execute();
+        return { name: category.name, entryCount: count.count };
+      });
+      return c.json(result, 200);
+    })
+    .post("/:id/restore", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const restored = await db.updateTable("ledgers").set({ archived_at: null })
+        .where("id", "=", id).where("owner_id", "=", userId).where("kind", "=", "category")
+        .where("archived_at", "is not", null).returning("id").executeTakeFirst();
+      if (!restored) throw new HTTPException(404, { message: "category not found" });
+      return c.json({ restored: true }, 200);
+    })
     .get("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
