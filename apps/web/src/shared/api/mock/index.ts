@@ -301,7 +301,7 @@ export function createMockApi({
       },
       async create(input) {
         requireSession();
-        const data = createRecurringRuleInput.parse(input);
+        const data = input;
         const ledger = ledgerOf(data.ledgerId);
         if (ledger.kind !== "category") throw new ApiError(404, "Category not found");
         const id = crypto.randomUUID();
