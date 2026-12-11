@@ -8,7 +8,7 @@ import { useParams } from "@tanstack/react-router";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import type { CategoryPeriod, LedgerListItem } from "@/shared/api";
 import { Money } from "@/shared/ui/money";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { LedgerRow } from "./ledger-row";
 import { LedgerSearch } from "./ledger-search";
@@ -64,6 +64,7 @@ export function ChatList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingLedger = useLedger(editingId ?? "");
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
+  useEffect(() => setFilter(scope === "money" ? "outflow" : "all"), [scope]);
   const visible =
     scope === "money"
       ? ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === "category" && (ledger.categoryType === filter || (!ledger.categoryType && filter === "outflow")))
