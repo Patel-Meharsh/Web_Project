@@ -134,13 +134,13 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
           entriesPage,
           api.ledgers[":id"].entries.$get({ param: { id }, query: pageParams(query) }),
         ),
-      create: async (input) =>
-        (
-          await read(
-            createEntryOutput,
-            api.ledgers[":id"].entries.$post({ param: { id: input.ledgerId }, json: input }),
-          )
-        ).entry,
+      create: async (input) => {
+        const result = await read(
+          createEntryOutput,
+          api.ledgers[":id"].entries.$post({ param: { id: input.ledgerId }, json: input }),
+        );
+        return { ...result.entry, budgetAlerts: result.budgetAlerts };
+      },
     },
     attachments: {
       async upload(ledgerId, file) {
