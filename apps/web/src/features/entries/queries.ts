@@ -62,6 +62,8 @@ export function useCreateEntry(ledgerId: string) {
         categoryTag: data.categoryTag ?? null,
         createdBy,
         createdAt: new Date().toISOString(),
+        recurringRuleId: null,
+        recurringLabel: null,
         version: 1,
         shares: data.shares,
         attachments,
