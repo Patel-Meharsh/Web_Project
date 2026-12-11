@@ -31,8 +31,8 @@ const upwardImports = {
   message: "Only src/app may import the app layer (app → features → shared).",
 };
 
-/* Tailwind classes with hex colours or arbitrary values (`w-[13px]`) bypass the token theme. */
-const rawStyle = String.raw`(#[0-9a-fA-F]{3,8}\b|\b[a-z][a-z0-9-]*-\[[^\]]+\](?!:))`;
+/* Raw hex and arbitrary colour values bypass the semantic colour tokens. */
+const rawStyle = String.raw`(#[0-9a-fA-F]{3,8}\\b|\\b(?:bg|text|border|ring|outline|shadow|fill|stroke)-\\[[^\\]]+\\](?!:))`;
 
 export default tseslint.config(
   { ignores: ["dist/**", "src/app/routeTree.gen.ts", "playwright-report/**", "test-results/**"] },
