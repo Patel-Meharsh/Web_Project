@@ -9,7 +9,7 @@ export function LedgerAvatar({
   ledger,
   className,
 }: {
-  ledger: Pick<LedgerListItem, "id" | "kind" | "name" | "icon">;
+  ledger: Pick<LedgerListItem, "id" | "kind" | "name" | "icon" | "color">;
   className?: string;
 }) {
   if (ledger.icon) {
@@ -18,7 +18,7 @@ export function LedgerAvatar({
         aria-hidden
         className={cn(
           "flex size-10.5 shrink-0 items-center justify-center rounded-full text-xl",
-          "bg-surface-raised border border-border/70",
+          "border border-border/70",
           className,
         )}
       >
