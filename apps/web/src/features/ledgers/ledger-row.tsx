@@ -5,7 +5,9 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Money } from "@/shared/ui/money";
 import { Link } from "@tanstack/react-router";
-import { PencilIcon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Button } from "@/shared/ui/button";
 import { balanceTone } from "./balance-tone";
 import { LedgerAvatar } from "./ledger-avatar";
 
@@ -80,7 +82,25 @@ export function LedgerRow({
         )}
       </div>
     </Link>
-    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} title={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface-raised/70 text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><PencilIcon className="size-4" aria-hidden /></button>}
+    {onEdit && ledger.kind === "category" && (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={
+          <Button type="button" variant="ghost" size="icon" aria-label={"More options for " + ledger.name}
+            className="mr-3 ml-2 size-9 shrink-0 rounded-xl text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+            onClick={(event) => event.stopPropagation()}>
+            <MoreHorizontalIcon className="size-5" />
+          </Button>
+        } />
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={onEdit}>
+            <PencilIcon /> Edit category
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onEdit} className="text-destructive focus:text-destructive">
+            <Trash2Icon /> Delete category…
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )}
     </div>
   );
 }
