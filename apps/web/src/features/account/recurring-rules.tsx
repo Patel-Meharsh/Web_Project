@@ -10,11 +10,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import {
-  useDeleteRecurringRule,
-  useRecurringRules,
-  useUpdateRecurringRule,
-} from "@/features/entries/queries";
+import { useDeleteRecurringRule, useRecurringRules, useUpdateRecurringRule } from "@/features/entries";
 import { PencilIcon, PauseIcon, PlayIcon, Repeat2Icon, Trash2Icon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
