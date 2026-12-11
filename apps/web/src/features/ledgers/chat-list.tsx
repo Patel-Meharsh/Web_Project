@@ -96,8 +96,8 @@ export function ChatList({
         : FILTERS;
 
   return (
-    <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
-      <header className="flex items-center gap-3 px-6 pb-5 pt-12">
+    <section className={cn("flex min-h-0 min-w-0 w-full flex-col", className)} aria-label="Ledgers">
+      <header className="flex items-center gap-3 px-4 pb-4 pt-7 sm:px-5 sm:pb-5 sm:pt-9 lg:px-6 lg:pt-7">
         <div className="min-w-0 flex-1">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary/90">
             {scope === "money" ? "PERSONAL FINANCE" : scope === "splitshare" ? "YOUR SHARED SPACE" : "YOUR WORKSPACE"}
@@ -111,7 +111,7 @@ export function ChatList({
         </div>
         {navigation}
       </header>
-      {filters.length > 0 && <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
+      {filters.length > 0 && <div className="flex min-w-0 gap-2 overflow-x-auto px-4 pb-3 sm:px-5 lg:px-5" role="toolbar" aria-label="Filter">
         {filters.map((f) => (
           <button
             key={f.value}
@@ -124,12 +124,12 @@ export function ChatList({
           </button>
         ))}
       </div>}
-      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"},{value:"custom",label:"Custom"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-8 shrink-0 rounded-full border border-border/70 bg-surface/50 px-3.5 text-xs font-medium text-muted-foreground transition-all hover:bg-surface-raised aria-pressed:border-primary/25 aria-pressed:bg-primary/12 aria-pressed:text-primary">{item.label}</button>)}</div>}
-      {scope === "money" && period === "custom" && <div className="flex items-center gap-2 px-5 pb-3">
+      {scope === "money" && <div className="flex min-w-0 gap-2 overflow-x-auto px-4 pb-3 sm:px-5" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"},{value:"custom",label:"Custom"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-8 shrink-0 rounded-full border border-border/70 bg-surface/50 px-3.5 text-xs font-medium text-muted-foreground transition-all hover:bg-surface-raised aria-pressed:border-primary/25 aria-pressed:bg-primary/12 aria-pressed:text-primary">{item.label}</button>)}</div>}
+      {scope === "money" && period === "custom" && <div className="flex min-w-0 items-center gap-2 px-4 pb-3 sm:px-5">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">From<input type="date" value={rangeStart} max={rangeEnd} onChange={(event) => setRangeStart(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">To<input type="date" value={rangeEnd} min={rangeStart} max={today} onChange={(event) => setRangeEnd(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
       </div>}
-      <div className="flex items-center gap-2 px-5 pb-4 pt-2">
+      <div className="flex min-w-0 items-center gap-2 px-4 pb-4 pt-2 sm:px-5">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
@@ -188,7 +188,7 @@ export function ChatList({
         </Empty>
       ) : (
         <Virtuoso
-          className="flex-1 overscroll-contain"
+          className="min-w-0 flex-1 overscroll-contain"
           data={orderedVisible}
           computeItemKey={(_, ledger) => ledger.id}
           itemContent={(_, ledger) => (
@@ -198,7 +198,7 @@ export function ChatList({
       )}
 
       {scope === "money" && filter === "outflow" && (visible?.length ?? 0) > 0 && (period === "this-month" || period === "last-month") && (
-        <footer className="mx-5 mb-5 mt-3 rounded-[18px] border border-border/70 bg-surface/90 px-4 py-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+        <footer className="mx-4 mb-4 mt-3 rounded-[18px] sm:mx-5 sm:mb-5 border border-border/70 bg-surface/90 px-4 py-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           <div className="mb-3 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
             <Money amount={totalBudget} currency="INR" className="font-semibold" />
