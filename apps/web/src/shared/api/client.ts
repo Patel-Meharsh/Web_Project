@@ -32,7 +32,7 @@ export interface ApiClient {
     update(input: ProfileUpdateInput): Promise<ProfileOutput["profile"]>;
   };
   ledgers: {
-    list(): Promise<LedgerListItem[]>;
+    list(period?: string): Promise<LedgerListItem[]>;
     get(ledgerId: string): Promise<LedgerDetail>;
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;

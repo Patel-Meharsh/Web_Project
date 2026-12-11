@@ -51,7 +51,8 @@ export function ChatList({
   scope?: Scope;
 }) {
   const myId = useMyId();
-  const ledgers = useLedgers();
+  const [period, setPeriod] = useState("this-month");
+  const ledgers = useLedgers(scope === "money" ? period : "this-month");
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
@@ -106,6 +107,7 @@ export function ChatList({
           </button>
         ))}
       </div>}
+      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-7 shrink-0 rounded-input bg-surface px-3 text-xs aria-pressed:bg-chip-active">{item.label}</button>)}</div>}
       <div className="flex gap-2 px-5 pb-2">
         <button
           type="button"

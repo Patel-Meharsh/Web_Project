@@ -100,7 +100,7 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         (await read(profileOutput, api.profile.$patch({ json: input }))).profile,
     },
     ledgers: {
-      list: async () => (await read(ledgerList, api.ledgers.$get())).ledgers,
+      list: async (period) => (await read(ledgerList, api.ledgers.$get({ query: { period } })).ledgers,
       get: async (id) =>
         (await read(ledgerDetailOutput, api.ledgers[":id"].$get({ param: { id } }))).ledger,
       create: async (input) =>
