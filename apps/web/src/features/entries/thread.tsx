@@ -86,7 +86,7 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory }: { ledger: Le
       ? "Personal category"
       : ledger.members.map((m) => m.name.split(" ")[0]).join(", ");
   return (
-    <header className="bg-surface pt-safe">
+    <header className="min-w-0 bg-surface pt-safe">
       <div className="flex items-center gap-2 px-2 py-2 lg:px-4">
         {!isDesktop && (
           <Button
@@ -108,7 +108,7 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory }: { ledger: Le
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options"><MoreHorizontalIcon /></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem onClick={onEditCategory}><PencilIcon /> Edit category</DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="text-destructive focus:text-destructive"><Trash2Icon /> Delete category</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+        {ledger.kind === "category" && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label="Category options" className="shrink-0 rounded-xl transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-5" /></Button>} /><DropdownMenuContent align="end" sideOffset={8} className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"><DropdownMenuItem onClick={onEditCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-white hover:bg-white/10 focus:bg-white/10"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit category</span></DropdownMenuItem><DropdownMenuItem onClick={onDeleteCategory} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive hover:bg-destructive/15 focus:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete category</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         {ledger.kind === "group" && canShare() && (
           <Button
             variant="ghost"
@@ -199,7 +199,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const layout = ledger.data.kind === "category" ? "transactions" : "chat";
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label={ledger.data.name}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
       <ThreadHeader ledger={ledger.data} onEditCategory={() => setCategoryEditOpen(true)} onDeleteCategory={async () => { if (!window.confirm("Delete this category? Transactions will be kept. You can undo for 5 seconds.")) return; try { const result = await archiveCategory.mutateAsync(ledgerId); toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", { duration: 5000, action: { label: "Undo", onClick: () => { void restoreCategory.mutateAsync(ledgerId); } } }); void navigate({ to: "/" }); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete category"); } }} />
 
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
