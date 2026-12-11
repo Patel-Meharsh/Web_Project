@@ -31,7 +31,7 @@ const dateInput = (date: Date) => {
 };
 const dateLabel = (date: Date) =>
   date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const firstName = (name: string | undefined) => name?.trim().split(/\\s+/)[0] || "there";
+const firstName = (name: string | undefined) => name?.trim().split(/\s+/)[0] || "there";
 const COLORS = [
   "var(--cf-color-accent-gold)",
   "var(--cf-color-accent-blue)",
