@@ -155,13 +155,15 @@ export function recurringRoutes({ db }: AppDeps) {
         const timezone = input.timezone ?? current.timezone;
         const endDate = input.endDate === undefined ? current.end_date : input.endDate;
         const occurrenceLimit = input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
+        if (endDate && endDate < current.start_date) badRequest("End date must be on or after the start date");
         const now = new Date();
         const nextRun = input.schedule || input.timezone || (input.status === "active" && current.status === "paused")
           ? nextRecurringAt(schedule, now, timezone)
           : current.next_run_at;
         const limitReached = occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
         const ended = Boolean(endDate && localDateString(now, timezone) > endDate);
-        const nextStatus = limitReached || ended ? "completed" : input.status ?? current.status;
+        const nextPastEnd = Boolean(endDate && nextRun && localDateString(nextRun, timezone) > endDate);
+        const nextStatus = limitReached || ended || nextPastEnd ? "completed" : input.status ?? current.status;
         await trx.updateTable("recurring_rules").set({
           ...(input.amount !== undefined ? { amount_minor: input.amount.toString() } : {}),
           ...(input.note !== undefined ? { note: input.note } : {}),
