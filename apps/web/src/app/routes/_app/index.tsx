@@ -135,8 +135,8 @@ function Home() {
       return { ...ledger, total };
     }).filter((row) => row.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0);
     if (rows.length <= 8) return rows;
-    const visible = rows.slice(0, 7);
-    const other = rows.slice(7).reduce((sum, row) => sum + row.total, 0n);
+    const visible = rows.slice(0, 8);
+    const other = rows.slice(8).reduce((sum, row) => sum + row.total, 0n);
     return [...visible, { id: "other", name: "Other", icon: null, total: other, kind: "category" as const, currency, categoryType: type }];
   };
   const breakdown = categoryTotals(breakdownType);
@@ -209,7 +209,14 @@ function Home() {
         const replacements: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
         return value.replace(/[&<>"']/g, (char) => replacements[char] ?? char);
       };
-      const tableRows = rows.map((row) => `<tr><td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.note)}</td><td class="amount">${escapeHtml(row.amount)}</td></tr>`).join("");
+      const sectionTable = (title: string, selected: typeof rows) => {
+        const sectionRows = selected.map((row) => `<tr><td>${escapeHtml(row.date)}</td><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.note)}</td><td class="amount">${escapeHtml(row.amount)}</td></tr>`).join("");
+        const subtotal = selected.reduce((sum, row) => sum + row.amountMinor, 0n);
+        return `<h2>${title}</h2><table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="amount">Amount</th></tr></thead><tbody>${sectionRows || '<tr><td colspan="4">No entries</td></tr>'}</tbody><tfoot><tr><th colspan="3">Subtotal</th><th class="amount">${escapeHtml(formatMoney(subtotal, currency))}</th></tr></tfoot></table>`;
+      };
+      const inflowRows = rows.filter((row) => row.type === "inflow" && row.categoryType !== "savings");
+      const outflowRows = rows.filter((row) => row.type === "outflow" && row.categoryType !== "savings");
+      const savingsRows = rows.filter((row) => row.categoryType === "savings" || row.type === "saving");
       const printWindow = window.open("", "_blank", "width=900,height=700");
       if (!printWindow) return;
       printWindow.document.write(`<!doctype html><html><head><title>Cashflow report</title><style>
@@ -221,7 +228,7 @@ function Home() {
         @media print{body{padding:0}.total{break-inside:avoid}}
       </style></head><body><h1>Cashflow report</h1><p class="muted">${escapeHtml(profile.data?.name ?? "Account")} · ${escapeHtml(reportFrom)} to ${escapeHtml(reportTo)}</p>
       <div class="totals"><div class="total">Inflow<b>${escapeHtml(formatMoney(inflow, currency))}</b></div><div class="total">Outflow<b>${escapeHtml(formatMoney(outflow, currency))}</b></div><div class="total">Savings<b>${escapeHtml(formatMoney(savings, currency))}</b></div><div class="total">Net<b>${escapeHtml(formatMoney(netAmount, currency))}</b></div></div>
-      <table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="amount">Amount</th></tr></thead><tbody>${tableRows}</tbody></table>
+       ${sectionTable("Inflow", inflowRows)} ${sectionTable("Outflow", outflowRows)} ${sectionTable("Savings", savingsRows)}
       <script>window.addEventListener('load',()=>window.print())</script></body></html>`);
       printWindow.document.close();
     }
