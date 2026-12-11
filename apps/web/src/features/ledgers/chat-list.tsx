@@ -82,7 +82,7 @@ export function ChatList({
         return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
       })
     : visible;
-  const budgetRows = scope === "money" && filter === "outflow" && period === "this-month" ? (visible ?? []) : [];
+  const budgetRows = scope === "money" && filter === "outflow" && (period === "this-month" || period === "last-month") ? (visible ?? []) : [];
   const totalBudget = budgetRows.reduce((sum, item) => sum + (item.monthlyBudgetMinor ?? 0n), 0n);
   const moneySpent = budgetRows.reduce((sum, item) => sum + (item.myBalance < 0n ? -item.myBalance : 0n), 0n);
   const budgetBalance = totalBudget - moneySpent;
@@ -190,7 +190,7 @@ export function ChatList({
         />
       )}
 
-      {scope === "money" && filter === "outflow" && period === "this-month" && totalBudget > 0n && (
+      {scope === "money" && filter === "outflow" && (period === "this-month" || period === "last-month") && totalBudget > 0n && (
         <footer className="border-t bg-surface px-5 py-4">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
