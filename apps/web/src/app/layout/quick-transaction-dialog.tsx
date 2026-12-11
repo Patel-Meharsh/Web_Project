@@ -114,6 +114,7 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
         kind={type === "inflow" ? "inflow" : type === "savings" ? "saving" : "outflow"}
         amount={amount}
         note={note}
+        onCreated={() => { onOpenChange(false); setAmount(""); setNote(""); }}
       />}
     </>
   );
