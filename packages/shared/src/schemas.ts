@@ -71,7 +71,7 @@ export const recurringFrequency = z.enum(["daily", "weekly", "monthly", "yearly"
 export const recurringSchedule = z.discriminatedUnion("frequency", [
   z.object({ frequency: z.literal("daily") }),
   z.object({ frequency: z.literal("weekly"), weekday: z.number().int().min(0).max(6) }),
-  z.object({ frequency: z.literal("monthly"), dayOfMonth: z.number().int().min(1).max(31).optional(), lastDay: z.boolean().default(false) }).refine((v) => v.lastDay || v.dayOfMonth !== undefined, "Choose a day of the month"),
+  z.object({ frequency: z.literal("monthly"), dayOfMonth: z.number().int().min(1).max(31).default(1), lastDay: z.boolean().default(false) }),
   z.object({ frequency: z.literal("yearly"), month: z.number().int().min(1).max(12), dayOfMonth: z.number().int().min(1).max(31) }),
 ]);
 export const createRecurringRuleInput = z.object({
