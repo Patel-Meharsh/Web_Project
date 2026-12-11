@@ -282,7 +282,8 @@ export function recurringRoutes({ db }: AppDeps) {
         const row = await getRule(db, id, ownerId);
         if (!row) throw new HTTPException(404, { message: "recurring rule not found" });
         return c.json({ rule: serializeRule(row) }, 200);
-    })
+      },
+    )
     .delete("/:id", async (c) => {
       const deleted = await db
         .deleteFrom("recurring_rules")
