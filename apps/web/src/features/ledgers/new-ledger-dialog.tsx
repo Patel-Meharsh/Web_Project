@@ -146,9 +146,9 @@ export function NewLedgerDialog({
             </ToggleGroup>
             <Input value={presetSearch} onChange={(e) => setPresetSearch(e.target.value)} placeholder="Search categories…" autoComplete="off" />
             <div className="grid grid-cols-2 gap-2">
-              {presets.map((name) => <Button key={name} type="button" variant="outline" className="justify-start" onClick={() => { form.setValue("name", name); setPresetStep(false); }}>{name}</Button>)}
+              {presets.map((name) => <Button key={name} type="button" variant="outline" className="justify-start" onClick={() => { form.setValue("name", name, { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>{name}</Button>)}
             </div>
-            <Button type="button" onClick={() => { form.setValue("name", ""); setPresetStep(false); }}>+ Category</Button>
+            <Button type="button" onClick={() => { form.setValue("name", "", { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>+ Category</Button>
           </>
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-6">
