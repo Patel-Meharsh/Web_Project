@@ -78,7 +78,7 @@ export function ChatList({
         </h1>
         {navigation}
       </header>
-      <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
+      {filters.length > 0 && <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
         {filters.map((f) => (
           <button
             key={f.value}
@@ -90,7 +90,7 @@ export function ChatList({
             {f.label}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="flex gap-2 px-5 pb-2">
         <button
           type="button"
@@ -109,11 +109,11 @@ export function ChatList({
         </button>
         <Button
           className="h-12.5 rounded-input px-4 text-base font-bold"
-          aria-label="New ledger"
+          aria-label={scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
           onClick={() => setNewOpen(true)}
         >
           <PlusIcon data-icon="inline-start" />
-          New
+          {scope === "money" ? "New category" : "New"}
         </Button>
       </div>
 
@@ -139,7 +139,7 @@ export function ChatList({
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No ledgers yet</EmptyTitle>
-            <EmptyDescription>Start one for a category, a friend or a trip.</EmptyDescription>
+            <EmptyDescription>{scope === "money" ? "Create a category to organise your personal income and spending." : scope === "splitshare" ? "Add a friend or create a group to start sharing expenses." : "Start a category, a friend ledger or a group."}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setNewOpen(true)}>
@@ -165,7 +165,7 @@ export function ChatList({
         onOpenChange={setSearchOpen}
         onNewLedger={() => setNewOpen(true)}
       />
-      <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} />
+      <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} scope={scope} />
     </section>
   );
 }

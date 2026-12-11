@@ -36,16 +36,20 @@ const KINDS = [
 export function NewLedgerDialog({
   open,
   onOpenChange,
+  scope = "all",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  scope?: "all" | "money" | "splitshare";
 }) {
   const navigate = useNavigate();
   const createLedger = useCreateLedger();
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: "", kind: "category", icon: "" },
+    defaultValues: { name: "", kind: scope === "splitshare" ? "friend" : "category", icon: "" },
   });
+
+  const allowedKinds = scope === "money" ? KINDS.filter((kind) => kind.value === "category") : scope === "splitshare" ? KINDS.filter((kind) => kind.value !== "category") : KINDS;
 
   const onSubmit = form.handleSubmit(async (values) => {
     const ledger = await createLedger.mutateAsync({
@@ -65,13 +69,13 @@ export function NewLedgerDialog({
       <DialogContent>
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
           <DialogHeader>
-            <DialogTitle>New ledger</DialogTitle>
+            <DialogTitle>{scope === "money" ? "New category" : scope === "splitshare" ? "New Splitshare ledger" : "New ledger"}</DialogTitle>
             <DialogDescription>
-              A category for your own money, a friend, or a group to split with.
+              {scope === "money" ? "Create a category to organise your personal money." : scope === "splitshare" ? "Start a friend ledger or create a group to split expenses." : "A category for your own money, a friend, or a group to split with."}
             </DialogDescription>
           </DialogHeader>
           <FieldGroup>
-            <Controller
+            {allowedKinds.length > 1 && <Controller
               control={form.control}
               name="kind"
               render={({ field }) => (
@@ -86,7 +90,7 @@ export function NewLedgerDialog({
                       if (next.success) field.onChange(next.data);
                     }}
                   >
-                    {KINDS.map((kind) => (
+                    {allowedKinds.map((kind) => (
                       <ToggleGroupItem key={kind.value} value={kind.value} className="flex-1">
                         {kind.label}
                       </ToggleGroupItem>
@@ -94,13 +98,13 @@ export function NewLedgerDialog({
                   </ToggleGroup>
                 </Field>
               )}
-            />
+            />}
             <Field data-invalid={!!form.formState.errors.name || undefined}>
               <FieldLabel htmlFor="ledger-name">Name</FieldLabel>
               <Input
                 id="ledger-name"
                 autoComplete="off"
-                placeholder="Goa Trip, Rent, Priya…"
+                placeholder={scope === "money" ? "e.g. Food, Salary, Travel…" : scope === "splitshare" ? "Friend or group name…" : "Goa Trip, Rent, Priya…"}
                 aria-invalid={!!form.formState.errors.name || undefined}
                 {...form.register("name")}
               />
@@ -119,7 +123,7 @@ export function NewLedgerDialog({
           <DialogFooter>
             <Button type="submit" disabled={createLedger.isPending}>
               {createLedger.isPending && <Spinner data-icon="inline-start" />}
-              Create ledger
+              {scope === "money" ? "Create category" : "Create ledger"}
             </Button>
           </DialogFooter>
         </form>

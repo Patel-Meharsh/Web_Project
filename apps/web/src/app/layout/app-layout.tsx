@@ -1,5 +1,5 @@
 import { useSession } from "@/features/auth";
-import { ChatList } from "@/features/ledgers";
+import { ChatList, useLedgers } from "@/features/ledgers";
 import { isNativeShell } from "@/shared/bridge";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
@@ -15,13 +15,13 @@ const DESKTOP_LINKS = [
   { to: "/account", label: "Account", icon: UserIcon },
 ] as const;
 
-function DesktopNav() {
+function DesktopNav({ activeSection }: { activeSection?: "money" | "splitshare" }) {
   const pathname = useLocation({ select: (location) => location.pathname });
 
   return (
     <nav aria-label="Main" className="flex w-full flex-col gap-1.5 p-3">
       {DESKTOP_LINKS.map(({ to, label, icon: Icon }) => {
-        const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+        const active = to === "/" ? pathname === "/" : to === "/money" && activeSection === "money" ? true : to === "/splitshare" && activeSection === "splitshare" ? true : pathname.startsWith(to);
         return (
           <Link
             key={to}
@@ -43,6 +43,7 @@ export function AppLayout() {
   const session = useSession();
   const isDesktop = useIsDesktop();
   const pathname = useLocation({ select: (location) => location.pathname });
+  const ledgers = useLedgers();
 
   if (!session) return <Navigate to="/login" />;
 
@@ -51,11 +52,14 @@ export function AppLayout() {
       pathname.startsWith("/money") ||
       pathname.startsWith("/splitshare") ||
       pathname.startsWith("/l/");
-    const scope = pathname.startsWith("/splitshare")
+    const selectedLedgerId = pathname.startsWith("/l/") ? pathname.split("/")[2] : undefined;
+    const selectedLedger = ledgers.data?.find((ledger) => ledger.id === selectedLedgerId);
+    const scope = pathname.startsWith("/splitshare") || selectedLedger?.kind === "friend" || selectedLedger?.kind === "group"
       ? "splitshare"
-      : pathname.startsWith("/money")
+      : pathname.startsWith("/money") || selectedLedger?.kind === "category"
         ? "money"
         : "all";
+    const activeSection = scope === "all" ? undefined : scope;
     return (
       <div className="flex h-full">
         <aside className="z-20 flex w-52 shrink-0 flex-col border-r bg-background">
@@ -63,7 +67,7 @@ export function AppLayout() {
             <span className="text-lg font-bold tracking-tight">Cashflow</span>
             <p className="mt-1 text-xs text-muted-foreground">Your money, in focus</p>
           </div>
-          <DesktopNav />
+          <DesktopNav activeSection={activeSection} />
         </aside>
         {showChatList && (
           <aside className="flex w-pane shrink-0 flex-col border-r bg-background">
