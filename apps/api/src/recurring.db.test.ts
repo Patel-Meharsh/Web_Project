@@ -30,7 +30,6 @@ describe.skipIf(!url)("recurring rules against Postgres", () => {
     await db.deleteFrom("ledgers").where("owner_id", "=", alice).execute();
     await db.deleteFrom("user").where("id", "in", [alice, bob]).execute();
     await db.destroy();
-    await pool.end();
   });
 
   it("creates, edits, pauses, resumes and deletes an owned rule without deleting past entries", async () => {
