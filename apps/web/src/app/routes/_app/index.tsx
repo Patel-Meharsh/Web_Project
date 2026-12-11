@@ -50,10 +50,17 @@ function Home() {
   const periodStart = period === "month" ? new Date(currentYear, currentMonth, 1) : period === "sixMonths" ? new Date(currentYear, currentMonth - 5, 1) : new Date(currentYear, currentMonth - 11, 1);
   const allEntries = categories.flatMap((ledger, index) => (entriesQueries[index]?.data?.entries ?? []).map((entry) => ({ ledger, entry })));
   const periodEntries = allEntries.filter(({ entry }) => { const date = new Date(entry.occurredAt); return date >= periodStart && date <= now; });
-  const totalFor = (type: "inflow" | "outflow" | "savings") => periodEntries.reduce((total, { ledger, entry }) => { if (ledger.categoryType !== type) return total; if (type === "inflow" && entry.kind !== "inflow") return total; if (type === "outflow" && entry.kind !== "outflow") return total; if (type === "savings" && entry.kind !== "outflow" && entry.kind !== "inflow") return total; return total + entry.amount; }, 0n);
+  const totalFor = (type: "inflow" | "outflow" | "savings") => periodEntries.reduce((total, { ledger, entry }) => {
+    // Transaction direction is authoritative for income and spending. Older categories
+    // may not have categoryType set, but their inflow/outflow entries must still count.
+    if (type === "inflow") return entry.kind === "inflow" ? total + entry.amount : total;
+    if (type === "outflow") return entry.kind === "outflow" ? total + entry.amount : total;
+    if (ledger.categoryType !== "savings") return total;
+    return entry.kind === "inflow" || entry.kind === "outflow" ? total + entry.amount : total;
+  }, 0n);
   const inflow = totalFor("inflow"); const outflow = totalFor("outflow"); const savings = totalFor("savings");
   const periodLabel = period === "month" ? "this month" : period === "sixMonths" ? "the last 6 months" : "the last 12 months";
-  const outflowCategories = categories.filter((ledger) => ledger.categoryType === "outflow").map((ledger) => ({ ...ledger, total: periodEntries.reduce((sum, item) => sum + (item.ledger.id === ledger.id && item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n) })).filter((ledger) => ledger.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0).slice(0, 6);
+  const outflowCategories = categories.map((ledger) => ({ ...ledger, total: periodEntries.reduce((sum, item) => sum + (item.ledger.id === ledger.id && item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n) })).filter((ledger) => ledger.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0).slice(0, 6);
   const maxCategory = outflowCategories.reduce((max, item) => item.total > max ? item.total : max, 0n) || 1n;
   const savingCategories = categories.filter((ledger) => ledger.categoryType === "savings").map((ledger) => ({ ...ledger, total: periodEntries.reduce((sum, item) => sum + (item.ledger.id === ledger.id && (item.entry.kind === "inflow" || item.entry.kind === "outflow") ? item.entry.amount : 0n), 0n) })).filter((ledger) => ledger.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0).slice(0, 4);
   const bucketCount = period === "month" ? 5 : period === "sixMonths" ? 6 : 12;
@@ -61,8 +68,8 @@ function Home() {
     const date = period === "month" ? new Date(currentYear, currentMonth, 1 + index * 7) : new Date(currentYear, currentMonth - (bucketCount - 1) + index, 1);
     const next = period === "month" ? new Date(currentYear, currentMonth, Math.min(1 + (index + 1) * 7, new Date(currentYear, currentMonth + 1, 0).getDate()) + 1) : new Date(date.getFullYear(), date.getMonth() + 1, 1);
     const items = allEntries.filter(({ entry }) => { const occurred = new Date(entry.occurredAt); return occurred >= date && occurred < next && occurred <= now; });
-    const incoming = items.reduce((sum, item) => sum + (item.ledger.categoryType === "inflow" && item.entry.kind === "inflow" ? item.entry.amount : 0n), 0n);
-    const outgoing = items.reduce((sum, item) => sum + (item.ledger.categoryType === "outflow" && item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n);
+    const incoming = items.reduce((sum, item) => sum + (item.entry.kind === "inflow" ? item.entry.amount : 0n), 0n);
+    const outgoing = items.reduce((sum, item) => sum + (item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n);
     return { label: period === "month" ? "Week " + (index + 1) : monthLabel(date), incoming, outgoing };
   });
   const maxTrend = trend.reduce((max, item) => { const value = item.incoming > item.outgoing ? item.incoming : item.outgoing; return value > max ? value : max; }, 0n) || 1n;
