@@ -172,7 +172,7 @@ export async function materializeDueRecurring(db: Kysely<DB>, now = new Date()):
           recurring_rule_id: rule.id,
           recurring_occurrence_at: nextRun,
           recurring_label: recurringLabel(schedule),
-        }).onConflict((oc) => oc.columns(["recurring_rule_id", "recurring_occurrence_at"]).doNothing())
+        }).onConflict((oc) => oc.column("idempotency_key").doNothing())
           .returning("id").executeTakeFirst();
 
         if (inserted) {
