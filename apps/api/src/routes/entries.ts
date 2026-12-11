@@ -317,16 +317,21 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
           throw new HTTPException(403, { message: "only the category owner can clear transactions" });
         }
-        const result = await trx.updateTable("entries").set({ deleted_at: sql<Date>`now()` })
+        const deletedAt = new Date();
+        const result = await trx.updateTable("entries").set({ deleted_at: deletedAt })
           .where("ledger_id", "=", ledgerId).where("deleted_at", "is", null)
           .where("kind", "in", ["inflow", "outflow", "note"])
           .executeTakeFirst();
-        return Number(result.numUpdatedRows);
+        await trx.updateTable("ledgers")
+          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
+          .where("id", "=", ledgerId).execute();
+        return { count: Number(result.numUpdatedRows), deletedAt: deletedAt.toISOString() };
       });
-      return c.json({ deletedCount: count }, 200);
+      return c.json({ deletedCount: count.count, deletedAt: count.deletedAt }, 200);
     })
     .post("/:id/entries/restore-clear", validate("param", ledgerParam), async (c) => {
       const { id: ledgerId } = c.req.valid("param");
+      const body = z.object({ deletedAt: z.iso.datetime() }).parse(await c.req.json());
       const userId = c.get("user").id;
       const count = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
@@ -337,6 +342,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         }
         const result = await trx.updateTable("entries").set({ deleted_at: null })
           .where("ledger_id", "=", ledgerId)
+          .where("deleted_at", "=", new Date(body.deletedAt))
           .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
           .executeTakeFirst();
         return Number(result.numUpdatedRows);
