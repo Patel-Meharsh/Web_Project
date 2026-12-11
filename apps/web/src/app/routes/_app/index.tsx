@@ -1,7 +1,7 @@
 import { useApi } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -53,6 +53,7 @@ const PERIODS: { value: Period; label: string }[] = [
 
 function Home() {
   const api = useApi();
+  const navigate = useNavigate();
   const [period, setPeriod] = useState<Period>("month");
   const [customFrom, setCustomFrom] = useState(() =>
     dateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
@@ -576,7 +577,7 @@ function Home() {
               <div className="mt-4 rounded-xl bg-muted/60 p-4">
                 <p className="text-sm text-muted-foreground">Net balance</p>
                 <p
-                  className={`mt-1 text-2xl font-bold tabular-nums ${net >= 0n ? "text-primary" : "text-destructive"}`}
+                  className={`mt-1 text-2xl font-bold tabular-nums ${net >= 0n ? "text-inflow" : "text-outflow"}`}
                 >
                   {formatMoney(net, currency)}
                 </p>
@@ -623,6 +624,12 @@ function Home() {
                           outerRadius="88%"
                           paddingAngle={2}
                           stroke="none"
+                          onClick={(_, index) => {
+                            const selected = breakdown[index];
+                            if (selected && selected.id !== "other") {
+                              void navigate({ to: "/l/$ledgerId", params: { ledgerId: selected.id } });
+                            }
+                          }}
                         >
                           {breakdown.map((item, index) => (
                             <Cell key={item.id} fill={COLORS[index % COLORS.length]} />
@@ -739,13 +746,13 @@ function Home() {
                   <div className="flex h-36 w-full items-end justify-center gap-1 rounded-lg bg-muted/30 px-1">
                     <div
                       className="w-3 rounded-t-md bg-inflow sm:w-5"
-                      style={{ height: `${Math.max(3, Number((item.inflow * 100n) / maxTrend))}%` }}
+                      style={{ height: `${item.inflow > 0n ? Math.max(3, Number((item.inflow * 100n) / maxTrend)) : 0}%` }}
                       title={`Inflow ${formatMoney(item.inflow, currency)}`}
                     />
                     <div
                       className="w-3 rounded-t-md bg-outflow sm:w-5"
                       style={{
-                        height: `${Math.max(3, Number((item.outflow * 100n) / maxTrend))}%`,
+                        height: `${item.outflow > 0n ? Math.max(3, Number((item.outflow * 100n) / maxTrend)) : 0}%`,
                       }}
                       title={`Outflow ${formatMoney(item.outflow, currency)}`}
                     />
