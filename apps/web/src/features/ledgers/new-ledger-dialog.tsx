@@ -139,7 +139,7 @@ export function NewLedgerDialog({
       color: ledger?.color ?? COLORS[0],
       description: ledger?.description ?? "",
       budget: ledger?.monthlyBudgetMinor
-        ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2)
+        ? money.toNumber(ledger.monthlyBudgetMinor, ledger.currency).toString()
         : "",
     });
   }, [ledger, open, form, scope]);
