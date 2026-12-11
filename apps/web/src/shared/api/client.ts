@@ -49,8 +49,8 @@ export interface ApiClient {
     update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>;
     delete(ledgerId: string, entryId: string): Promise<void>;
     restore(ledgerId: string, entryId: string): Promise<void>;
-    clear(ledgerId: string): Promise<number>;
-    restoreClear(ledgerId: string): Promise<number>; 
+    clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
+    restoreClear(ledgerId: string, deletedAt: string): Promise<number>; 
   };
   attachments: {
     upload(ledgerId: string, file: File): Promise<Attachment>;
