@@ -79,6 +79,7 @@ export interface Entries {
   occurred_at: Timestamp;
   recurring_rule_id: string | null;
   recurring_occurrence_at: Timestamp | null;
+  recurring_label: string | null;
   seq: Generated<Int8>;
   version: Generated<number>;
 }
