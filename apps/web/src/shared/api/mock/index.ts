@@ -38,6 +38,7 @@ export function createMockApi({
   db = createSeed(),
 }: MockApiOptions = {}): ApiClient {
   const uploads = new Map<string, Attachment>();
+  const archived = new Map<string, MockLedger>();
   let session: Session | null = signedIn
     ? { user: { id: db.me.id, name: db.me.name, phoneNumber: db.me.phone } }
     : null;
@@ -91,8 +92,10 @@ export function createMockApi({
       kind: ledger.kind,
       name: ledger.name,
       icon: ledger.icon,
-      color: null,
-      categoryType: null,
+      color: ledger.color ?? null,
+      categoryType: ledger.categoryType ?? null,
+      description: ledger.description ?? null,
+      monthlyBudgetMinor: ledger.monthlyBudgetMinor ?? null,
       currency: ledger.currency,
       muted: false,
       lastEntryAt: last?.createdAt ?? null,
@@ -168,7 +171,7 @@ export function createMockApi({
       },
     },
     ledgers: {
-      async list() {
+      async list(_period) {
         requireSession();
         const all = [...db.ledgers.values()].sort((a, b) =>
           lastActivity(b).localeCompare(lastActivity(a)),
@@ -187,6 +190,10 @@ export function createMockApi({
           kind: data.kind,
           name: data.name,
           icon: data.icon ?? null,
+          color: data.color ?? null,
+          categoryType: data.categoryType ?? (data.kind === "category" ? "outflow" : null),
+          description: data.description ?? null,
+          monthlyBudgetMinor: data.monthlyBudgetMinor ? BigInt(data.monthlyBudgetMinor) : null,
           currency: data.currency,
           memberIds: [db.me.id, ...data.memberIds.filter((id) => id !== db.me.id)],
           unreadCount: 0,
@@ -194,6 +201,29 @@ export function createMockApi({
         db.ledgers.set(ledger.id, ledger);
         db.entries.set(ledger.id, []);
         return wait(detail(ledger));
+      },
+      async updateCategory(ledgerId, input) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "category") throw new ApiError(400, "Only categories can be edited");
+        Object.assign(ledger, { name: input.name, categoryType: input.categoryType, icon: input.icon ?? ledger.icon, color: input.color ?? ledger.color, description: input.description ?? null, monthlyBudgetMinor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null });
+        return wait(detail(ledger));
+      },
+      async archiveCategory(ledgerId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "category") throw new ApiError(400, "Only categories can be deleted");
+        archived.set(ledgerId, ledger);
+        db.ledgers.delete(ledgerId);
+        return wait({ name: ledger.name, entryCount: entriesOf(ledgerId).length });
+      },
+      async restoreCategory(ledgerId) {
+        requireSession();
+        const ledger = archived.get(ledgerId);
+        if (!ledger) throw new ApiError(404, "Category not found");
+        db.ledgers.set(ledgerId, ledger);
+        archived.delete(ledgerId);
+        await wait(undefined);
       },
       async markRead(ledgerId) {
         requireSession();
@@ -237,7 +267,7 @@ export function createMockApi({
         const ledger = ledgerOf(data.ledgerId);
         const list = entriesOf(ledger.id);
         const existing = list.find((e) => e.id === data.idempotencyKey);
-        if (existing) return wait(existing);
+        if (existing) return wait({ ...existing, budgetAlerts: [] });
         const entry: Entry = overWire(entrySchema, {
           id: data.idempotencyKey,
           seq: String(++seq),
@@ -255,7 +285,7 @@ export function createMockApi({
           attachments: data.attachmentIds.flatMap((id) => uploads.get(id) ?? []),
         });
         db.entries.set(ledger.id, [...list, entry]);
-        return wait(entry);
+        return wait({ ...entry, budgetAlerts: [] });
       },
     },
     attachments: {
