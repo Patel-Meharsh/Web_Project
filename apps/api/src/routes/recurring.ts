@@ -216,72 +216,72 @@ export function recurringRoutes({ db }: AppDeps) {
       validate("param", recurringRuleParam),
       validate("json", updateInput),
       async (c) => {
-      const { id } = c.req.valid("param");
-      const ownerId = c.get("user").id;
-      const input = c.req.valid("json");
-      try {
-        if (input.timezone) new Intl.DateTimeFormat("en", { timeZone: input.timezone });
-      } catch {
-        badRequest("Choose a valid time zone");
-      }
+        const { id } = c.req.valid("param");
+        const ownerId = c.get("user").id;
+        const input = c.req.valid("json");
+        try {
+          if (input.timezone) new Intl.DateTimeFormat("en", { timeZone: input.timezone });
+        } catch {
+          badRequest("Choose a valid time zone");
+        }
 
-      await db.transaction().execute(async (trx) => {
-        const current = await trx
-          .selectFrom("recurring_rules")
-          .selectAll()
-          .where("id", "=", id)
-          .where("owner_id", "=", ownerId)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!current) throw new HTTPException(404, { message: "recurring rule not found" });
-        const schedule = input.schedule ?? (current.schedule as unknown as RecurringSchedule);
-        const timezone = input.timezone ?? current.timezone;
-        const endDate = input.endDate === undefined ? current.end_date : input.endDate;
-        const occurrenceLimit =
-          input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
-        if (endDate && endDate < current.start_date)
-          badRequest("End date must be on or after the start date");
-        const now = new Date();
-        const nextRun =
-          input.schedule ||
-          input.timezone ||
-          (input.status === "active" && current.status === "paused")
-            ? nextRecurringAt(schedule, now, timezone)
-            : current.next_run_at;
-        const limitReached =
-          occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
-        const ended = Boolean(endDate && localDateString(now, timezone) > endDate);
-        const nextPastEnd = Boolean(
-          endDate && nextRun && localDateString(nextRun, timezone) > endDate,
-        );
-        const nextStatus =
-          limitReached || ended || nextPastEnd ? "completed" : (input.status ?? current.status);
-        await trx
-          .updateTable("recurring_rules")
-          .set({
-            ...(input.amount !== undefined ? { amount_minor: input.amount.toString() } : {}),
-            ...(input.note !== undefined ? { note: input.note } : {}),
-            ...(input.schedule ? { schedule: input.schedule as never } : {}),
-            ...(input.timezone ? { timezone } : {}),
-            ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
-            ...(input.occurrenceLimit !== undefined
-              ? { occurrence_limit: input.occurrenceLimit }
-              : {}),
-            status: nextStatus,
-            next_run_at:
-              nextStatus === "completed"
-                ? null
-                : input.status === "paused"
-                  ? current.next_run_at
-                  : nextRun,
-            updated_at: now,
-          })
-          .where("id", "=", id)
-          .execute();
-      });
-      const row = await getRule(db, id, ownerId);
-      if (!row) throw new HTTPException(404, { message: "recurring rule not found" });
-      return c.json({ rule: serializeRule(row) }, 200);
+        await db.transaction().execute(async (trx) => {
+          const current = await trx
+            .selectFrom("recurring_rules")
+            .selectAll()
+            .where("id", "=", id)
+            .where("owner_id", "=", ownerId)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!current) throw new HTTPException(404, { message: "recurring rule not found" });
+          const schedule = input.schedule ?? (current.schedule as unknown as RecurringSchedule);
+          const timezone = input.timezone ?? current.timezone;
+          const endDate = input.endDate === undefined ? current.end_date : input.endDate;
+          const occurrenceLimit =
+            input.occurrenceLimit === undefined ? current.occurrence_limit : input.occurrenceLimit;
+          if (endDate && endDate < current.start_date)
+            badRequest("End date must be on or after the start date");
+          const now = new Date();
+          const nextRun =
+            input.schedule ||
+            input.timezone ||
+            (input.status === "active" && current.status === "paused")
+              ? nextRecurringAt(schedule, now, timezone)
+              : current.next_run_at;
+          const limitReached =
+            occurrenceLimit !== null && current.occurrences_created >= occurrenceLimit;
+          const ended = Boolean(endDate && localDateString(now, timezone) > endDate);
+          const nextPastEnd = Boolean(
+            endDate && nextRun && localDateString(nextRun, timezone) > endDate,
+          );
+          const nextStatus =
+            limitReached || ended || nextPastEnd ? "completed" : (input.status ?? current.status);
+          await trx
+            .updateTable("recurring_rules")
+            .set({
+              ...(input.amount !== undefined ? { amount_minor: input.amount.toString() } : {}),
+              ...(input.note !== undefined ? { note: input.note } : {}),
+              ...(input.schedule ? { schedule: input.schedule as never } : {}),
+              ...(input.timezone ? { timezone } : {}),
+              ...(input.endDate !== undefined ? { end_date: input.endDate } : {}),
+              ...(input.occurrenceLimit !== undefined
+                ? { occurrence_limit: input.occurrenceLimit }
+                : {}),
+              status: nextStatus,
+              next_run_at:
+                nextStatus === "completed"
+                  ? null
+                  : input.status === "paused"
+                    ? current.next_run_at
+                    : nextRun,
+              updated_at: now,
+            })
+            .where("id", "=", id)
+            .execute();
+        });
+        const row = await getRule(db, id, ownerId);
+        if (!row) throw new HTTPException(404, { message: "recurring rule not found" });
+        return c.json({ rule: serializeRule(row) }, 200);
     })
     .delete("/:id", async (c) => {
       const deleted = await db
