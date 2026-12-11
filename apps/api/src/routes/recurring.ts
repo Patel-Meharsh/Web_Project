@@ -16,6 +16,10 @@ import {
 const updateInput = updateRecurringRuleInput;
 const recurringRuleParam = z.object({ id: z.uuid() });
 
+function dateOnly(value: string | Date) {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+}
+
 function serializeRule(rule: {
   id: string;
   ledger_id: string;
@@ -26,8 +30,8 @@ function serializeRule(rule: {
   note: string | null;
   schedule: unknown;
   timezone: string;
-  start_date: string;
-  end_date: string | null;
+  start_date: string | Date;
+  end_date: string | Date | null;
   occurrence_limit: number | null;
   occurrences_created: number;
   next_run_at: Date | null;
@@ -45,8 +49,8 @@ function serializeRule(rule: {
     note: rule.note,
     schedule: rule.schedule,
     timezone: rule.timezone,
-    startDate: String(rule.start_date).slice(0, 10),
-    endDate: rule.end_date ? String(rule.end_date).slice(0, 10) : null,
+    startDate: dateOnly(rule.start_date),
+    endDate: rule.end_date ? dateOnly(rule.end_date) : null,
     occurrenceLimit: rule.occurrence_limit,
     occurrencesCreated: rule.occurrences_created,
     nextRunAt: rule.next_run_at?.toISOString() ?? null,
