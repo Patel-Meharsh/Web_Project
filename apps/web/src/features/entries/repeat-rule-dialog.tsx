@@ -57,6 +57,7 @@ export function RepeatRuleDialog({
 }) {
   const now = new Date();
   const [repeatAmount, setRepeatAmount] = useState(amount);
+  const [repeatKind, setRepeatKind] = useState<Kind>(kind);
   const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
   const [weekday, setWeekday] = useState(String(now.getDay()));
   const [monthDay, setMonthDay] = useState(String(now.getDate()));
@@ -71,8 +72,11 @@ export function RepeatRuleDialog({
   const parsedAmount = money.parse(repeatAmount, currency);
 
   useEffect(() => {
-    if (open) setRepeatAmount(amount);
-  }, [open, amount]);
+    if (open) {
+      setRepeatAmount(amount);
+      setRepeatKind(kind);
+    }
+  }, [open, amount, kind]);
   const schedule: Schedule =
     frequency === "daily"
       ? { frequency: "daily" }
@@ -87,7 +91,7 @@ export function RepeatRuleDialog({
     if (!parsedAmount || parsedAmount <= 0n) return;
     const input: CreateRecurringRuleInput = {
       ledgerId,
-      kind,
+      kind: repeatKind,
       amount: parsedAmount.toString(),
       currency,
       note: note.trim() || null,
@@ -143,6 +147,21 @@ export function RepeatRuleDialog({
             {repeatAmount.trim() !== "" && (!parsedAmount || parsedAmount <= 0n) && (
               <p className="text-xs text-destructive">Enter an amount greater than zero.</p>
             )}
+          </div>
+          <div className="grid gap-1.5">
+            <label className="text-sm font-medium" htmlFor="repeat-kind">
+              Transaction type
+            </label>
+            <select
+              id="repeat-kind"
+              className={field}
+              value={repeatKind}
+              onChange={(event) => setRepeatKind(event.target.value as Kind)}
+            >
+              <option value="inflow">Income</option>
+              <option value="outflow">Expense</option>
+              <option value="saving">Savings</option>
+            </select>
           </div>
           <div className="grid gap-1.5">
             <label className="text-sm font-medium" htmlFor="repeat-frequency">
