@@ -99,7 +99,7 @@ export function ChatList({
 
   return (
     <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
-      <header className="flex items-center gap-3 px-6 pb-5 pt-safe pt-7">
+      <header className="flex items-center gap-3 px-6 pb-5 pt-12">
         <div className="min-w-0 flex-1">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary/90">
             {scope === "money" ? "PERSONAL FINANCE" : scope === "splitshare" ? "YOUR SHARED SPACE" : "YOUR WORKSPACE"}

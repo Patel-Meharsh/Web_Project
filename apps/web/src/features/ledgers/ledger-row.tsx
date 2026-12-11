@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Money } from "@/shared/ui/money";
 import { Link } from "@tanstack/react-router";
+import { PencilIcon } from "lucide-react";
 import { balanceTone } from "./balance-tone";
 import { LedgerAvatar } from "./ledger-avatar";
 
@@ -79,7 +80,7 @@ export function LedgerRow({
         )}
       </div>
     </Link>
-    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="rounded-md px-2 py-2 text-sm text-muted-foreground opacity-100 transition-opacity hover:bg-surface-raised md:opacity-0 md:group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100">✎</button>}
+    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} title={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface-raised/70 text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><PencilIcon className="size-4" aria-hidden /></button>}
     </div>
   );
 }
