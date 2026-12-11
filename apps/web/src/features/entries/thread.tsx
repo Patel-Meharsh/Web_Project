@@ -69,6 +69,26 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
       {!category && <ChevronRightIcon className="size-5" aria-hidden />}
     </>
   );
+  if (category && ledger.categoryType === "outflow") {
+    const budget = ledger.monthlyBudgetMinor ?? 0n;
+    const remaining = budget - absoluteAmount;
+    return (
+      <div className="grid grid-cols-3 divide-x divide-border/70 border-t bg-surface px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-col gap-1 pr-3">
+          <span className="text-2xs text-muted-foreground">Budget</span>
+          {budget > 0n ? <Money amount={budget} currency={ledger.currency} className="truncate text-base font-semibold" /> : <span className="text-sm text-muted-foreground">Not set</span>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1 px-3">
+          <span className="text-2xs text-muted-foreground">Spent</span>
+          <Money amount={absoluteAmount} currency={ledger.currency} className="truncate text-base font-semibold text-amber-500" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1 pl-3">
+          <span className="text-2xs text-muted-foreground">Balance</span>
+          {budget > 0n ? <Money amount={remaining} currency={ledger.currency} className={cn("truncate text-base font-semibold", remaining < 0n ? "text-destructive" : "text-foreground")} /> : <span className="text-sm text-muted-foreground">—</span>}
+        </div>
+      </div>
+    );
+  }
   const className = "flex items-center justify-between border-t bg-surface px-5 py-3";
   return category ? (
     <div className={className}>{content}</div>
@@ -104,7 +124,7 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory, onClearTransac
             <ChevronLeftIcon className="size-6" />
           </Button>
         )}
-        {ledger.kind !== "category" && <LedgerAvatar ledger={ledger} className="size-11 text-xl" />}
+        <LedgerAvatar ledger={ledger} className="size-11 text-xl" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate text-xl font-bold" title={ledger.name}>
             {ledger.name}
