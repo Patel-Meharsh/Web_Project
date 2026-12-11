@@ -77,6 +77,11 @@ export function useCreateEntry(ledgerId: string) {
       });
     },
     onSuccess: (entry, { input }) => {
+      for (const alert of entry.budgetAlerts) {
+        toast.warning(alert.threshold + "% of category budget reached", {
+          description: "Spent ₹" + (Number(alert.spent) / 100).toLocaleString("en-IN") + " of ₹" + (Number(alert.budget) / 100).toLocaleString("en-IN"),
+        });
+      }
       queryClient.setQueryData<InfiniteData<EntriesPage>>(key, (current) =>
         replaceEntry(current, input.idempotencyKey, entry),
       );
