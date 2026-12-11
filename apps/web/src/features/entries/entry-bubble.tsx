@@ -24,7 +24,7 @@ import {
 import { motion } from "motion/react";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Tail path from crafter-station/whatsapp-components (MIT). */
@@ -121,14 +121,14 @@ function MyPosition({ entry, myId }: { entry: Entry; myId: string }) {
 }
 
 /** Personal-category entry: right-aligned green bubble, "Lunch ₹1,350", stamp below. */
-function TransactionBubble({ entry, pending, onEdit }: { entry: Entry; pending: boolean; onEdit?: (entry: Entry) => void }) {
+function TransactionBubble({ entry, pending, onEdit, onDelete }: { entry: Entry; pending: boolean; onEdit?: (entry: Entry) => void; onDelete?: (entry: Entry) => void }) {
   const inflow = entry.kind === "inflow";
   const Icon = inflow ? ArrowDownLeftIcon : ArrowUpRightIcon;
   const hasAmount = entry.kind === "inflow" || entry.kind === "outflow";
   return (
     <Message align="end">
       <MessageContent>
-        {onEdit && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} /><DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"><DropdownMenuItem onClick={() => onEdit(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none transition-colors hover:!bg-primary/15 hover:!text-foreground focus:!bg-primary/15 focus:!text-foreground data-[highlighted]:!bg-primary/15 data-[highlighted]:!text-foreground"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit transaction</span></DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+        {onEdit && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} /><DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"><DropdownMenuItem onClick={() => onEdit(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none transition-colors hover:!bg-primary/15 hover:!text-foreground focus:!bg-primary/15 focus:!text-foreground data-[highlighted]:!bg-primary/15 data-[highlighted]:!text-foreground"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit transaction</span></DropdownMenuItem>{onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete transaction</span></DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>}
         <Bubble
           variant="outgoing"
           align="end"
@@ -283,6 +283,7 @@ export function EntryBubble({
   firstOfRun,
   pending,
   onEdit,
+  onDelete,
 }: {
   entry: Entry;
   myId: string;
@@ -291,6 +292,7 @@ export function EntryBubble({
   firstOfRun: boolean;
   pending: boolean;
   onEdit?: (entry: Entry) => void;
+  onDelete?: (entry: Entry) => void;
 }) {
   if (entry.kind === "system") {
     return (
@@ -312,7 +314,7 @@ export function EntryBubble({
       className={cn("px-5", transactions || firstOfRun ? "pt-3" : "pt-1")}
     >
       {transactions ? (
-        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} />
+        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} onDelete={onDelete} />
       ) : (
         <ChatBubble
           entry={entry}
