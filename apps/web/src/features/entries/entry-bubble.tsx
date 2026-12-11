@@ -20,6 +20,7 @@ import {
   ClockIcon,
   FileTextIcon,
   HandshakeIcon,
+  Repeat2Icon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/shared/ui/button";
@@ -124,7 +125,7 @@ function MyPosition({ entry, myId }: { entry: Entry; myId: string }) {
 function TransactionBubble({ entry, pending, onEdit, onDelete }: { entry: Entry; pending: boolean; onEdit?: (entry: Entry) => void; onDelete?: (entry: Entry) => void }) {
   const inflow = entry.kind === "inflow";
   const Icon = inflow ? ArrowDownLeftIcon : ArrowUpRightIcon;
-  const hasAmount = entry.kind === "inflow" || entry.kind === "outflow";
+  const hasAmount = entry.kind === "inflow" || entry.kind === "outflow" || entry.kind === "saving";
   return (
     <Message align="end">
       <MessageContent>
@@ -154,7 +155,7 @@ function TransactionBubble({ entry, pending, onEdit, onDelete }: { entry: Entry;
                   </span>
                 )}
               </p>
-              <span className="flex items-center gap-1 text-label text-timestamp uppercase">
+              {entry.recurringLabel && <span className="inline-flex items-center gap-1 text-xs text-primary"><Repeat2Icon className="size-3.5" />{entry.recurringLabel}</span>}\n              <span className="flex items-center gap-1 text-label text-timestamp uppercase">
                 {entry.version > 1 && <span>Edited ·</span>}
                 <time dateTime={entry.occurredAt}>{formatStamp(new Date(entry.occurredAt))}</time>
                 <Status pending={pending} />
@@ -205,7 +206,7 @@ function ChatBody({
       return (
         <>
           <p>
-            {entry.kind === "inflow" ? "received" : "spent"} {amount}
+            {entry.kind === "inflow" ? "received" : entry.kind === "saving" ? "saved" : "spent"} {amount}
           </p>
           {entry.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
         </>
