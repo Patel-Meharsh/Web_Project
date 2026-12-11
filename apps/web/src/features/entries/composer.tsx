@@ -15,6 +15,7 @@ import {
   AttachmentTitle,
 } from "@/shared/ui/attachment";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,7 @@ import {
 import { Spinner } from "@/shared/ui/spinner";
 import {
   ArrowLeftRightIcon,
+  CalendarClockIcon,
   CameraIcon,
   FileTextIcon,
   ImageIcon,
@@ -98,6 +100,7 @@ function TransactionComposer({
   const [note, setNote] = useState("");
   const [direction, setDirection] = useState<Direction>(ledger.categoryType === "inflow" ? "inflow" : "outflow");
   const [occurredAt, setOccurredAt] = useState(() => localDateTime(new Date()));
+  const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const upload = useUploadAttachment(ledger.id);
@@ -171,17 +174,8 @@ function TransactionComposer({
         <span className="font-bold">Add transaction</span>
         <span className={cn("text-sm", inflow ? "text-inflow" : "text-outflow")}>
           {inflow ? "Money in" : "Money out"}
-        </span>        <label className="ml-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="sr-only">Date and time</span>
-          <input
-            type="datetime-local"
-            aria-label="Transaction date and time"
-            value={occurredAt}
-            onChange={(event) => setOccurredAt(event.target.value)}
-            className="h-8 min-w-0 max-w-44 rounded-lg border border-border/70 bg-background/70 px-2 text-xs text-foreground"
-          />
-        </label>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        </span>
+        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
           {attachments.map((item) => (
             <Attachment key={item.id} size="xs" className="max-w-36 min-w-0">
               <AttachmentMedia>
@@ -203,6 +197,21 @@ function TransactionComposer({
           ))}
           {upload.isPending && <Spinner aria-label="Uploading" />}
         </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button type="button" variant="ghost" size="icon-lg" aria-label="More transaction options">
+                <CalendarClockIcon />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" side="top">
+            <DropdownMenuItem onClick={() => setDateTimeOpen(true)}>
+              <CalendarClockIcon />
+              Change date &amp; time
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <AttachMenu
           onPick={(pick) => void attach(pick)}
           disabled={upload.isPending || attachments.length >= MAX_ATTACHMENT_COUNT}
@@ -267,6 +276,30 @@ function TransactionComposer({
           onChange={(event) => setNote(event.target.value)}
         />
       </div>
+      <Dialog open={dateTimeOpen} onOpenChange={setDateTimeOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Change transaction date &amp; time</DialogTitle>
+            <DialogDescription>By default, transactions use the current date and time.</DialogDescription>
+          </DialogHeader>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Date and time
+            <input
+              type="datetime-local"
+              aria-label="Transaction date and time"
+              value={occurredAt}
+              onChange={(event) => setOccurredAt(event.target.value)}
+              className="h-11 w-full rounded-input border border-border bg-background px-3 text-sm"
+            />
+          </label>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => { setOccurredAt(localDateTime(new Date())); setDateTimeOpen(false); }}>
+              Use now
+            </Button>
+            <Button type="button" onClick={() => setDateTimeOpen(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
