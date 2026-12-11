@@ -190,7 +190,7 @@ export function ChatList({
         />
       )}
 
-      {scope === "money" && filter === "outflow" && (period === "this-month" || period === "last-month") && (
+      {scope === "money" && filter === "outflow" && (visible?.length ?? 0) > 0 && (period === "this-month" || period === "last-month") && (
         <footer className="border-t bg-surface px-5 py-4">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
