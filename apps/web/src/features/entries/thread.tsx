@@ -338,8 +338,14 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
       const amountMatch =
         entry.amount > 0n &&
-        (money.toNumber(entry.amount, ledger.data?.currency ?? "INR").toLocaleString("en-IN").includes(query) ||
-          money.toNumber(entry.amount, ledger.data?.currency ?? "INR").toString().includes(query));
+        (money
+          .toNumber(entry.amount, ledger.data?.currency ?? "INR")
+          .toLocaleString("en-IN")
+          .includes(query) ||
+          money
+            .toNumber(entry.amount, ledger.data?.currency ?? "INR")
+            .toString()
+            .includes(query));
       return noteMatch || amountMatch;
     });
     return buildThreadRows(filtered);
@@ -523,8 +529,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
                   onEdit={
-                    layout === "transactions" &&
-                    row.entry.createdBy === myId
+                    layout === "transactions" && row.entry.createdBy === myId
                       ? (entry) => {
                           setEditingEntry(entry);
                           setEditAmount((Number(entry.amount) / 100).toFixed(2));

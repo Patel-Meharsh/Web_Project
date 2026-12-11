@@ -10,7 +10,11 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { useDeleteRecurringRule, useRecurringRules, useUpdateRecurringRule } from "@/features/entries";
+import {
+  useDeleteRecurringRule,
+  useRecurringRules,
+  useUpdateRecurringRule,
+} from "@/features/entries";
 import { PencilIcon, PauseIcon, PlayIcon, Repeat2Icon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -43,13 +47,29 @@ function scheduleLabel(rule: RecurringRule) {
 
 function EditRuleDialog({ rule, onClose }: { rule: RecurringRule; onClose: () => void }) {
   const update = useUpdateRecurringRule();
-  const [amount, setAmount] = useState(rule ? money.toNumber(rule.amount, rule.currency).toString() : "");
+  const [amount, setAmount] = useState(
+    rule ? money.toNumber(rule.amount, rule.currency).toString() : "",
+  );
   const [note, setNote] = useState(rule?.note ?? "");
-  const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">(rule?.schedule.frequency ?? "monthly");
-  const [weekday, setWeekday] = useState(String(rule?.schedule.frequency === "weekly" ? rule.schedule.weekday : 1));
-  const [day, setDay] = useState(String(rule?.schedule.frequency === "monthly" || rule?.schedule.frequency === "yearly" ? rule.schedule.dayOfMonth : 1));
-  const [lastDay, setLastDay] = useState(rule?.schedule.frequency === "monthly" ? rule.schedule.lastDay : false);
-  const [month, setMonth] = useState(String(rule?.schedule.frequency === "yearly" ? rule.schedule.month : 1));
+  const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">(
+    rule?.schedule.frequency ?? "monthly",
+  );
+  const [weekday, setWeekday] = useState(
+    String(rule?.schedule.frequency === "weekly" ? rule.schedule.weekday : 1),
+  );
+  const [day, setDay] = useState(
+    String(
+      rule?.schedule.frequency === "monthly" || rule?.schedule.frequency === "yearly"
+        ? rule.schedule.dayOfMonth
+        : 1,
+    ),
+  );
+  const [lastDay, setLastDay] = useState(
+    rule?.schedule.frequency === "monthly" ? rule.schedule.lastDay : false,
+  );
+  const [month, setMonth] = useState(
+    String(rule?.schedule.frequency === "yearly" ? rule.schedule.month : 1),
+  );
   const [endDate, setEndDate] = useState(rule?.endDate ?? "");
   const [count, setCount] = useState(rule?.occurrenceLimit?.toString() ?? "");
 
@@ -352,7 +372,9 @@ export function RecurringRulesPanel({ targetRuleId }: { targetRuleId?: string })
           ))
         )}
       </CardContent>
-      {editing && <EditRuleDialog key={editing.id} rule={editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <EditRuleDialog key={editing.id} rule={editing} onClose={() => setEditing(null)} />
+      )}
     </Card>
   );
 }
