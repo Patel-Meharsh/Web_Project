@@ -119,7 +119,7 @@ function ThreadHeader({ ledger, onEditCategory, onDeleteCategory, onClearTransac
             size="icon-lg"
             aria-label="Back to ledgers"
             nativeButton={false}
-            render={<Link to="/" />}
+            render={<Link to={ledger.kind === "category" ? "/money" : "/splitshare"} />}
           >
             <ChevronLeftIcon className="size-6" />
           </Button>
