@@ -115,6 +115,22 @@ export function nextRecurringAt(schedule: RecurringSchedule, after: Date, timezo
   return result;
 }
 
+export function recurringLabel(schedule: RecurringSchedule): string {
+  if (schedule.frequency === "daily") return "Repeats every day";
+  if (schedule.frequency === "weekly") {
+    const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][schedule.weekday]!;
+    return `Repeats every ${weekday}`;
+  }
+  if (schedule.frequency === "monthly") {
+    if (schedule.lastDay) return "Repeats on the last day of each month";
+    const day = schedule.dayOfMonth ?? 1;
+    const suffix = day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th";
+    return `Repeats monthly on the ${day}${suffix}`;
+  }
+  const date = new Date(Date.UTC(2024, schedule.month - 1, schedule.dayOfMonth));
+  return `Repeats yearly on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(date)}`;
+}
+
 export function recurringIdempotencyKey(ruleId: string, occurrence: Date): string {
   const digest = createHash("sha256").update(`${ruleId}:${occurrence.toISOString()}`).digest("hex").slice(0, 48);
   return `recurring:${digest}`;
@@ -155,6 +171,7 @@ export async function materializeDueRecurring(db: Kysely<DB>, now = new Date()):
           idempotency_key: recurringIdempotencyKey(rule.id, nextRun),
           recurring_rule_id: rule.id,
           recurring_occurrence_at: nextRun,
+          recurring_label: recurringLabel(schedule),
         }).onConflict((oc) => oc.columns(["recurring_rule_id", "recurring_occurrence_at"]).doNothing())
           .returning("id").executeTakeFirst();
 
