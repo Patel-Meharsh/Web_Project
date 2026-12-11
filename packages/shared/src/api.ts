@@ -138,7 +138,7 @@ export const recurringRule = z.object({
   id: z.string().uuid(),
   ledgerId: z.string().uuid(),
   ledgerName: z.string(),
-  kind: z.enum(["inflow", "outflow"]),
+  kind: z.enum(["inflow", "outflow", "saving"]),
   amount: minorAmount,
   currency: currencyCode,
   note: z.string().nullable(),
