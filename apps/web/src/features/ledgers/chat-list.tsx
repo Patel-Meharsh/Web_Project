@@ -116,7 +116,7 @@ export function ChatList({
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
         <Button
-          className={scope === "money" ? "h-10 shrink-0 rounded-[10px] px-3 text-sm font-semibold" : "h-12.5 rounded-input px-4 text-base font-bold"}
+          className="h-12.5 shrink-0 rounded-input px-4 text-base font-bold"
           aria-label={scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
           onClick={() => setNewOpen(true)}
         >
