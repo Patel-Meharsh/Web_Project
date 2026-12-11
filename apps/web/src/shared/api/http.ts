@@ -2,7 +2,6 @@ import type { AppType } from "@cashflow/api";
 import {
   activityPage,
   createEntryOutput,
-  updateEntryInput,
   updateEntryOutput,
   entriesPage,
   ledgerBalances,
