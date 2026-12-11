@@ -53,7 +53,11 @@ export function ChatList({
 }) {
   const myId = useMyId();
   const [period, setPeriod] = useState<CategoryPeriod>("this-month");
-  const ledgers = useLedgers(scope === "money" ? period : "this-month");
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = today.slice(0, 8) + "01";
+  const [rangeStart, setRangeStart] = useState(monthStart);
+  const [rangeEnd, setRangeEnd] = useState(today);
+  const ledgers = useLedgers(scope === "money" ? period : "this-month", period === "custom" ? { from: rangeStart, to: rangeEnd } : undefined);
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
@@ -113,7 +117,11 @@ export function ChatList({
           </button>
         ))}
       </div>}
-      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-7 shrink-0 rounded-input bg-surface px-3 text-xs aria-pressed:bg-chip-active">{item.label}</button>)}</div>}
+      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"},{value:"custom",label:"Custom"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-7 shrink-0 rounded-input bg-surface px-3 text-xs aria-pressed:bg-chip-active">{item.label}</button>)}</div>}
+      {scope === "money" && period === "custom" && <div className="flex items-center gap-2 px-5 pb-3">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">From<input type="date" value={rangeStart} max={rangeEnd} onChange={(event) => setRangeStart(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">To<input type="date" value={rangeEnd} min={rangeStart} max={today} onChange={(event) => setRangeEnd(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
+      </div>}
       <div className="flex gap-2 px-5 pb-2">
         <button
           type="button"
