@@ -216,6 +216,7 @@ function ChatBody({
     }
     case "inflow":
     case "outflow":
+    case "saving":
       return (
         <>
           <p>
