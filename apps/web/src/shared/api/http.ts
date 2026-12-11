@@ -13,6 +13,8 @@ import {
   uploadUrlInput,
   uploadUrlOutput,
   profileOutput,
+  recurringRuleOutput,
+  recurringRulesOutput,
 } from "@cashflow/shared";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -167,6 +169,15 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         const response = await api.ledgers[":id"].entries["restore-clear"].$post({ param: { id: ledgerId }, json: { deletedAt } });
         if (!response.ok) throw await failure(response);
         return ((await response.json()) as { restoredCount: number }).restoredCount;
+      },
+    },
+    recurring: {
+      list: async () => (await read(recurringRulesOutput, api.recurring.$get())).rules,
+      create: async (input) => (await read(recurringRuleOutput, api.recurring.$post({ json: input }))).rule,
+      update: async (id, input) => (await read(recurringRuleOutput, api.recurring[":id"].$patch({ param: { id }, json: input }))).rule,
+      async delete(id) {
+        const response = await api.recurring[":id"].$delete({ param: { id } });
+        if (!response.ok) throw await failure(response);
       },
     },
     attachments: {
