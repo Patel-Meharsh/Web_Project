@@ -1,4 +1,4 @@
-import { useApi, type LedgerListItem } from "@/shared/api";
+import { useApi } from "@/shared/api";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Button } from "@/shared/ui/button";
 import { Link } from "@tanstack/react-router";
