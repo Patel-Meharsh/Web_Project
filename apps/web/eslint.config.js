@@ -32,7 +32,7 @@ const upwardImports = {
 };
 
 /* Raw hex and arbitrary colour values bypass the semantic colour tokens. */
-const rawStyle = String.raw`(#[0-9a-fA-F]{3,8}\\b|\\b(?:bg|text|border|ring|outline|shadow|fill|stroke)-\\[[^\\]]+\\](?!:))`;
+const rawStyle = String.raw`(#[0-9a-fA-F]{3,8}\b|\b(?:bg|text|border|ring|outline|shadow|fill|stroke)-\[[^\]]+\](?!:))`;
 
 export default tseslint.config(
   { ignores: ["dist/**", "src/app/routeTree.gen.ts", "playwright-report/**", "test-results/**"] },
