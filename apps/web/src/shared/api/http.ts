@@ -160,10 +160,11 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
       clear: async (ledgerId) => {
         const response = await api.ledgers[":id"].entries.$delete({ param: { id: ledgerId } });
         if (!response.ok) throw await failure(response);
-        return ((await response.json()) as { deletedCount: number }).deletedCount;
+        const result = (await response.json()) as { deletedCount: number; deletedAt: string };
+        return { count: result.deletedCount, deletedAt: result.deletedAt };
       },
-      restoreClear: async (ledgerId) => {
-        const response = await api.ledgers[":id"].entries["restore-clear"].$post({ param: { id: ledgerId } });
+      restoreClear: async (ledgerId, deletedAt) => {
+        const response = await api.ledgers[":id"].entries["restore-clear"].$post({ param: { id: ledgerId }, json: { deletedAt } });
         if (!response.ok) throw await failure(response);
         return ((await response.json()) as { restoredCount: number }).restoredCount;
       },
