@@ -97,6 +97,7 @@ export const entriesPage = z.object({
 export const createEntryOutput = z.object({
   entry,
   created: z.boolean(),
+  budgetAlerts: z.array(z.object({ threshold: z.union([z.literal(80), z.literal(100)]), budget: minorAmount, spent: minorAmount })).default([]),
 });
 
 export const lastEntryPreview = entry

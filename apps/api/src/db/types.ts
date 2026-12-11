@@ -105,6 +105,13 @@ export interface Invites {
   ledger_id: string;
 }
 
+export interface CategoryBudgetAlerts {
+  created_at: Generated<Timestamp>;
+  ledger_id: string;
+  period_start: string;
+  threshold: 80 | 100;
+}
+
 export interface LedgerBalances {
   balance_minor: Int8 | null;
   ledger_id: string | null;
@@ -201,6 +208,7 @@ export interface DB {
   entry_revisions: EntryRevisions;
   entry_shares: EntryShares;
   invites: Invites;
+  category_budget_alerts: CategoryBudgetAlerts;
   ledger_balances: LedgerBalances;
   ledger_members: LedgerMembers;
   ledgers: Ledgers;
