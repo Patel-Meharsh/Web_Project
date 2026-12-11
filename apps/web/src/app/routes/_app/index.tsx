@@ -39,9 +39,9 @@ const dateLabel = (date: Date) =>
   date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const firstName = (name: string | undefined) => name?.trim().split(/\\s+/)[0] || "there";
 const COLORS = [
-  "var(--cf-accent-gold)", "var(--cf-color-accent-blue)", "var(--cf-color-accent-purple)",
-  "var(--cf-color-accent-pink)", "var(--cf-accent-teal)", "var(--cf-accent-orange)",
-  "var(--cf-accent-green)", "var(--cf-color-accent-red)", "var(--cf-color-muted)",
+  "var(--cf-color-accent-gold)", "var(--cf-color-accent-blue)", "var(--cf-color-accent-purple)",
+  "var(--cf-color-accent-pink)", "var(--cf-color-accent-teal)", "var(--cf-color-accent-orange)",
+  "var(--cf-color-accent-green)", "var(--cf-color-accent-red)", "var(--cf-color-muted)",
 ];
 const PERIODS: { value: Period; label: string }[] = [
   { value: "month", label: "This month" },
@@ -97,7 +97,7 @@ function Home() {
     if (period === "sixMonths") start.setMonth(start.getMonth() - 5);
     if (period === "year") start.setMonth(0);
     return { from: start, to: now };
-  }, [period, customFrom, customTo]);
+  }, [period, customFrom, customTo, now]);
   const allEntries = categories.flatMap((ledger, index) =>
     (entriesQueries[index]?.data ?? []).map((entry) => ({ ledger, entry })),
   );
