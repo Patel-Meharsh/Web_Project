@@ -190,18 +190,18 @@ export function ChatList({
         />
       )}
 
-      {scope === "money" && filter === "outflow" && (period === "this-month" || period === "last-month") && totalBudget > 0n && (
+      {scope === "money" && filter === "outflow" && (period === "this-month" || period === "last-month") && (
         <footer className="border-t bg-surface px-5 py-4">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
             <Money amount={totalBudget} currency="INR" className="font-semibold" />
           </div>
           <div className="mb-2 h-2 overflow-hidden rounded-full bg-surface-raised">
-            <div className={cn("h-full rounded-full", budgetProgress >= 1 ? "bg-destructive" : budgetProgress >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, budgetProgress * 100) + "%" }} />
+            {totalBudget > 0n && <div className={cn("h-full rounded-full", budgetProgress >= 1 ? "bg-destructive" : budgetProgress >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, budgetProgress * 100) + "%" }} />}
           </div>
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Spent <Money amount={moneySpent} currency="INR" /></span>
-            <span className={budgetBalance < 0n ? "text-destructive" : ""}>Balance <Money amount={budgetBalance} currency="INR" /></span>
+            <span className={budgetBalance < 0n ? "text-destructive" : ""}>Balance {totalBudget > 0n ? <Money amount={budgetBalance} currency="INR" /> : "No budget set"}</span>
           </div>
         </footer>
       )}
