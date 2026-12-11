@@ -230,10 +230,10 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
         ) : rows.length === 0 ? (
           <Empty className="flex-1">
             <EmptyHeader>
-              <EmptyTitle>No entries yet</EmptyTitle>
+              <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
               <EmptyDescription>
                 {ledger.data.kind === "category"
-                  ? "Add money in or out below."
+                  ? "{searchQuery.trim() ? "Try another note or amount." : "Add money in or out below."}"
                   : "Add an expense to start splitting."}
               </EmptyDescription>
             </EmptyHeader>
