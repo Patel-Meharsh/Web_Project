@@ -20,22 +20,25 @@ export function LedgerRow({
   ledger,
   myId,
   active,
+  onEdit,
 }: {
   ledger: LedgerListItem;
   myId: string;
   active: boolean;
+  onEdit?: () => void;
 }) {
   const entry = ledger.lastEntry;
   const unread = ledger.unreadCount > 0;
   return (
+    <div className="group flex items-center pr-3 transition-colors hover:bg-surface/60">
     <Link
       to="/l/$ledgerId"
       params={{ ledgerId: ledger.id }}
       data-active={active || undefined}
-      className="group flex items-center gap-4 pl-5 transition-colors outline-none select-none focus-visible:bg-surface active:bg-surface data-active:bg-surface hover:bg-surface/60"
+      className="flex min-w-0 flex-1 items-center gap-4 pl-5 outline-none select-none focus-visible:bg-surface active:bg-surface data-active:bg-surface"
     >
       <LedgerAvatar ledger={ledger} />
-      <div className="flex min-h-20 min-w-0 flex-1 flex-col justify-center gap-0.5 border-b pr-5">
+      <div className="flex min-h-20 min-w-0 flex-1 flex-col justify-center gap-0.5 border-b pr-2">
         <div className="flex items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate font-bold">{ledger.name}</span>
           {entry && (
@@ -67,5 +70,7 @@ export function LedgerRow({
         </div>
       </div>
     </Link>
+    {onEdit && <button type="button" aria-label={"Edit " + ledger.name} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(); }} className="rounded-md px-2 py-2 text-sm text-muted-foreground opacity-0 transition-opacity hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100">✎</button>}
+    </div>
   );
 }
