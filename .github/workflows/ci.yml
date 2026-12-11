@@ -9,9 +9,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-
 jobs:
   check:
     strategy:
@@ -27,16 +24,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Format pending changed files
-        if: github.ref == 'refs/heads/dev' && matrix.os == 'ubuntu-latest'
-        run: pnpm exec prettier --write apps/web/src/features/account/recurring-rules.tsx apps/web/src/features/entries/index.ts apps/web/src/features/entries/thread.tsx
-      - name: Commit formatting correction
-        if: github.ref == 'refs/heads/dev' && matrix.os == 'ubuntu-latest'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/features/account/recurring-rules.tsx apps/web/src/features/entries/index.ts apps/web/src/features/entries/thread.tsx
-          git diff --cached --quiet || (git commit -m "style: format recurring UI and thread" && git push)
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
