@@ -13,7 +13,7 @@ import { Input } from "@/shared/ui/input";
 import { Spinner } from "@/shared/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import type { LedgerDetail } from "@/shared/api";
-import { categoryType, ledgerKind } from "@cashflow/shared";
+import { categoryType, ledgerKind, money } from "@cashflow/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -126,7 +126,7 @@ export function NewLedgerDialog({
       color: ledger?.color ?? COLORS[0],
       description: ledger?.description ?? "",
       budget: ledger?.monthlyBudgetMinor
-        ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2)
+        ? money.toNumber(ledger.monthlyBudgetMinor, ledger.currency).toString()
         : "",
     },
   });
