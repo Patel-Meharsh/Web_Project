@@ -1,8 +1,6 @@
 import { useMyId } from "@/features/auth";
-import { NewLedgerDialog } from "@/features/ledgers/new-ledger-dialog";
-import { useLedgers } from "@/features/ledgers/queries";
-import { useCreateEntry } from "@/features/entries/queries";
-import { RepeatRuleDialog } from "@/features/entries/repeat-rule-dialog";
+import { NewLedgerDialog, useLedgers } from "@/features/ledgers";
+import { useCreateEntry, RepeatRuleDialog } from "@/features/entries";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
