@@ -51,7 +51,7 @@ export function useArchiveCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.ledgers.archiveCategory(id),
-    onSuccess: (_result, id) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
     },
   });
