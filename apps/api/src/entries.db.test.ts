@@ -206,7 +206,7 @@ describe.skipIf(!url)("entries against Postgres", () => {
 
   it("lists the ledger with unread count and balance, and clears unread on read", async () => {
     const list = async () => {
-      const { ledgers } = await parseResponse(client.api.ledgers.$get({}, { headers: as(bob) }));
+      const { ledgers } = await parseResponse(client.api.ledgers.$get({ query: {} }, { headers: as(bob) }));
       return ledgers.find((l) => l.id === ledgerId);
     };
 
