@@ -21,8 +21,8 @@ const PRESETS = {
   inflow: ["Salary", "Freelance", "Interest", "Business", "Gift", "Bonus"],
   savings: ["SIP", "Emergency fund", "Fixed deposit", "Mutual funds", "Investments"],
 } as const;
-const ICONS = ["🍽️","🛒","🏠","🛍️","🎬","✈️","🧾","❤️","📚","⛽","💰","💼","🎁","📈","🐷","🏦","💡","🚗","🏥","🎓"];
-const COLORS = ["#22C55E","#F59E0B","#F97316","#EC4899","#8B5CF6","#3B82F6","#14B8A6","#64748B"];
+const ICONS = [{emoji:"🍽️",label:"Food"},{emoji:"🛒",label:"Groceries"},{emoji:"🏠",label:"Home"},{emoji:"🛍️",label:"Shopping"},{emoji:"🎬",label:"Movies"},{emoji:"✈️",label:"Travel"},{emoji:"🧾",label:"Bills"},{emoji:"❤️",label:"Health"},{emoji:"📚",label:"Education"},{emoji:"⛽",label:"Fuel"},{emoji:"💰",label:"Money"},{emoji:"💼",label:"Work"},{emoji:"🎁",label:"Gifts"},{emoji:"📈",label:"Investments"},{emoji:"🐷",label:"Savings"},{emoji:"🏦",label:"Bank"},{emoji:"💡",label:"Utilities"},{emoji:"🚗",label:"Car"},{emoji:"🏥",label:"Medical"},{emoji:"🎓",label:"Study"}];
+const COLORS = ["#DCFCE7","#FEF3C7","#FFEDD5","#FCE7F3","#EDE9FE","#DBEAFE","#CCFBF1","#F1F5F9"];
 const formSchema = z.object({
   name: z.string().trim().min(1, "Give the category a name").max(40, "Name must be 40 characters or fewer"),
   kind: ledgerKind,
@@ -48,6 +48,7 @@ export function NewLedgerDialog({
   const archiveCategory = useArchiveCategory();
   const restoreCategory = useRestoreCategory();
   const [presetSearch, setPresetSearch] = useState("");
+  const [iconSearch, setIconSearch] = useState("");
   const [presetStep, setPresetStep] = useState(!ledger && scope === "money");
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -171,7 +172,7 @@ export function NewLedgerDialog({
                 </ToggleGroup></Field>
               )} />}
               <Field data-invalid={!!form.formState.errors.name}><FieldLabel htmlFor="ledger-name">Name</FieldLabel><Input id="ledger-name" autoComplete="off" placeholder="e.g. Groceries, Salary, SIP…" {...form.register("name")} /><FieldError errors={[form.formState.errors.name]} /></Field>
-              <Field><FieldLabel>Icon</FieldLabel><div className="grid grid-cols-10 gap-1">{ICONS.map((icon) => <button key={icon} type="button" aria-label={`Choose ${icon}`} aria-pressed={form.watch("icon") === icon} onClick={() => form.setValue("icon", icon)} className="rounded-lg p-2 text-xl aria-pressed:bg-accent">{icon}</button>)}</div></Field>
+              <Field><FieldLabel>Icon</FieldLabel><Input value={iconSearch} onChange={(event) => setIconSearch(event.target.value)} placeholder="Search icons…" autoComplete="off" /><div className="grid grid-cols-8 gap-1">{ICONS.filter((item) => item.label.toLowerCase().includes(iconSearch.toLowerCase())).map((item) => <button key={item.label} type="button" aria-label={"Choose " + item.label} aria-pressed={form.watch("icon") === item.emoji} onClick={() => form.setValue("icon", item.emoji)} className="rounded-lg p-2 text-xl aria-pressed:bg-accent">{item.emoji}</button>)}</div></Field>
               <Field><FieldLabel>Background colour</FieldLabel><div className="flex flex-wrap gap-2">{COLORS.map((color) => <button key={color} type="button" aria-label={`Choose ${color}`} aria-pressed={form.watch("color") === color} onClick={() => form.setValue("color", color)} className="size-8 rounded-full border-2 aria-pressed:border-foreground" style={{ backgroundColor: color }} />)}</div></Field>
               {selectedType === "outflow" && scope === "money" && <Field data-invalid={!!form.formState.errors.budget}><FieldLabel htmlFor="category-budget">Monthly budget (₹)</FieldLabel><Input id="category-budget" inputMode="decimal" placeholder="e.g. 5000" {...form.register("budget")} /><FieldError errors={[form.formState.errors.budget]} /></Field>}
               <Field data-invalid={!!form.formState.errors.description}><FieldLabel htmlFor="category-description">Description (optional)</FieldLabel><Input id="category-description" maxLength={200} placeholder="What is this category for?" {...form.register("description")} /><FieldError errors={[form.formState.errors.description]} /></Field>
