@@ -210,6 +210,7 @@ export function ChatList({
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onNewLedger={() => setNewOpen(true)}
+        scope={scope}
       />
       <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} scope={scope} />
       {scope === "money" && editingId && editingLedger.data && <NewLedgerDialog open={true} onOpenChange={(open) => { if (!open) setEditingId(null); }} scope="money" ledger={editingLedger.data} />}

@@ -17,11 +17,13 @@ export function LedgerSearch({
   open,
   onOpenChange,
   onNewLedger,
+  scope = "all",
 }: {
   ledgers: LedgerListItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNewLedger: () => void;
+  scope?: "all" | "money" | "splitshare";
 }) {
   const navigate = useNavigate();
 
@@ -45,7 +47,7 @@ export function LedgerSearch({
     >
       <CommandInput placeholder="Search ledgers…" />
       <CommandList>
-        <CommandEmpty>{ledgers.every((ledger) => ledger.kind === "category") ? "No categories match your search." : "No ledgers match."}</CommandEmpty>
+        <CommandEmpty>{scope === "money" ? "No categories match your search." : "No ledgers match."}</CommandEmpty>
         <CommandGroup heading="Ledgers">
           {ledgers.map((ledger) => (
             <CommandItem
