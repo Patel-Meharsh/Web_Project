@@ -11,7 +11,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { useCreateRecurringRule } from "./queries";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Schedule = CreateRecurringRuleInput["schedule"];
 type Kind = "inflow" | "outflow" | "saving";
@@ -56,6 +56,7 @@ export function RepeatRuleDialog({
   onCreated?: () => void;
 }) {
   const now = new Date();
+  const [repeatAmount, setRepeatAmount] = useState(amount);
   const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly" | "yearly">("monthly");
   const [weekday, setWeekday] = useState(String(now.getDay()));
   const [monthDay, setMonthDay] = useState(String(now.getDate()));
@@ -67,7 +68,11 @@ export function RepeatRuleDialog({
   const [endDate, setEndDate] = useState(today());
   const [occurrenceCount, setOccurrenceCount] = useState("12");
   const create = useCreateRecurringRule();
-  const parsedAmount = money.parse(amount, currency);
+  const parsedAmount = money.parse(repeatAmount, currency);
+
+  useEffect(() => {
+    if (open) setRepeatAmount(amount);
+  }, [open, amount]);
   const schedule: Schedule =
     frequency === "daily"
       ? { frequency: "daily" }
@@ -114,6 +119,31 @@ export function RepeatRuleDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
+          <div className="grid gap-1.5">
+            <label className="text-sm font-medium" htmlFor="repeat-amount">
+              Amount
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-primary">
+                ₹
+              </span>
+              <input
+                id="repeat-amount"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Enter amount"
+                value={repeatAmount}
+                onChange={(event) => setRepeatAmount(event.target.value)}
+                aria-invalid={repeatAmount.trim() !== "" && (!parsedAmount || parsedAmount <= 0n)}
+                className={`${field} pl-8`}
+                required
+              />
+            </div>
+            {repeatAmount.trim() !== "" && (!parsedAmount || parsedAmount <= 0n) && (
+              <p className="text-xs text-destructive">Enter an amount greater than zero.</p>
+            )}
+          </div>
           <div className="grid gap-1.5">
             <label className="text-sm font-medium" htmlFor="repeat-frequency">
               Repeat
