@@ -8,7 +8,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { AppDeps, AppEnv } from "../context";
 import { badRequest, validate } from "../http";
-import { localDateString, nextRecurringAt, recurringIdempotencyKey, zonedDateTime, type RecurringSchedule } from "../recurring";
+import { localDateString, nextRecurringAt, recurringIdempotencyKey, recurringLabel, zonedDateTime, type RecurringSchedule } from "../recurring";
 
 const updateInput = z.object({
   kind: z.enum(["inflow", "outflow", "saving"]).optional(),
@@ -137,6 +137,7 @@ export function recurringRoutes({ db }: AppDeps) {
             idempotency_key: recurringIdempotencyKey(rule.id, firstOccurrence),
             recurring_rule_id: rule.id,
             recurring_occurrence_at: firstOccurrence,
+            recurring_label: recurringLabel(input.schedule as RecurringSchedule),
           }).execute();
           await trx.updateTable("ledgers").set({ last_entry_at: firstOccurrence }).where("id", "=", ledger.id).execute();
         }
