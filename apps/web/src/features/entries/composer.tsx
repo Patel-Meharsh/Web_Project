@@ -326,7 +326,7 @@ function TransactionComposer({
         onOpenChange={setRepeatOpen}
         ledgerId={ledger.id}
         currency={ledger.currency}
-        kind={ledger.categoryType === "inflow" ? "inflow" : ledger.categoryType === "savings" ? "saving" : "outflow"}
+        kind={direction}
         amount={amount}
         note={note}
       />
