@@ -240,7 +240,7 @@ function ThreadHeader({
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-max min-w-[196px] rounded-xl border border-white/10 bg-[#3A3B3E] p-1.5 text-white shadow-[0_4px_15px_rgba(0,0,0,0.25)]"
+              className="w-max min-w-[196px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
             >
               <DropdownMenuItem
                 onClick={onEditCategory}
