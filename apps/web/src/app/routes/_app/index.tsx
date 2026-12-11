@@ -14,16 +14,20 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { money } from "@cashflow/shared";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_app/")({
   component: Home,
 });
 
 const moneyLabel = (amount: bigint, currency: string) => money.format(amount, currency);
+type Period = "month" | "sixMonths" | "year";
+const PERIODS: { value: Period; label: string }[] = [{ value: "month", label: "This month" }, { value: "sixMonths", label: "6 months" }, { value: "year", label: "1 year" }];
 const monthLabel = (date: Date) => date.toLocaleDateString("en-IN", { month: "short" });
 
 function Home() {
   const api = useApi();
+  const [period, setPeriod] = useState<Period>("month");
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const ledgersQuery = useQuery({ queryKey: ["ledgers"], queryFn: () => api.ledgers.list() });
   const currency = profile.data?.defaultCurrency ?? "INR";
@@ -33,7 +37,7 @@ function Home() {
   const entriesQueries = useQueries({
     queries: categories.map((ledger) => ({
       queryKey: ["dashboard", "entries", ledger.id],
-      queryFn: () => api.entries.list(ledger.id, { limit: 100 }),
+      queryFn: async () => { const entries = []; let before: string | undefined; do { const page = await api.entries.list(ledger.id, { limit: 100, before }); entries.push(...page.entries); before = page.nextCursor ?? undefined; } while (before); return { entries, nextCursor: null }; },
       staleTime: 30_000,
     })),
   });
@@ -43,77 +47,26 @@ function Home() {
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
-  const monthStart = new Date(currentYear, currentMonth, 1);
-  const allEntries = categories.flatMap((ledger, index) =>
-    (entriesQueries[index]?.data?.entries ?? []).map((entry) => ({ ledger, entry })),
-  );
-  const currentEntries = allEntries.filter(({ entry }) => {
-    const date = new Date(entry.occurredAt);
-    return date >= monthStart && date <= now;
-  });
-  const totalFor = (type: "inflow" | "outflow" | "savings") =>
-    currentEntries.reduce((total, { ledger, entry }) => {
-      if (ledger.categoryType !== type) return total;
-      if (type === "inflow" && entry.kind !== "inflow") return total;
-      if (type === "outflow" && entry.kind !== "outflow") return total;
-      if (type === "savings" && entry.kind !== "outflow" && entry.kind !== "inflow") return total;
-      return total + entry.amount;
-    }, 0n);
-
-  const inflow = totalFor("inflow");
-  const outflow = totalFor("outflow");
-  const savings = totalFor("savings");
-  const outflowCategories = categories
-    .filter((ledger) => ledger.categoryType === "outflow")
-    .map((ledger) => ({
-      ...ledger,
-      total: currentEntries.reduce(
-        (sum, item) =>
-          sum + (item.ledger.id === ledger.id && item.entry.kind === "outflow" ? item.entry.amount : 0n),
-        0n,
-      ),
-    }))
-    .filter((ledger) => ledger.total > 0n)
-    .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0))
-    .slice(0, 6);
+  const periodStart = period === "month" ? new Date(currentYear, currentMonth, 1) : period === "sixMonths" ? new Date(currentYear, currentMonth - 5, 1) : new Date(currentYear, currentMonth - 11, 1);
+  const allEntries = categories.flatMap((ledger, index) => (entriesQueries[index]?.data?.entries ?? []).map((entry) => ({ ledger, entry })));
+  const periodEntries = allEntries.filter(({ entry }) => { const date = new Date(entry.occurredAt); return date >= periodStart && date <= now; });
+  const totalFor = (type: "inflow" | "outflow" | "savings") => periodEntries.reduce((total, { ledger, entry }) => { if (ledger.categoryType !== type) return total; if (type === "inflow" && entry.kind !== "inflow") return total; if (type === "outflow" && entry.kind !== "outflow") return total; if (type === "savings" && entry.kind !== "outflow" && entry.kind !== "inflow") return total; return total + entry.amount; }, 0n);
+  const inflow = totalFor("inflow"); const outflow = totalFor("outflow"); const savings = totalFor("savings");
+  const periodLabel = period === "month" ? "this month" : period === "sixMonths" ? "the last 6 months" : "the last 12 months";
+  const outflowCategories = categories.filter((ledger) => ledger.categoryType === "outflow").map((ledger) => ({ ...ledger, total: periodEntries.reduce((sum, item) => sum + (item.ledger.id === ledger.id && item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n) })).filter((ledger) => ledger.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0).slice(0, 6);
   const maxCategory = outflowCategories.reduce((max, item) => item.total > max ? item.total : max, 0n) || 1n;
-  const savingCategories = categories
-    .filter((ledger) => ledger.categoryType === "savings")
-    .map((ledger) => ({
-      ...ledger,
-      total: currentEntries.reduce(
-        (sum, item) =>
-          sum + (item.ledger.id === ledger.id && (item.entry.kind === "inflow" || item.entry.kind === "outflow") ? item.entry.amount : 0n),
-        0n,
-      ),
-    }))
-    .filter((ledger) => ledger.total > 0n)
-    .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0))
-    .slice(0, 4);
-
-  const trend = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(currentYear, currentMonth - 5 + index, 1);
-    const next = new Date(date.getFullYear(), date.getMonth() + 1, 1);
-    const items = allEntries.filter(({ entry }) => {
-      const occurred = new Date(entry.occurredAt);
-      return occurred >= date && occurred < next;
-    });
-    const incoming = items.reduce(
-      (sum, item) => sum + (item.ledger.categoryType === "inflow" && item.entry.kind === "inflow" ? item.entry.amount : 0n),
-      0n,
-    );
-    const outgoing = items.reduce(
-      (sum, item) => sum + (item.ledger.categoryType === "outflow" && item.entry.kind === "outflow" ? item.entry.amount : 0n),
-      0n,
-    );
-    return { label: monthLabel(date), incoming, outgoing };
+  const savingCategories = categories.filter((ledger) => ledger.categoryType === "savings").map((ledger) => ({ ...ledger, total: periodEntries.reduce((sum, item) => sum + (item.ledger.id === ledger.id && (item.entry.kind === "inflow" || item.entry.kind === "outflow") ? item.entry.amount : 0n), 0n) })).filter((ledger) => ledger.total > 0n).sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0).slice(0, 4);
+  const bucketCount = period === "month" ? 5 : period === "sixMonths" ? 6 : 12;
+  const trend = Array.from({ length: bucketCount }, (_, index) => {
+    const date = period === "month" ? new Date(currentYear, currentMonth, 1 + index * 7) : new Date(currentYear, currentMonth - (bucketCount - 1) + index, 1);
+    const next = period === "month" ? new Date(currentYear, currentMonth, Math.min(1 + (index + 1) * 7, new Date(currentYear, currentMonth + 1, 0).getDate()) + 1) : new Date(date.getFullYear(), date.getMonth() + 1, 1);
+    const items = allEntries.filter(({ entry }) => { const occurred = new Date(entry.occurredAt); return occurred >= date && occurred < next && occurred <= now; });
+    const incoming = items.reduce((sum, item) => sum + (item.ledger.categoryType === "inflow" && item.entry.kind === "inflow" ? item.entry.amount : 0n), 0n);
+    const outgoing = items.reduce((sum, item) => sum + (item.ledger.categoryType === "outflow" && item.entry.kind === "outflow" ? item.entry.amount : 0n), 0n);
+    return { label: period === "month" ? "Week " + (index + 1) : monthLabel(date), incoming, outgoing };
   });
-  const maxTrend = trend.reduce((max, item) => {
-    const value = item.incoming > item.outgoing ? item.incoming : item.outgoing;
-    return value > max ? value : max;
-  }, 0n) || 1n;
+  const maxTrend = trend.reduce((max, item) => { const value = item.incoming > item.outgoing ? item.incoming : item.outgoing; return value > max ? value : max; }, 0n) || 1n;
   const net = inflow - outflow - savings;
-
   if (loading) {
     return (
       <section className="flex-1 space-y-6 overflow-y-auto p-6 lg:p-9" aria-label="Dashboard">
@@ -149,17 +102,23 @@ function Home() {
         <div>
           <p className="text-sm font-medium text-primary">Your financial snapshot</p>
           <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Here’s how your money is moving this month.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Track your income, spending and savings over time.</p>
         </div>
         <Link to="/money" className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
           <PlusIcon className="size-4" /> Add transaction
         </Link>
       </header>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium text-muted-foreground">Showing {periodLabel}</p>
+        <div className="inline-flex rounded-xl border border-border bg-muted/50 p-1" aria-label="Dashboard time period">
+          {PERIODS.map((option) => <button key={option.value} type="button" aria-pressed={period === option.value} onClick={() => setPeriod(option.value)} className={"rounded-lg px-3 py-2 text-sm font-medium transition-colors " + (period === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{option.label}</button>)}
+        </div>
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
-        <SummaryCard title="Money in" amount={moneyLabel(inflow, currency)} note="Income this month" icon={<ArrowDownLeftIcon className="size-5" />} tone="green" />
-        <SummaryCard title="Money out" amount={moneyLabel(outflow, currency)} note="Spending this month" icon={<ArrowUpRightIcon className="size-5" />} tone="red" />
-        <SummaryCard title="Savings & investments" amount={moneyLabel(savings, currency)} note="Moved into savings categories" icon={<PiggyBankIcon className="size-5" />} tone="teal" />
+        <SummaryCard title="Money in" amount={moneyLabel(inflow, currency)} note={"Income " + periodLabel} icon={<ArrowDownLeftIcon className="size-5" />} tone="green" />
+        <SummaryCard title="Money out" amount={moneyLabel(outflow, currency)} note={"Spending " + periodLabel} icon={<ArrowUpRightIcon className="size-5" />} tone="red" />
+        <SummaryCard title="Savings & investments" amount={moneyLabel(savings, currency)} note={"Saved " + periodLabel} icon={<PiggyBankIcon className="size-5" />} tone="teal" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.85fr)]">
@@ -167,7 +126,7 @@ function Home() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Spending by category</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Where your money went this month</p>
+              <p className="mt-1 text-sm text-muted-foreground">Where your money went {periodLabel}</p>
             </div>
             <Link to="/money" className="text-sm font-medium text-primary hover:underline">View all</Link>
           </div>
@@ -199,7 +158,7 @@ function Home() {
         <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
           <div>
             <h2 className="text-lg font-semibold">Savings & investments</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Your SIP and savings contributions</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your SIP and savings contributions {periodLabel}</p>
           </div>
           {savingCategories.length ? (
             <div className="mt-6 space-y-4">
@@ -229,11 +188,11 @@ function Home() {
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><ChartNoAxesColumnIncreasingIcon className="size-5" /></span>
           <div>
-            <h2 className="text-lg font-semibold">Six-month cash flow</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Income compared with spending</p>
+            <h2 className="text-lg font-semibold">Cash flow overview</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{period === "month" ? "Week-by-week income compared with spending" : period === "sixMonths" ? "Monthly income compared with spending over 6 months" : "Monthly income compared with spending over 1 year"}</p>
           </div>
         </div>
-        <div className="mt-7 grid grid-cols-6 gap-3 sm:gap-5">
+        <div className={"mt-7 grid gap-3 sm:gap-5 " + (period === "year" ? "grid-cols-6 sm:grid-cols-12" : period === "sixMonths" ? "grid-cols-6" : "grid-cols-5")}>
           {trend.map((item) => (
             <div key={item.label + item.incoming.toString()} className="flex min-w-0 flex-col items-center gap-3">
               <div className="flex h-36 w-full items-end justify-center gap-1.5">
@@ -253,7 +212,7 @@ function Home() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/30 px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-background text-primary"><WalletIcon className="size-5" /></span>
-          <div><p className="text-sm font-semibold">Personal money overview</p><p className="text-xs text-muted-foreground">Net after spending and savings this month</p></div>
+          <div><p className="text-sm font-semibold">Personal money overview</p><p className="text-xs text-muted-foreground">Net after spending and savings {periodLabel}</p></div>
         </div>
         <p className={`text-lg font-bold tabular-nums ${net >= 0n ? "text-primary" : "text-destructive"}`}>{moneyLabel(net, currency)}</p>
       </div>
