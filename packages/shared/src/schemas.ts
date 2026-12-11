@@ -87,6 +87,19 @@ export const createRecurringRuleInput = z.object({
   occurrenceLimit: z.number().int().min(1).max(10000).optional(),
 }).refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ["endDate"], message: "End date must be on or after the start date" });
 export type CreateRecurringRuleInput = z.input<typeof createRecurringRuleInput>;
+export const updateRecurringRuleInput = z.object({
+  kind: z.enum(["inflow", "outflow", "saving"]).optional(),
+  amount: minorAmount.refine((value) => value > 0n).optional(),
+  currency: currencyCode.optional(),
+  note: z.string().trim().max(2000).nullable().optional(),
+  schedule: recurringSchedule.optional(),
+  timezone: z.string().min(1).max(80).optional(),
+  endDate: z.iso.date().nullable().optional(),
+  occurrenceLimit: z.number().int().min(1).max(10000).nullable().optional(),
+  status: z.enum(["active", "paused"]).optional(),
+});
+export type UpdateRecurringRuleInput = z.input<typeof updateRecurringRuleInput>;
+
 
 export const updateEntryInput = z.object({ amount: minorAmount.refine((value) => value > 0n), note: z.string().trim().max(2000).nullable(), occurredAt: z.iso.datetime().optional() });
 export type UpdateEntryInput = z.input<typeof updateEntryInput>;
