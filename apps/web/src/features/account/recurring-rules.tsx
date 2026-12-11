@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { useDeleteRecurringRule, useRecurringRules, useUpdateRecurringRule } from "@/features/entries/queries";
-import { CalendarClockIcon, PencilIcon, PauseIcon, PlayIcon, Repeat2Icon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PauseIcon, PlayIcon, Repeat2Icon, Trash2Icon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
