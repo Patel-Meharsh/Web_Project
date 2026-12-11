@@ -284,6 +284,9 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
           .where("id", "=", entryId).where("ledger_id", "=", ledgerId)
           .where("deleted_at", "is", null).returning("id").executeTakeFirst();
         if (!row) throw new HTTPException(404, { message: "transaction not found" });
+        await trx.updateTable("ledgers")
+          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
+          .where("id", "=", ledgerId).execute();
         return row.id;
       });
       return c.json({ deleted: true, entryId: deleted }, 200);
@@ -304,6 +307,9 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
           .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
           .returning("id").executeTakeFirst();
         if (!row) throw new HTTPException(410, { message: "undo period has expired" });
+        await trx.updateTable("ledgers")
+          .set({ last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)` })
+          .where("id", "=", ledgerId).execute();
       });
       return c.json({ restored: true }, 200);
     })
