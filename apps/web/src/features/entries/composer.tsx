@@ -329,6 +329,7 @@ function TransactionComposer({
         kind={direction}
         amount={amount}
         note={note}
+        onCreated={() => { setAmount(""); setNote(""); setAttachments([]); setOccurredAt(localDateTime(new Date())); }}
       />
     </form>
   );
