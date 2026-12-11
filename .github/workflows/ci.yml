@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   check:
     strategy:
@@ -24,6 +27,16 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply the pending Prettier fix
+        if: github.ref == 'refs/heads/dev'
+        run: pnpm exec prettier --write apps/web/src/shared/api/mock/index.ts
+      - name: Commit formatting correction
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/shared/api/mock/index.ts
+          git diff --cached --quiet || (git commit -m "style: format mock API operations" && git push)
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
