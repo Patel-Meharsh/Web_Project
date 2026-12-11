@@ -21,6 +21,7 @@ import {
   FileTextIcon,
   HandshakeIcon,
   Repeat2Icon,
+  PiggyBankIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/shared/ui/button";
@@ -122,20 +123,37 @@ function MyPosition({ entry, myId }: { entry: Entry; myId: string }) {
 }
 
 /** Personal-category entry: right-aligned green bubble, "Lunch ₹1,350", stamp below. */
-function TransactionBubble({ entry, pending, onEdit, onDelete }: { entry: Entry; pending: boolean; onEdit?: (entry: Entry) => void; onDelete?: (entry: Entry) => void }) {
+function TransactionBubble({
+  entry,
+  pending,
+  onEdit,
+  onDelete,
+  onManageRepeat,
+}: {
+  entry: Entry;
+  pending: boolean;
+  onEdit?: (entry: Entry) => void;
+  onDelete?: (entry: Entry) => void;
+  onManageRepeat?: (ruleId: string) => void;
+}) {
   const inflow = entry.kind === "inflow";
-  const Icon = inflow ? ArrowDownLeftIcon : ArrowUpRightIcon;
-  const hasAmount = entry.kind === "inflow" || entry.kind === "outflow" || entry.kind === "saving";
+  const saving = entry.kind === "saving";
+  const Icon = inflow ? ArrowDownLeftIcon : saving ? PiggyBankIcon : ArrowUpRightIcon;
+  const hasAmount = entry.kind === "inflow" || entry.kind === "outflow" || saving;
   return (
     <Message align="end">
       <MessageContent>
-        {(onEdit || onDelete) && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} /><DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg">{onEdit && <DropdownMenuItem onClick={() => onEdit(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none transition-colors hover:!bg-primary/15 hover:!text-foreground focus:!bg-primary/15 focus:!text-foreground data-[highlighted]:!bg-primary/15 data-[highlighted]:!text-foreground"><PencilIcon className="size-4 shrink-0" /><span className="whitespace-nowrap">Edit transaction</span></DropdownMenuItem>}{onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="flex min-h-10 w-full flex-nowrap items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm leading-none text-destructive transition-colors hover:bg-destructive/15 focus:bg-destructive/15 data-[highlighted]:bg-destructive/15"><Trash2Icon className="size-4 shrink-0" /><span className="whitespace-nowrap">Delete transaction</span></DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>}
-        <Bubble
-          variant="outgoing"
-          align="end"
-          className="w-66 max-w-4/5 lg:w-80"
-          data-entry-kind={entry.kind}
-        >
+        {(onEdit || onDelete || (entry.recurringRuleId && onManageRepeat)) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Transaction options" className="mb-1 size-8 shrink-0 rounded-full transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised focus-visible:ring-2 focus-visible:ring-primary/60"><MoreHorizontalIcon className="size-4" /></Button>} />
+            <DropdownMenuContent align="end" sideOffset={6} className="w-max min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg">
+              {onEdit && <DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon className="size-4 shrink-0" />Edit transaction</DropdownMenuItem>}
+              {entry.recurringRuleId && onManageRepeat && <DropdownMenuItem onClick={() => onManageRepeat(entry.recurringRuleId!)}><Repeat2Icon className="size-4 shrink-0" />Manage repeat</DropdownMenuItem>}
+              {onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive"><Trash2Icon className="size-4 shrink-0" />Delete transaction</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <Bubble variant="outgoing" align="end" className="w-66 max-w-4/5 lg:w-80" data-entry-kind={entry.kind}>
           <BubbleContent className="flex w-full flex-col gap-2 p-1.5">
             <Attachments items={entry.attachments} />
             <div className="flex flex-col gap-0.5 px-1.5 pb-1">
@@ -144,18 +162,13 @@ function TransactionBubble({ entry, pending, onEdit, onDelete }: { entry: Entry;
                 {hasAmount && (
                   <span className="tabular whitespace-nowrap">
                     {entry.note ? " " : ""}
-                    <Icon
-                      className={cn(
-                        "mb-0.5 inline size-4",
-                        inflow ? "text-inflow" : "text-outflow",
-                      )}
-                      aria-label={inflow ? "Money in" : "Money out"}
-                    />
+                    <Icon className={cn("mb-0.5 inline size-4", inflow ? "text-inflow" : saving ? "text-primary" : "text-outflow")} aria-label={inflow ? "Money in" : saving ? "Money saved" : "Money out"} />
                     {money.format(entry.amount, entry.currency)}
                   </span>
                 )}
               </p>
-              {entry.recurringLabel && <span className="inline-flex items-center gap-1 text-xs text-primary"><Repeat2Icon className="size-3.5" />{entry.recurringLabel}</span>}\n              <span className="flex items-center gap-1 text-label text-timestamp uppercase">
+              {entry.recurringLabel && <span className="inline-flex items-center gap-1 text-xs text-primary"><Repeat2Icon className="size-3.5" />{entry.recurringLabel}</span>}
+              <span className="flex items-center gap-1 text-label text-timestamp uppercase">
                 {entry.version > 1 && <span>Edited ·</span>}
                 <time dateTime={entry.occurredAt}>{formatStamp(new Date(entry.occurredAt))}</time>
                 <Status pending={pending} />
@@ -315,7 +328,7 @@ export function EntryBubble({
       className={cn("px-5", transactions || firstOfRun ? "pt-3" : "pt-1")}
     >
       {transactions ? (
-        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} onDelete={onDelete} />
+        <TransactionBubble entry={entry} pending={pending} onEdit={onEdit} onDelete={onDelete} onManageRepeat={onManageRepeat} />
       ) : (
         <ChatBubble
           entry={entry}
