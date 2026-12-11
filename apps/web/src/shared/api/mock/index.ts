@@ -2,7 +2,6 @@ import {
   activityPage,
   attachment,
   createEntryInput,
-  createRecurringRuleInput,
   recurringRule,
   createLedgerInput,
   entriesPage,
