@@ -1,7 +1,8 @@
-import { createEntryInput, type CreateEntryInput, type UpdateEntryInput } from "@cashflow/shared";
+import { createEntryInput, type CreateEntryInput, type UpdateEntryInput, type CreateRecurringRuleInput, type UpdateRecurringRuleInput } from "@cashflow/shared";
 import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry } from "@/shared/api";
 import {
   useInfiniteQuery,
+  useQuery,
   useMutation,
   useMutationState,
   useQueryClient,
@@ -220,3 +221,51 @@ export function useClearEntries(ledgerId: string) {
     },
   });
 }
+
+export function useRecurringRules() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.recurring, queryFn: () => api.recurring.list() });
+}
+
+export function useCreateRecurringRule() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateRecurringRuleInput) => api.recurring.create(input),
+    onSuccess: (rule) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.recurring });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.entries(rule.ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledger(rule.ledgerId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+      toast.success("Recurring transaction created");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not create recurring transaction"),
+  });
+}
+
+export function useUpdateRecurringRule() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateRecurringRuleInput }) => api.recurring.update(id, input),
+    onSuccess: (rule) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.recurring });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.entries(rule.ledgerId) });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update recurring transaction"),
+  });
+}
+
+export function useDeleteRecurringRule() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.recurring.delete(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.recurring });
+      toast.success("Recurring rule deleted. Past transactions are unchanged.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not delete recurring rule"),
+  });
+}
+
