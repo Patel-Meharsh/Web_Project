@@ -1,8 +1,5 @@
 name: CI
 
-permissions:
-  contents: write
-
 on:
   pull_request:
   push:
@@ -28,14 +25,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - name: Capture typecheck diagnostics
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          pnpm typecheck > typecheck-output.txt 2>&1 || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add typecheck-output.txt
-          git diff --cached --quiet || (git commit -m "chore: capture typecheck diagnostics" && git push)
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
