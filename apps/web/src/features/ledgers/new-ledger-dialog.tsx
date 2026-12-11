@@ -14,7 +14,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useArchiveCategory, useCreateLedger, useRestoreCategory, useUpdateCategory } from "./queries";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const PRESETS = {
   outflow: ["Food & Drinks", "Groceries", "Rent", "Shopping", "Movies", "Travel", "Bills", "Health", "Education", "Fuel", "Entertainment", "Utilities"],
@@ -51,6 +51,7 @@ export function NewLedgerDialog({
   const [presetStep, setPresetStep] = useState(!ledger && scope === "money");
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onChange",
     defaultValues: {
       name: ledger?.name ?? "",
       kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"),
@@ -61,6 +62,9 @@ export function NewLedgerDialog({
       budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "",
     },
   });
+  useEffect(() => {
+    form.reset({ name: ledger?.name ?? "", kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"), categoryType: ledger?.categoryType ?? "outflow", icon: ledger?.icon ?? "", color: ledger?.color ?? COLORS[0], description: ledger?.description ?? "", budget: ledger?.monthlyBudgetMinor ? (Number(ledger.monthlyBudgetMinor) / 100).toFixed(2) : "" });
+  }, [ledger, open, form, scope]);
   const selectedType = form.watch("categoryType");
   const allowedKinds = scope === "money" ? [{ value: "category", label: "Category" }] : scope === "splitshare" ? [{ value: "friend", label: "Friend" }, { value: "group", label: "Group" }] : [{ value: "category", label: "Category" }, { value: "friend", label: "Friend" }, { value: "group", label: "Group" }];
   const presets = PRESETS[selectedType].filter((name) => name.toLowerCase().includes(presetSearch.toLowerCase()));
@@ -123,7 +127,7 @@ export function NewLedgerDialog({
 
   const busy = createLedger.isPending || updateCategory.isPending || archiveCategory.isPending;
   return (
-    <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) setPresetStep(false); }}>
+    <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); setPresetStep(next && !ledger && scope === "money"); }}>
       <DialogContent className="max-h-[90vh] gap-5 overflow-y-auto p-6 sm:max-w-lg sm:p-7">
         {presetStep ? (
           <>
