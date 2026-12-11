@@ -2,6 +2,8 @@ import {
   activityPage,
   attachment,
   createEntryInput,
+  createRecurringRuleInput,
+  recurringRule,
   createLedgerInput,
   entriesPage,
   entry as entrySchema,
@@ -12,6 +14,7 @@ import {
   settleUp,
   type Attachment,
   type Entry,
+  type RecurringRule,
 } from "@cashflow/shared";
 import type { z } from "zod";
 import { ApiError, type ApiClient } from "../client";
@@ -44,6 +47,7 @@ export function createMockApi({
     : null;
   let profileComplete = signedIn;
   let defaultCurrency = "INR";
+  const recurring = new Map<string, RecurringRule>();
   let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
 
   const wait = <T>(value: T) =>
