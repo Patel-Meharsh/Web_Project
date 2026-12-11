@@ -16,8 +16,8 @@ import {
 
 const timestamp = z.iso.datetime({ offset: true });
 
-/** Cursors are entry `seq` values, which are bigint in Postgres. */
-const seqCursor = z.string().regex(/^\d{1,19}$/);
+/** Cursors encode the transaction timestamp and sequence for stable chronological paging. */
+const seqCursor = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~\d{1,19}$/);
 
 export const ledgerListQuery = z
   .object({
