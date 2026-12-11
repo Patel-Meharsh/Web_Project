@@ -35,9 +35,11 @@ export function badRequest(message: string): never {
 export async function requireMember(trx: Kysely<DB>, ledgerId: string, userId: string) {
   const member = await trx
     .selectFrom("ledger_members")
-    .select(["role", "last_read_at"])
-    .where("ledger_id", "=", ledgerId)
-    .where("profile_id", "=", userId)
+    .innerJoin("ledgers", "ledgers.id", "ledger_members.ledger_id")
+    .select(["ledger_members.role", "ledger_members.last_read_at"])
+    .where("ledger_members.ledger_id", "=", ledgerId)
+    .where("ledger_members.profile_id", "=", userId)
+    .where("ledgers.archived_at", "is", null)
     .forKeyShare()
     .executeTakeFirst();
   if (!member) throw new HTTPException(404, { message: "ledger not found" });
