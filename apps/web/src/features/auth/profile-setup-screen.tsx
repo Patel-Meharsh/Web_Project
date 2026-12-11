@@ -227,7 +227,8 @@ export function ProfileSetupScreen() {
             <FieldLabel htmlFor="profile-name">Full name</FieldLabel>
             <Input
               id="profile-name"
-              autoComplete="off"
+              autoComplete="new-password"
+              name="cashflow-profile-name"
               maxLength={60}
               value={name}
               onChange={(event) => setNameOverride(event.target.value)}
