@@ -1,7 +1,7 @@
 import {
   createEntryInput,
   updateEntryInput,
-  updateEntryOutput,
+  type updateEntryOutput,
   pageQuery,
   type createEntryOutput,
   type entriesPage,
