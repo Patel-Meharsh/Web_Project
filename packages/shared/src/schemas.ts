@@ -76,7 +76,7 @@ export const recurringSchedule = z.discriminatedUnion("frequency", [
 ]);
 export const createRecurringRuleInput = z.object({
   ledgerId: z.string().uuid(),
-  kind: z.enum(["inflow", "outflow"]),
+  kind: z.enum(["inflow", "outflow", "saving"]),
   amount: minorAmount.refine((value) => value > 0n),
   currency: currencyCode,
   note: z.string().trim().max(2000).nullable().optional(),
