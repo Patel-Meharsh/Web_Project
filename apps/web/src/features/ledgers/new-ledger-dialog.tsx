@@ -134,7 +134,7 @@ export function NewLedgerDialog({
   const busy = createLedger.isPending || updateCategory.isPending || archiveCategory.isPending;
   return (
     <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); setPresetStep(next && !ledger && scope === "money"); }}>
-      <DialogContent className="max-h-[90vh] gap-5 overflow-y-auto p-6 sm:max-w-lg sm:p-7">
+      <DialogContent className="max-h-[90vh] gap-6 overflow-y-auto rounded-2xl border-border/80 bg-card/98 p-6 shadow-2xl sm:max-w-lg sm:p-7">
         {presetStep ? (
           <>
             <DialogHeader>
@@ -145,8 +145,8 @@ export function NewLedgerDialog({
               {(["outflow","inflow","savings"] as const).map((type) => <ToggleGroupItem key={type} value={type} className="flex-1 capitalize">{type}</ToggleGroupItem>)}
             </ToggleGroup>
             <Input value={presetSearch} onChange={(e) => setPresetSearch(e.target.value)} placeholder="Search categories…" autoComplete="off" />
-            <div className="grid grid-cols-2 gap-2">
-              {presets.map((name) => <Button key={name} type="button" variant="outline" className="justify-start" onClick={() => { form.setValue("name", name, { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>{name}</Button>)}
+            <div className="grid grid-cols-2 gap-2.5">
+              {presets.map((name) => <Button key={name} type="button" variant="outline" className="h-11 justify-start rounded-xl border-border/70 bg-surface/60 px-3 text-sm font-medium transition-all hover:border-primary/30 hover:bg-primary/8" onClick={() => { form.setValue("name", name, { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>{name}</Button>)}
             </div>
             <Button type="button" onClick={() => { form.setValue("name", "", { shouldValidate: true, shouldDirty: true }); setPresetStep(false); }}>+ Category</Button>
           </>

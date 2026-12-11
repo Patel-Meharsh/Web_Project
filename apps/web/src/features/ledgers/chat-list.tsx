@@ -99,10 +99,15 @@ export function ChatList({
 
   return (
     <section className={cn("flex min-h-0 flex-col", className)} aria-label="Ledgers">
-      <header className="flex items-center gap-1 px-5 pt-safe">
-        <h1 className="flex-1 py-4 font-heading text-xl font-bold">
-          {scope === "money" ? "My Money" : scope === "splitshare" ? "Splitshare" : "Cashflow"}
-        </h1>
+      <header className="flex items-start gap-3 px-5 pb-4 pt-safe pt-5">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
+            {scope === "money" ? "My Money" : scope === "splitshare" ? "Splitshare" : "Cashflow"}
+          </h1>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {scope === "money" ? "Your personal income, spending and savings" : scope === "splitshare" ? "Shared expenses with friends and groups" : "Your conversations and transactions"}
+          </p>
+        </div>
         {navigation}
       </header>
       {filters.length > 0 && <div className="flex gap-2 overflow-x-auto px-5 pb-4" role="toolbar" aria-label="Filter">
@@ -112,24 +117,24 @@ export function ChatList({
             type="button"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className="h-6.5 shrink-0 rounded-input bg-surface px-3 text-xs transition-colors aria-pressed:bg-chip-active"
+            className="h-8 shrink-0 rounded-full border border-border/70 bg-surface/70 px-3.5 text-xs font-medium text-muted-foreground shadow-sm transition-all hover:border-border hover:bg-surface-raised hover:text-foreground aria-pressed:border-primary/25 aria-pressed:bg-primary/12 aria-pressed:text-primary aria-pressed:shadow-none"
           >
             {f.label}
           </button>
         ))}
       </div>}
-      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"},{value:"custom",label:"Custom"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-7 shrink-0 rounded-input bg-surface px-3 text-xs aria-pressed:bg-chip-active">{item.label}</button>)}</div>}
+      {scope === "money" && <div className="flex gap-2 overflow-x-auto px-5 pb-3" role="toolbar" aria-label="Reporting period">{[{value:"this-month",label:"This month"},{value:"last-month",label:"Last month"},{value:"three-months",label:"3 months"},{value:"this-year",label:"This year"},{value:"custom",label:"Custom"}].map((item) => <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className="h-8 shrink-0 rounded-full border border-border/70 bg-surface/50 px-3.5 text-xs font-medium text-muted-foreground transition-all hover:bg-surface-raised aria-pressed:border-primary/25 aria-pressed:bg-primary/12 aria-pressed:text-primary">{item.label}</button>)}</div>}
       {scope === "money" && period === "custom" && <div className="flex items-center gap-2 px-5 pb-3">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">From<input type="date" value={rangeStart} max={rangeEnd} onChange={(event) => setRangeStart(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">To<input type="date" value={rangeEnd} min={rangeStart} max={today} onChange={(event) => setRangeEnd(event.target.value)} className="h-9 min-w-0 rounded-input border bg-surface px-2 text-sm text-foreground" /></label>
       </div>}
-      <div className="flex gap-2 px-5 pb-2">
+      <div className="flex items-center gap-2 px-5 pb-4 pt-1">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="flex h-12.5 min-w-0 flex-1 items-center gap-2 rounded-input bg-surface-raised px-4 text-left text-base text-muted-foreground transition-colors active:bg-accent"
+          className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-border/70 bg-surface-raised/75 px-4 text-left text-sm text-muted-foreground shadow-sm transition-all placeholder:text-muted-foreground hover:border-border hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:bg-accent"
         >
-          <SearchIcon className="size-4 shrink-0" />
+          <SearchIcon className="size-4 shrink-0 opacity-75" />
           <span className="flex-1 truncate">
             {scope === "money"
               ? "Search categories…"
@@ -140,7 +145,7 @@ export function ChatList({
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
         <Button
-          className="h-12.5 shrink-0 rounded-input px-4 text-base font-bold"
+          className="h-12 shrink-0 rounded-xl px-4 text-sm font-semibold shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
           aria-label={scope === "money" ? "New category" : scope === "splitshare" ? "New friend or group" : "New ledger"}
           onClick={() => setNewOpen(true)}
         >
@@ -192,8 +197,8 @@ export function ChatList({
       )}
 
       {scope === "money" && filter === "outflow" && (visible?.length ?? 0) > 0 && (period === "this-month" || period === "last-month") && (
-        <footer className="border-t bg-surface px-5 py-4">
-          <div className="mb-2 flex items-center justify-between text-sm">
+        <footer className="mx-4 mb-4 mt-3 rounded-2xl border border-border/70 bg-surface/80 px-4 py-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between text-sm">
             <span className="font-semibold">Total budget</span>
             <Money amount={totalBudget} currency="INR" className="font-semibold" />
           </div>
