@@ -104,7 +104,7 @@ function Home() {
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto bg-background p-5 sm:p-7 lg:p-9" aria-label="Dashboard">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto bg-background p-4 sm:gap-7 sm:p-7 lg:p-9" aria-label="Dashboard">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-primary">Your financial snapshot</p>
@@ -122,13 +122,13 @@ function Home() {
           {PERIODS.map((option) => <button key={option.value} type="button" aria-pressed={period === option.value} onClick={() => setPeriod(option.value)} className={"rounded-lg px-3 py-2 text-sm font-medium transition-colors " + (period === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{option.label}</button>)}
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard title="Money in" amount={moneyLabel(inflow, currency)} note={"Income " + periodLabel} icon={<ArrowDownLeftIcon className="size-5" />} tone="green" />
         <SummaryCard title="Money out" amount={moneyLabel(outflow, currency)} note={"Spending " + periodLabel} icon={<ArrowUpRightIcon className="size-5" />} tone="red" />
         <SummaryCard title="Savings & investments" amount={moneyLabel(savings, currency)} note={"Saved " + periodLabel} icon={<PiggyBankIcon className="size-5" />} tone="teal" />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.85fr)]">
+      <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.85fr)]">
         <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -199,7 +199,7 @@ function Home() {
             <p className="mt-1 text-sm text-muted-foreground">{period === "month" ? "Week-by-week income compared with spending" : period === "sixMonths" ? "Monthly income compared with spending over 6 months" : "Monthly income compared with spending over 1 year"}</p>
           </div>
         </div>
-        <div className={"mt-7 grid gap-3 sm:gap-5 " + (period === "year" ? "grid-cols-6 sm:grid-cols-12" : period === "sixMonths" ? "grid-cols-6" : "grid-cols-5")}>
+        <div className={"mt-7 grid min-w-0 gap-3 sm:gap-5 " + (period === "year" ? "grid-cols-4 sm:grid-cols-6 xl:grid-cols-12" : period === "sixMonths" ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-5")}>
           {trend.map((item) => (
             <div key={item.label + item.incoming.toString()} className="flex min-w-0 flex-col items-center gap-3">
               <div className="flex h-36 w-full items-end justify-center gap-1.5">
