@@ -20,8 +20,13 @@ const FILTERS = [
   { value: "friend", label: "Friends" },
   { value: "group", label: "Groups" },
 ] as const;
+const CATEGORY_FILTERS = [
+  { value: "outflow", label: "Outflow" },
+  { value: "inflow", label: "Inflow" },
+  { value: "savings", label: "Savings" },
+] as const;
 
-type Filter = (typeof FILTERS)[number]["value"];
+type Filter = (typeof FILTERS)[number]["value"] | (typeof CATEGORY_FILTERS)[number]["value"];
 type Scope = "all" | "money" | "splitshare";
 
 function RowSkeleton() {
@@ -50,10 +55,10 @@ export function ChatList({
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const visible =
     scope === "money"
-      ? ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === "category")
+      ? ledgers.data?.filter((ledger: LedgerListItem) => ledger.kind === "category" && ledger.categoryType === filter)
       : scope === "splitshare"
         ? ledgers.data?.filter((ledger: LedgerListItem) =>
             filter === "all" ? ledger.kind !== "category" : ledger.kind === filter,
@@ -71,7 +76,7 @@ export function ChatList({
     : visible;
   const filters =
     scope === "money"
-      ? []
+      ? CATEGORY_FILTERS
       : scope === "splitshare"
         ? FILTERS.filter(
             (item) => item.value === "all" || item.value === "friend" || item.value === "group",
@@ -146,13 +151,13 @@ export function ChatList({
       ) : (visible?.length ?? 0) === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>No ledgers yet</EmptyTitle>
+            <EmptyTitle>{scope === "money" ? "No " + filter + " categories yet" : "No ledgers yet"}</EmptyTitle>
             <EmptyDescription>{scope === "money" ? "Create a category to organise your personal income and spending." : scope === "splitshare" ? "Add a friend or create a group to start sharing expenses." : "Start a category, a friend ledger or a group."}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setNewOpen(true)}>
               <PlusIcon data-icon="inline-start" />
-              New ledger
+              {scope === "money" ? "+ Category" : "New ledger"}
             </Button>
           </EmptyContent>
         </Empty>
