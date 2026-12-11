@@ -373,7 +373,9 @@ export function createMockApi({
           throw new ApiError(410, "Undo period has expired");
         db.entries.set(
           ledgerId,
-          [...entriesOf(ledgerId), ...cleared.entries].sort((a, b) => Number(a.seq) - Number(b.seq)),
+          [...entriesOf(ledgerId), ...cleared.entries].sort(
+            (a, b) => Number(a.seq) - Number(b.seq),
+          ),
         );
         clearedEntries.delete(ledgerId);
         return wait(cleared.entries.length);
