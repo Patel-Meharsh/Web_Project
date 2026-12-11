@@ -64,7 +64,7 @@ export function RepeatRuleDialog({
       ...(endMode === "date" ? { endDate } : {}),
       ...(endMode === "count" ? { occurrenceLimit: Number(occurrenceCount) } : {}),
     };
-    create.mutate(input, { onSuccess: () => onOpenChange(false) });
+    create.mutate(input, { onSuccess: () => { onOpenChange(false); onCreated?.(); } });
   };
 
   const field = "h-10 w-full rounded-input border border-border bg-surface-raised px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
