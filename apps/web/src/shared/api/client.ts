@@ -13,6 +13,9 @@ import type {
   Transfer,
   ProfileOutput,
   ProfileUpdateInput,
+  CreateRecurringRuleInput,
+  UpdateRecurringRuleInput,
+  RecurringRule,
 } from "@cashflow/shared";
 import type { Session } from "./session";
 
@@ -51,6 +54,12 @@ export interface ApiClient {
     restore(ledgerId: string, entryId: string): Promise<void>;
     clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
     restoreClear(ledgerId: string, deletedAt: string): Promise<number>; 
+  };
+  recurring: {
+    list(): Promise<RecurringRule[]>;
+    create(input: CreateRecurringRuleInput): Promise<RecurringRule>;
+    update(id: string, input: UpdateRecurringRuleInput): Promise<RecurringRule>;
+    delete(id: string): Promise<void>;
   };
   attachments: {
     upload(ledgerId: string, file: File): Promise<Attachment>;
