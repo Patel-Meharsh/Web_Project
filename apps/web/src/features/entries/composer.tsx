@@ -210,7 +210,7 @@ function TransactionComposer({
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label
           className={cn(
-            "flex h-11 min-w-0 flex-1 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg",
+            "flex h-11 min-w-0 flex-1 items-center gap-2 text-base sm:order-1 sm:w-36 sm:shrink-0 sm:text-lg lg:h-10 lg:w-28 lg:text-base",
             amountInvalid && "text-destructive",
           )}
         >
@@ -249,7 +249,7 @@ function TransactionComposer({
           enterKeyHint="send"
           placeholder="What for?"
           aria-label="Note"
-          className={cn(fieldClass, "w-full sm:order-2 sm:min-w-0 sm:flex-1")}
+          className={cn(fieldClass, "w-full sm:order-2 sm:min-w-0 sm:flex-1 lg:h-[52px]")}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
