@@ -32,7 +32,7 @@ export function QuickTransactionDialog({ open, onOpenChange }: { open: boolean; 
   const visible = categories.filter((item) => item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const selected = categories.find((item) => item.id === categoryId) ?? categories[0];
   const createEntry = useCreateEntry(selected?.id ?? "");
-  const parsed = selected ? money.parse(amount, selected.currency) : null;
+  const parsed = selected && amount.trim() ? money.parse(amount, selected.currency) : null;
   const canSubmit = Boolean(selected && parsed !== null && parsed > 0n && !createEntry.isPending);
 
   const submit = () => {
