@@ -294,6 +294,56 @@ export function createMockApi({
         return wait({ ...entry, budgetAlerts: [] });
       },
     },
+    recurring: {
+      async list() {
+        requireSession();
+        return wait([...recurring.values()]);
+      },
+      async create(input) {
+        requireSession();
+        const data = createRecurringRuleInput.parse(input);
+        const ledger = ledgerOf(data.ledgerId);
+        if (ledger.kind !== "category") throw new ApiError(404, "Category not found");
+        const id = crypto.randomUUID();
+        const now = new Date();
+        const date = now.toLocaleDateString("en-CA");
+        const isImmediate = data.startDate <= date;
+        const labels: Record<string, string> = { daily: "Repeats every day", weekly: "Repeats weekly", monthly: "Repeats monthly", yearly: "Repeats yearly" };
+        const rule = overWire(recurringRule, {
+          id, ledgerId: ledger.id, ledgerName: ledger.name, kind: data.kind, amount: data.amount,
+          currency: data.currency, note: data.note ?? null, schedule: data.schedule, timezone: data.timezone,
+          startDate: data.startDate, endDate: data.endDate ?? null, occurrenceLimit: data.occurrenceLimit ?? null,
+          occurrencesCreated: isImmediate ? 1 : 0,
+          nextRunAt: data.occurrenceLimit === 1 && isImmediate ? null : new Date(now.getTime() + 86400000).toISOString(),
+          status: data.occurrenceLimit === 1 && isImmediate ? "completed" : "active",
+          createdAt: now.toISOString(), updatedAt: now.toISOString(),
+        });
+        recurring.set(id, rule);
+        if (isImmediate) {
+          const entry: Entry = overWire(entrySchema, {
+            id: crypto.randomUUID(), seq: String(++seq), ledgerId: ledger.id, kind: data.kind,
+            amount: data.amount, currency: data.currency, occurredAt: now.toISOString(), note: data.note ?? null,
+            categoryTag: null, createdBy: db.me.id, createdAt: now.toISOString(), recurringRuleId: id,
+            recurringLabel: labels[data.schedule.frequency], version: 1, shares: [], attachments: [],
+          });
+          db.entries.set(ledger.id, [...entriesOf(ledger.id), entry]);
+        }
+        return wait(rule);
+      },
+      async update(id, input) {
+        requireSession();
+        const current = recurring.get(id);
+        if (!current) throw new ApiError(404, "Recurring rule not found");
+        const next = overWire(recurringRule, { ...current, ...input, amount: input.amount ?? current.amount, updatedAt: new Date().toISOString() });
+        recurring.set(id, next);
+        return wait(next);
+      },
+      async delete(id) {
+        requireSession();
+        if (!recurring.delete(id)) throw new ApiError(404, "Recurring rule not found");
+        await wait(undefined);
+      },
+    },
     attachments: {
       async upload(_ledgerId, file) {
         requireSession();
