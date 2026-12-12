@@ -313,22 +313,28 @@ export function ChatList({
                 </p>
               </div>
               {pendingFriendLedgers.map((ledger) => (
-                <LedgerRow key={ledger.id} ledger={ledger} myId={myId} active={ledger.id === ledgerId} showBudget={false} />
+                <LedgerRow
+                  key={ledger.id}
+                  ledger={ledger}
+                  myId={myId}
+                  active={ledger.id === ledgerId}
+                  showBudget={false}
+                />
               ))}
             </section>
           )}
           <Virtuoso
-          className="min-w-0 flex-1 overscroll-contain"
-          data={orderedVisible}
-          computeItemKey={(_, ledger) => ledger.id}
-          itemContent={(_, ledger) => (
-            <LedgerRow
-              ledger={ledger}
-              myId={myId}
-              active={ledger.id === ledgerId}
-              showBudget={period === "this-month" || period === "last-month"}
-            />
-          )}
+            className="min-w-0 flex-1 overscroll-contain"
+            data={orderedVisible}
+            computeItemKey={(_, ledger) => ledger.id}
+            itemContent={(_, ledger) => (
+              <LedgerRow
+                ledger={ledger}
+                myId={myId}
+                active={ledger.id === ledgerId}
+                showBudget={period === "this-month" || period === "last-month"}
+              />
+            )}
           />
         </div>
       )}
