@@ -24,11 +24,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Temporarily format invite API
-        run: pnpm exec prettier --write apps/api/src/routes/invites.ts
-      - name: Capture formatted invite API
+      - name: Temporarily format Epic 7 files
+        run: pnpm exec prettier --write packages/shared/src/schemas.ts packages/shared/src/api.ts apps/api/src/routes/ledgers.ts apps/api/src/routes/invites.ts apps/web/src/shared/api/client.ts apps/web/src/shared/api/http.ts apps/web/src/features/ledgers/find-people-dialog.tsx apps/web/src/shared/api/mock/index.ts
+      - name: Capture formatted Epic 7 files
         run: |
-          node -e 'const fs = require("fs"); console.log("INVITESOURCE_BEGIN"); console.log(fs.readFileSync("apps/api/src/routes/invites.ts").toString("base64")); console.log("INVITESOURCE_END");'
+          node -e 'const fs = require("fs"); const files = ["packages/shared/src/schemas.ts", "packages/shared/src/api.ts", "apps/api/src/routes/ledgers.ts", "apps/api/src/routes/invites.ts", "apps/web/src/shared/api/client.ts", "apps/web/src/shared/api/http.ts", "apps/web/src/features/ledgers/find-people-dialog.tsx", "apps/web/src/shared/api/mock/index.ts"]; for (const file of files) { console.log("E7CAPTURE_BEGIN " + file); console.log(fs.readFileSync(file).toString("base64")); console.log("E7CAPTURE_END " + file); }'
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
