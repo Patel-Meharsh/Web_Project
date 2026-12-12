@@ -58,7 +58,7 @@ function InviteScreen() {
     <section className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-7 text-center shadow-sm">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <UsersIcon className="size-7" />
+          {invite.data.ledgerIcon ? <span aria-hidden>{invite.data.ledgerIcon}</span> : <UsersIcon className="size-7" />}
         </span>
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-primary">
           Cashflow invitation
@@ -67,12 +67,13 @@ function InviteScreen() {
         <p className="mt-2 text-sm text-muted-foreground">
           Join <strong className="text-foreground">{invite.data.ledgerName}</strong> to share
           expenses and keep balances together.
+          {invite.data.ledgerKind === "group" && <span className="mt-2 block text-xs text-muted-foreground">{invite.data.memberCount} members in this group</span>}
         </p>
         {invite.data.inviteeName && (
           <p className="mt-3 text-sm">Invitation for {invite.data.inviteeName}</p>
         )}
         <Button className="mt-6 w-full" disabled={busy} onClick={() => void accept()}>
-          <CheckCircle2Icon className="size-4" /> Accept invitation
+          <CheckCircle2Icon className="size-4" /> {invite.data.ledgerKind === "group" ? "Join group" : "Accept invitation"}
         </Button>
         <p className="mt-3 text-xs text-muted-foreground">This invite expires after 14 days.</p>
       </div>
