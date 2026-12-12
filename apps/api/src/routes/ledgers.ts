@@ -393,12 +393,11 @@ export function ledgerRoutes({ db }: AppDeps) {
             .selectFrom("ledgers as l")
             .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
             .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
-            .select(["l.id", "mine.archived_at as mineArchivedAt"])
+            .select(["l.id", "mine.archived_at as mineArchivedAt", "other.archived_at as otherArchivedAt"])
             .where("l.kind", "=", "friend")
             .where("l.archived_at", "is", null)
             .where("mine.profile_id", "=", userId)
             .where("other.profile_id", "=", others[0]!)
-            .where("other.archived_at", "is", null)
             .executeTakeFirst();
           if (existing) {
             if (existing.mineArchivedAt) {
@@ -411,6 +410,14 @@ export function ledgerRoutes({ db }: AppDeps) {
                 })
                 .where("ledger_id", "=", existing.id)
                 .where("profile_id", "=", userId)
+                .execute();
+            }
+            if (existing.otherArchivedAt) {
+              await trx
+                .updateTable("ledger_members")
+                .set({ archived_at: null, invite_pending: true })
+                .where("ledger_id", "=", existing.id)
+                .where("profile_id", "=", others[0]!)
                 .execute();
             }
             return ledgerDetailOf(trx, existing.id, userId);
