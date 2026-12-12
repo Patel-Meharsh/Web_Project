@@ -35,7 +35,7 @@ async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
 }
 
 const friendBalance = sql<string>`(
-  select coalesce(
+  select round(coalesce(
     sum(
       case
         when mine.paid_minor > mine.owed_minor and theirs.paid_minor < theirs.owed_minor then
@@ -52,7 +52,7 @@ const friendBalance = sql<string>`(
       end
     ),
     0
-  )::text
+  ))::text
   from entries e
   inner join ledgers shared on shared.id = e.ledger_id and shared.kind in ('group', 'friend')
   inner join ledger_members mine_member
