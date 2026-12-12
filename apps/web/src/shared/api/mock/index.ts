@@ -430,7 +430,7 @@ export function createMockApi({
         return wait(
           [...deletedEntries.entries()]
             .filter(([key]) => key.startsWith(ledgerId + ":"))
-            .map(([key, value]) => ({ ...value.entry, deletedAt: value.deletedAt })),
+            .map(([, value]) => ({ ...value.entry, deletedAt: value.deletedAt })),
         );
       },
       async update(ledgerId, entryId, input) {
