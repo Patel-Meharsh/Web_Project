@@ -304,21 +304,15 @@ function ThreadHeader({
                           if (error instanceof Error && error.name === "AbortError") {
                             return;
                           }
-                          await navigator.clipboard.writeText(
-                            `${message}\\n${invite.url}`,
-                          );
+                          await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
                           toast.success("Invite link copied");
                         }
                       } else {
-                        await navigator.clipboard.writeText(
-                          `${message}\\n${invite.url}`,
-                        );
+                        await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
                         toast.success("Invite link copied");
                       }
                     })
-                    .catch(() =>
-                      toast.error("Could not create or copy an invite link"),
-                    );
+                    .catch(() => toast.error("Could not create or copy an invite link"));
                 }}
               >
                 Share invite link
