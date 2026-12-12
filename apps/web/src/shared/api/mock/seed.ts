@@ -31,6 +31,7 @@ const person = (id: string, name: string, phone: string): Member => ({
   avatarUrl: null,
   isPlaceholder: false,
   invitePending: false,
+  role: id === "u_me" ? "owner" : "member",
 });
 
 const ME = person("u_me", "Aarav Shah", "+919800000001");
