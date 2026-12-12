@@ -141,6 +141,7 @@ export function FindPeopleDialog({
         if (canShare()) {
           try {
             await share({ text: message, url: invite.url });
+            toast.success(`${inviteName.trim()} added and invite shared`);
           } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {
               toast.info("Added as a pending member. You can share the invitation later from the group chat.");
@@ -153,7 +154,7 @@ export function FindPeopleDialog({
           }
         } else {
           await navigator.clipboard.writeText(`${message}\n${invite.url}`);
-          toast.success("Invite link copied");
+          toast.success(`${inviteName.trim()} added as a pending member · invite link copied`);
         }
         onOpenChange(false);
         return;
