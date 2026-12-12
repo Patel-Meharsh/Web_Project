@@ -294,6 +294,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           balanceForPeriod(range.start, range.end).as("my_balance"),
         ])
         .where("m.profile_id", "=", userId)
+        .where("m.archived_at", "is", null)
         .where("l.archived_at", "is", null)
         .orderBy(sql`l.last_entry_at desc nulls last`)
         .orderBy("l.created_at", "desc")
@@ -538,6 +539,18 @@ export function ledgerRoutes({ db }: AppDeps) {
         .executeTakeFirst();
       if (!restored) throw new HTTPException(404, { message: "category not found" });
       return c.json({ restored: true }, 200);
+    })
+    .delete("/:id/friend", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", id).forUpdate().executeTakeFirst();
+        if (!ledger || ledger.kind !== "friend") throw new HTTPException(400, { message: "only a friend conversation can be removed" });
+        await trx.deleteFrom("invites").where("ledger_id", "=", id).where("created_by", "=", userId).execute();
+        await trx.deleteFrom("ledger_members").where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
+      });
+      return c.json({ removed: true }, 200);
     })
     .get("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
