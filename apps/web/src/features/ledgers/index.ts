@@ -5,4 +5,4 @@ export { FindPeopleDialog } from "./find-people-dialog";
 export { LedgerAvatar } from "./ledger-avatar";
 export { ledgersQueryOptions, useLedger, useLedgers, useMarkRead } from "./queries";
 export { NewLedgerDialog } from "./new-ledger-dialog";
-export { useArchiveCategory, useRestoreCategory } from "./queries";
+export { useArchiveCategory, useRestoreCategory, useUpdateGroup } from "./queries";
