@@ -110,6 +110,16 @@ export const entriesPage = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export const entryHistoryOutput = z.object({
+  revisions: z.array(z.object({
+    version: z.number().int(),
+    editedBy: z.string(),
+    editedByName: z.string(),
+    editedAt: timestamp,
+    snapshot: z.unknown(),
+  })),
+});
+
 export const updateEntryOutput = z.object({ entry });
 
 export const createEntryOutput = z.object({
