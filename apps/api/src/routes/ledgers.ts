@@ -286,7 +286,6 @@ export function ledgerRoutes({ db }: AppDeps) {
             left join invites pending_invite
               on pending_invite.ledger_id = l.id
               and pending_invite.invitee_phone = regexp_replace(coalesce(pending_profile.phone, pending_user."phoneNumber", ''), '[^0-9]', '', 'g')
-              and pending_invite.expires_at > now()
             where pending_member.ledger_id = l.id
               and pending_member.profile_id <> m.profile_id
               and (pending_profile.is_placeholder = true or pending_invite.id is not null)
