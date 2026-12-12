@@ -1,5 +1,5 @@
 import { useMyId } from "@/features/auth";
-import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
+import { balanceTone, FindPeopleDialog, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
 import { ApiError, useApi, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
@@ -194,9 +194,6 @@ function ThreadHeader({
   const api = useApi();
   const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
-  const [addMemberName, setAddMemberName] = useState("");
-  const [addMemberPhone, setAddMemberPhone] = useState("");
-  const [addMemberBusy, setAddMemberBusy] = useState(false);
   const invitee = ledger.members.find((member) => member.id !== myId);
   const inviteInput =
     ledger.kind === "friend" &&
@@ -236,30 +233,6 @@ function ThreadHeader({
       await deliverInvite(invite.url);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create or share an invite");
-    }
-  };
-  const addGroupMember = async () => {
-    if (!addMemberName.trim() || addMemberPhone.replace(/\D/g, "").length < 7) return;
-    setAddMemberBusy(true);
-    try {
-      const invite = await api.invites.create(ledger.id, {
-        phone: addMemberPhone.trim(),
-        name: addMemberName.trim(),
-      });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id] }),
-        queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
-      ]);
-      setAddMemberOpen(false);
-      const name = addMemberName.trim();
-      setAddMemberName("");
-      setAddMemberPhone("");
-      toast.success(`${name} added as a pending member`);
-      await deliverInvite(invite.url);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not add this member");
-    } finally {
-      setAddMemberBusy(false);
     }
   };
   const subtitle =
@@ -358,7 +331,7 @@ function ThreadHeader({
               </DropdownMenuItem>
               {ledger.kind === "group" && (
                 <DropdownMenuItem onClick={() => setAddMemberOpen(true)}>
-                  Add member by phone
+                  Add member
                 </DropdownMenuItem>
               )}
               {ledger.members
@@ -442,61 +415,12 @@ function ThreadHeader({
         ))}
         </div>
       )}
-      <Dialog
+      <FindPeopleDialog
       open={addMemberOpen}
-      onOpenChange={(open) => {
-        setAddMemberOpen(open);
-        if (!open) {
-          setAddMemberName("");
-          setAddMemberPhone("");
-        }
-      }}
-    >
-      <DialogContent className="rounded-2xl border-border bg-card sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add a group member</DialogTitle>
-          <DialogDescription>
-            Add someone by phone. They will appear as a pending member and can be assigned expenses immediately.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          <label className="grid gap-1.5 text-sm font-medium">
-            Name
-            <Input
-              value={addMemberName}
-              onChange={(event) => setAddMemberName(event.target.value)}
-              placeholder="Their name"
-              maxLength={60}
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Phone number
-            <Input
-              type="tel"
-              value={addMemberPhone}
-              onChange={(event) => setAddMemberPhone(event.target.value)}
-              placeholder="+91 98765 43210"
-              autoComplete="tel"
-            />
-          </label>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setAddMemberOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={
-              addMemberBusy ||
-              addMemberName.trim().length === 0 ||
-              addMemberPhone.replace(/\D/g, "").length < 7
-            }
-            onClick={() => void addGroupMember()}
-          >
-            {addMemberBusy ? <Spinner /> : "Add and invite"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      onOpenChange={setAddMemberOpen}
+      groupId={ledger.id}
+      groupName={ledger.name}
+    />
   </header>
   );
 }
