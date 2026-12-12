@@ -287,9 +287,14 @@ function ThreadHeader({
       <BalanceStrip ledger={ledger} />
       {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
-          <span className="text-xs font-medium text-muted-foreground">Group expenses with this friend</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Group expenses with this friend
+          </span>
           {ledger.sharedGroups.map((group) => (
-            <span key={group.id} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs">
+            <span
+              key={group.id}
+              className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"
+            >
               <span>{group.name}</span>
               <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
             </span>

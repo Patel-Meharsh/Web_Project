@@ -122,7 +122,9 @@ async function ledgerDetailOf(
           .select([
             "l.id",
             "l.name",
-            sql<string>`coalesce(sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end), 0)::text`.as("amount"),
+            sql<string>`coalesce(sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end), 0)::text`.as(
+              "amount",
+            ),
           ])
           .where("l.kind", "=", "group")
           .where("l.archived_at", "is", null)
@@ -147,7 +149,11 @@ async function ledgerDetailOf(
     currency: ledger.currency,
     muted: ledger.muted,
     myBalance: ledger.my_balance,
-    sharedGroups: sharedGroups.map((group) => ({ id: group.id, name: group.name, amount: group.amount })),
+    sharedGroups: sharedGroups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      amount: group.amount,
+    })),
     createdAt: ledger.created_at.toISOString(),
     members: members.map((m) => ({
       id: m.id,
