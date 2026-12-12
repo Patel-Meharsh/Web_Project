@@ -99,7 +99,7 @@ export const entry = z.object({
   categoryTag: z.string().nullable(),
   createdBy: z.string(),
   createdAt: timestamp,
-  deletedAt: timestamp.nullable().default(null),
+  deletedAt: timestamp.nullable().optional(),
   recurringRuleId: z.string().uuid().nullable().optional(),
   recurringLabel: z.string().nullable().optional(),
   version: z.number().int(),
