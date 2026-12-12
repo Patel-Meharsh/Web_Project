@@ -3,7 +3,7 @@ import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/le
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
 import { ApiError, useApi, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
-import { haptic, share } from "@/shared/bridge";
+import { canShare, haptic, share } from "@/shared/bridge";
 import { formatDateDivider } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
@@ -285,10 +285,22 @@ function ThreadHeader({
                   onClick={() => {
                     void api.invites
                       .create(ledger.id)
-                      .then((invite) =>
-                        share({ text: `Join "${ledger.name}" on Cashflow`, url: invite.url }),
-                      )
-                      .catch(() => toast.error("Could not create an invite link"));
+                      .then(async (invite) => {
+                        const message = `Join "${ledger.name}" on Cashflow`;
+                        if (canShare()) {
+                          try {
+                            await share({ text: message, url: invite.url });
+                          } catch (error) {
+                            if (error instanceof Error && error.name === "AbortError") return;
+                            await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
+                            toast.success("Invite link copied");
+                          }
+                        } else {
+                          await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
+                          toast.success("Invite link copied");
+                        }
+                      })
+                      .catch(() => toast.error("Could not create or copy an invite link"));
                   }}
                 >
                   Share invite link
