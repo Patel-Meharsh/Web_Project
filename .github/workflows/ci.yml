@@ -24,11 +24,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Temporarily format Epic 7 invite and balance sources
-        run: pnpm exec prettier --write apps/api/src/routes/invites.ts apps/api/src/routes/ledgers.ts apps/web/src/features/entries/thread.tsx
-      - name: Capture formatted Epic 7 sources
-        run: |
-          node -e 'const fs = require("fs"); const files = ["apps/api/src/routes/invites.ts", "apps/api/src/routes/ledgers.ts", "apps/web/src/features/entries/thread.tsx"]; for (const file of files) { console.log("EPIC7_BEGIN " + file); console.log(fs.readFileSync(file).toString("base64")); console.log("EPIC7_END " + file); }'
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint

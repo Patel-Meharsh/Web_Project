@@ -146,9 +146,7 @@ async function ledgerDetailOf(
               .on("e.kind", "=", "expense"),
           )
           .leftJoin("entry_shares as paid", (join) =>
-            join
-              .onRef("paid.entry_id", "=", "e.id")
-              .on("paid.profile_id", "=", counterpart.id),
+            join.onRef("paid.entry_id", "=", "e.id").on("paid.profile_id", "=", counterpart.id),
           )
           .select([
             "l.id",

@@ -14,9 +14,7 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const existingUser = await trx
     .selectFrom("user")
     .select(["id", "name"])
-    .where(
-      sql<boolean>`regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g') = ${phone}`,
-    )
+    .where(sql<boolean>`regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g') = ${phone}`)
     .executeTakeFirst();
 
   if (existingUser) {
@@ -58,10 +56,7 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
       updatedAt: now,
     })
     .execute();
-  await trx
-    .insertInto("profiles")
-    .values({ id, name, phone, is_placeholder: true })
-    .execute();
+  await trx.insertInto("profiles").values({ id, name, phone, is_placeholder: true }).execute();
   return id;
 }
 
@@ -167,7 +162,6 @@ async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, userId: st
     await trx.deleteFrom("user").where("id", "=", placeholder.id).execute();
   }
 }
-
 
 export function inviteRoutes({ db, webOrigin }: AppDeps) {
   return new Hono<AppEnv>()
