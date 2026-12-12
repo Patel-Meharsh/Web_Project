@@ -35,6 +35,7 @@ export function FindPeopleDialog({
   const [search, setSearch] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [nativeMatches, setNativeMatches] = useState<ContactSearchPerson[]>([]);
   const [busy, setBusy] = useState(false);
   const profile = useQuery({
     queryKey: ["profile"],
@@ -134,6 +135,8 @@ export function FindPeopleDialog({
         onOpenChange(next);
         if (!next) {
           setSelectedId(null);
+          setNativeMatches([]);
+          setInviteName("");
           setSearch("");
         }
       }}
@@ -153,6 +156,7 @@ export function FindPeopleDialog({
             onChange={(event) => {
               setSearch(event.target.value);
               setSelectedId(null);
+              setNativeMatches([]);
             }}
             placeholder="Name or phone number"
             className="h-11 rounded-xl pl-9"
@@ -167,19 +171,22 @@ export function FindPeopleDialog({
             onClick={async () => {
               try {
                 const contacts = await pickContacts();
-                const selected = contacts.find((contact) =>
-                  contact.phoneNumbers.some((phone) => phone.replace(/\D/g, "").length >= 7),
+                const selected = contacts[0];
+                const phoneNumbers = (selected?.phoneNumbers ?? []).filter(
+                  (phone) => phone.replace(/\D/g, "").length >= 7,
                 );
-                const phone = selected?.phoneNumbers.find(
-                  (value) => value.replace(/\D/g, "").length >= 7,
-                );
-                if (!selected || !phone) {
+                if (!selected || phoneNumbers.length === 0) {
                   toast.info("No selected contact has a usable phone number");
                   return;
                 }
+                const matches = await api.contacts.match(phoneNumbers);
+                setNativeMatches(matches);
                 setInviteName(selected.name);
                 setSelectedId(null);
-                setSearch(phone);
+                setSearch(phoneNumbers[0]!);
+                if (matches.length === 0) {
+                  toast.info("This contact is not on Cashflow yet. You can invite them.");
+                }
               } catch {
                 toast.error("Couldn't access contacts. You can search by name or phone instead.");
               }
