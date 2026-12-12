@@ -20,6 +20,7 @@ import {
   DrawerTitle,
 } from "@/shared/ui/drawer";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
