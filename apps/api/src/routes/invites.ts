@@ -189,6 +189,11 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
       const userId = c.get("user").id;
       const result = await db.transaction().execute(async (trx) => {
         const inviteeId = await inviteeProfile(trx, input.phone, input.name);
+        const invitee = await trx
+          .selectFrom("profiles")
+          .select("is_placeholder")
+          .where("id", "=", inviteeId)
+          .executeTakeFirstOrThrow();
         if (inviteeId === userId) {
           throw new HTTPException(400, { message: "you cannot invite your own phone number" });
         }
@@ -244,13 +249,15 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             ])
             .execute();
         }
-        await trx
-          .updateTable("ledger_members")
-          .set({ invite_pending: true })
-          .where("ledger_id", "=", created.id)
-          .where("profile_id", "=", inviteeId)
-          .where("archived_at", "is", null)
-          .execute();
+        if (!existing || existing.otherArchivedAt || invitee.is_placeholder) {
+          await trx
+            .updateTable("ledger_members")
+            .set({ invite_pending: true })
+            .where("ledger_id", "=", created.id)
+            .where("profile_id", "=", inviteeId)
+            .where("archived_at", "is", null)
+            .execute();
+        }
         const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
           byte.toString(16).padStart(2, "0"),
         ).join("");
