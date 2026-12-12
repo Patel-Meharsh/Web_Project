@@ -67,6 +67,10 @@ export function ChatList({
   const [newOpen, setNewOpen] = useState(false);
   const [findPeopleOpen, setFindPeopleOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
+  const pendingFriendLedgers =
+    scope === "splitshare"
+      ? (ledgers.data ?? []).filter((ledger: LedgerListItem) => ledger.kind === "friend" && ledger.pendingInvite)
+      : [];
   const visible =
     scope === "money"
       ? ledgers.data?.filter(
@@ -76,7 +80,7 @@ export function ChatList({
         )
       : scope === "splitshare"
         ? ledgers.data?.filter((ledger: LedgerListItem) =>
-            filter === "all" ? ledger.kind !== "category" : ledger.kind === filter,
+            !ledger.pendingInvite && (filter === "all" ? ledger.kind !== "category" : ledger.kind === filter),
           )
         : filter === "all"
           ? ledgers.data
@@ -264,7 +268,7 @@ export function ChatList({
             </Button>
           </EmptyContent>
         </Empty>
-      ) : (visible?.length ?? 0) === 0 ? (
+      ) : (visible?.length ?? 0) === 0 && pendingFriendLedgers.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>
@@ -292,7 +296,19 @@ export function ChatList({
           </EmptyContent>
         </Empty>
       ) : (
-        <Virtuoso
+        <div className="flex min-h-0 flex-1 flex-col">
+          {pendingFriendLedgers.length > 0 && (
+            <section className="shrink-0 border-b border-border/70 pb-2" aria-label="Pending invitations">
+              <div className="px-5 pb-2 pt-3">
+                <p className="text-xs font-semibold text-muted-foreground">Pending invitations</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">These people are saved as placeholders until they join Cashflow.</p>
+              </div>
+              {pendingFriendLedgers.map((ledger) => (
+                <LedgerRow key={ledger.id} ledger={ledger} myId={myId} active={ledger.id === ledgerId} showBudget={false} />
+              ))}
+            </section>
+          )}
+          <Virtuoso
           className="min-w-0 flex-1 overscroll-contain"
           data={orderedVisible}
           computeItemKey={(_, ledger) => ledger.id}
@@ -304,7 +320,8 @@ export function ChatList({
               showBudget={period === "this-month" || period === "last-month"}
             />
           )}
-        />
+          />
+        </div>
       )}
 
       {scope === "money" &&
