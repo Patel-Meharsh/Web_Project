@@ -7,6 +7,7 @@ import {
   type LedgerListItem,
 } from "@/shared/api";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UpdateGroupInput } from "@cashflow/shared";
 
 export const ledgersQueryOptions = (
   api: ApiClient,
