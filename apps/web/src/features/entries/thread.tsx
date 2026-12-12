@@ -377,22 +377,27 @@ function ThreadHeader({
                     Share invite with {member.name}
                   </DropdownMenuItem>
                 ))}
-              <DropdownMenuItem
-                onClick={() => {
-                  void api.invites
-                    .create(ledger.id, inviteInput)
-                    .then((invite) => {
-                      const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
-                      const body = encodeURIComponent(
-                        `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
-                      );
-                      window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                    })
-                    .catch(() => toast.error("Could not prepare the email invite"));
-                }}
-              >
-                Email invite link
-              </DropdownMenuItem>
+              {(ledger.kind === "friend" ||
+                !ledger.members.some(
+                  (member) => member.id !== myId && (member.isPlaceholder || member.invitePending),
+                )) && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    void api.invites
+                      .create(ledger.id, inviteInput)
+                      .then((invite) => {
+                        const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
+                        const body = encodeURIComponent(
+                          `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
+                        );
+                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                      })
+                      .catch(() => toast.error("Could not prepare the email invite"));
+                  }}
+                >
+                  Email invite link
+                </DropdownMenuItem>
+              )}
               {ledger.kind === "friend" && (
                 <>
                   <DropdownMenuItem onClick={onClearConversation}>
