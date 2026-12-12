@@ -349,32 +349,30 @@ function ThreadHeader({
               }
             />
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => {
-                  void api.invites
-                    .create(ledger.id, inviteInput)
-                    .then(async (invite) => {
-                      const message = `Join "${ledger.name}" on Cashflow`;
-                      if (canShare()) {
-                        try {
-                          await share({ text: message, url: invite.url });
-                        } catch (error) {
-                          if (error instanceof Error && error.name === "AbortError") {
-                            return;
-                          }
-                          await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
-                          toast.success("Invite link copied");
-                        }
-                      } else {
-                        await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
-                        toast.success("Invite link copied");
-                      }
-                    })
-                    .catch(() => toast.error("Could not create or copy an invite link"));
-                }}
-              >
+              <DropdownMenuItem onClick={() => void createAndShareInvite(inviteInput)}>
                 Share invite link
               </DropdownMenuItem>
+              {ledger.kind === "group" && (
+                <DropdownMenuItem onClick={() => setAddMemberOpen(true)}>
+                  Add member by phone
+                </DropdownMenuItem>
+              )}
+              {ledger.members
+                .filter((member) => member.id !== myId && (member.isPlaceholder || member.invitePending))
+                .map((member) => (
+                  <DropdownMenuItem
+                    key={member.id}
+                    onClick={() => {
+                      if (!member.phone) {
+                        toast.error("This pending member has no phone number to invite");
+                        return;
+                      }
+                      void createAndShareInvite({ phone: member.phone, name: member.name });
+                    }}
+                  >
+                    Share invite with {member.name}
+                  </DropdownMenuItem>
+                ))}
               <DropdownMenuItem
                 onClick={() => {
                   void api.invites
