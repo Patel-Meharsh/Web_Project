@@ -148,6 +148,9 @@ export function GroupInfoDialog({
             <label className="grid gap-1 text-sm font-medium">
               Group icon
               <Input value={icon} maxLength={32} disabled={!isAdmin} onChange={(event) => setIcon(event.target.value)} placeholder="Choose an emoji or symbol" />
+              <div className="flex flex-wrap gap-2">
+                {["👥", "✈️", "🏠", "🎉", "🍽️", "🚗", "🏕️", "🎓"].map((preset) => <button key={preset} type="button" disabled={!isAdmin} aria-label={"Use group icon " + preset} aria-pressed={icon === preset} onClick={() => setIcon(preset)} className="grid size-9 place-items-center rounded-lg border border-border/70 text-lg transition-colors hover:bg-surface-raised aria-pressed:border-primary aria-pressed:bg-primary/10">{preset}</button>)}
+              </div>
             </label>
           </div>
           <label className="grid gap-1 text-sm font-medium">
