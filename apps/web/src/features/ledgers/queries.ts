@@ -60,6 +60,19 @@ export function useUpdateCategory() {
   });
 }
 
+export function useUpdateGroup() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: import("@cashflow/shared").UpdateGroupInput }) =>
+      api.ledgers.updateGroup(id, input),
+    onSuccess: (ledger) => {
+      queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
+    },
+  });
+}
+
 export function useArchiveCategory() {
   const api = useApi();
   const queryClient = useQueryClient();
