@@ -14,6 +14,7 @@ import {
   settleUp,
   type Attachment,
   type Entry,
+  type EntryHistory,
   type RecurringRule,
 } from "@cashflow/shared";
 import type { z } from "zod";
@@ -42,6 +43,8 @@ export function createMockApi({
 }: MockApiOptions = {}): ApiClient {
   const uploads = new Map<string, Attachment>();
   const archived = new Map<string, MockLedger>();
+  const memberRoles = new Map<string, Map<string, "owner" | "member">>();
+  const entryRevisions = new Map<string, EntryHistory["revisions"]>();
   let session: Session | null = signedIn
     ? { user: { id: db.me.id, name: db.me.name, phoneNumber: db.me.phone } }
     : null;
@@ -127,6 +130,7 @@ export function createMockApi({
       pendingInvite: false,
       lastEntryAt: last?.createdAt ?? null,
       unreadCount: ledger.unreadCount,
+      budgetSpentMinor: money.sum(entriesOf(ledger.id).filter((entry) => entry.kind === "expense").map((entry) => entry.amount)),
       myBalance: myBalance(ledger),
       lastEntry: last ? { ...last, createdByName: nameOf(last.createdBy) } : null,
     });
@@ -186,6 +190,7 @@ export function createMockApi({
           onboardingComplete: profileComplete,
           consentAt: null,
           phoneNumber: session!.user.phoneNumber ?? null,
+          upiId: null,
         });
       },
       async update(input) {
@@ -200,6 +205,7 @@ export function createMockApi({
           onboardingComplete: true,
           consentAt: new Date().toISOString(),
           phoneNumber: session!.user.phoneNumber ?? null,
+          upiId: input.upiId ?? null,
         });
       },
     },
@@ -233,6 +239,7 @@ export function createMockApi({
         };
         db.ledgers.set(ledger.id, ledger);
         db.entries.set(ledger.id, []);
+        memberRoles.set(ledger.id, new Map([[db.me.id, "owner"]]));
         return wait(detail(ledger));
       },
       async updateCategory(ledgerId, input) {
