@@ -986,13 +986,30 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
           open={expenseOpen}
-          onOpenChange={setExpenseOpen}
+          onOpenChange={(open) => { setExpenseOpen(open); if (!open) setEditingExpense(null); }}
           ledgerId={ledgerId}
           currency={ledger.data.currency}
           members={ledger.data.members}
           myId={myId}
+          initialEntry={editingExpense}
           onUpload={upload.mutateAsync}
-          onSubmit={send}
+          onSubmit={(input, attachments) => {
+            if (editingExpense) {
+              updateEntry.mutate({
+                entryId: editingExpense.id,
+                input: {
+                  amount: input.amount,
+                  note: input.note ?? null,
+                  occurredAt: input.occurredAt,
+                  categoryTag: input.categoryTag ?? null,
+                  shares: input.shares,
+                },
+              });
+              setEditingExpense(null);
+            } else {
+              send(input, attachments);
+            }
+          }}
         />
       )}
     </section>
