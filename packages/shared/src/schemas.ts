@@ -153,6 +153,10 @@ export const contactSearchQuery = z.object({
   q: z.string().trim().min(2).max(100),
 });
 
+export const contactMatchInput = z.object({
+  phones: z.array(z.string().trim().min(7).max(24)).min(1).max(20),
+});
+
 export const createInviteInput = z
   .object({
     phone: z.string().trim().min(7).max(24).optional(),
