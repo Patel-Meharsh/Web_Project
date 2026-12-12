@@ -751,9 +751,9 @@ export function ledgerRoutes({ db }: AppDeps) {
     .post("/:id/leave", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
-      await db.transaction().execute(async (trx) => {
+      const systemEntryId = await db.transaction().execute(async (trx) => {
         const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
         if (ledger.kind !== "group") throw new HTTPException(400, { message: "only group members can leave a group" });
         const balance = await trx.selectFrom("ledger_balances").select("balance_minor").where("ledger_id", "=", id).where("profile_id", "=", userId).executeTakeFirst();
         if (BigInt(balance?.balance_minor ?? "0") !== 0n) throw new HTTPException(409, { message: "settle your group balance before leaving" });
@@ -770,7 +770,15 @@ export function ledgerRoutes({ db }: AppDeps) {
           }
         }
         await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
+        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+        const entry = await trx.insertInto("entries").values({
+          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+          note: profile.name + " left the group", created_by: userId, idempotency_key: crypto.randomUUID(),
+        }).returning("id").executeTakeFirstOrThrow();
+        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+        return entry.id;
       });
+      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue member leave notification failed", err));
       return c.json({ left: true }, 200);
     })
     .delete("/:id/group", validate("param", ledgerParam), async (c) => {
