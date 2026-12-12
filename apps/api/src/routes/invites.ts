@@ -222,7 +222,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         if (existing?.mineArchivedAt) {
           await trx
             .updateTable("ledger_members")
-            .set({ archived_at: null, cleared_at: new Date(), invite_pending: false })
+            .set({ archived_at: null, invite_pending: false })
             .where("ledger_id", "=", created.id)
             .where("profile_id", "=", userId)
             .execute();
