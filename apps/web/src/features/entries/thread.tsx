@@ -2,6 +2,7 @@ import { useMyId } from "@/features/auth";
 import {
   balanceTone,
   FindPeopleDialog,
+  GroupInfoDialog,
   LedgerAvatar,
   useLedger,
   useMarkRead,
@@ -49,6 +50,7 @@ import {
   SearchIcon,
   UserPlusIcon,
   XIcon,
+  InfoIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
@@ -201,6 +203,7 @@ function ThreadHeader({
   const api = useApi();
   const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const invitee = ledger.members.find((member) => member.id !== myId);
   // A friend conversation is always named from the signed-in member's perspective.
   // Derive it from the membership list instead of trusting the ledger's stored name.
@@ -336,6 +339,11 @@ function ThreadHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        {ledger.kind === "group" && (
+          <Button variant="ghost" size="icon-lg" aria-label="Group info" onClick={() => setGroupInfoOpen(true)} className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary">
+            <InfoIcon className="size-5" />
+          </Button>
+        )}
         {(ledger.kind === "group" || ledger.kind === "friend") && (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -430,6 +438,14 @@ function ThreadHeader({
         groupId={ledger.id}
         groupName={ledger.name}
       />
+      {ledger.kind === "group" && (
+        <GroupInfoDialog
+          open={groupInfoOpen}
+          onOpenChange={setGroupInfoOpen}
+          ledger={ledger}
+          onAddMembers={() => { setGroupInfoOpen(false); setAddMemberOpen(true); }}
+        />
+      )}
     </header>
   );
 }
