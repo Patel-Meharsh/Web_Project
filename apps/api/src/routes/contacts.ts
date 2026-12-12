@@ -88,10 +88,10 @@ export function contactRoutes({ db }: AppDeps) {
         .where("p.id", "!=", userId)
         .where("p.is_placeholder", "=", false)
         .where(
-          sql<boolean>`regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g') = any(${phones}::text[])`,
+          sql<boolean>`case when length(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g') end = any(${phones}::text[])`,
         )
         .orderBy(
-          sql`array_position(${phones}::text[], regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'))`,
+          sql`array_position(${phones}::text[], case when length(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g') end)`,
         )
         .execute();
 
