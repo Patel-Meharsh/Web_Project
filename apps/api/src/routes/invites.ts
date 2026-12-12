@@ -389,13 +389,13 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
               })
               .execute();
           }
-          const ledgerInfo = await trx
+          const ledgerCurrencyInfo = await trx
             .selectFrom("ledgers")
             .select(["kind", "currency"])
             .where("id", "=", id)
             .executeTakeFirstOrThrow();
           let systemEntryId: string | null = null;
-          if (ledgerInfo.kind === "group") {
+          if (ledgerCurrencyInfo.kind === "group") {
             const actor = await trx
               .selectFrom("profiles")
               .select("name")
@@ -407,7 +407,7 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
                 ledger_id: id,
                 kind: "system",
                 amount_minor: 0n,
-                currency: ledgerInfo.currency,
+                currency: ledgerCurrencyInfo.currency,
                 occurred_at: new Date(),
                 note: actor.name + " invited " + (input.name ?? input.phone ?? "a member"),
                 created_by: userId,
