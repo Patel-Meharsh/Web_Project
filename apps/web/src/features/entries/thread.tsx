@@ -442,7 +442,16 @@ function ThreadHeader({
         ))}
         </div>
       )}
-      <Dialog open={addMemberOpen} onOpenChange={setAddMemberOpen}>
+      <Dialog
+      open={addMemberOpen}
+      onOpenChange={(open) => {
+        setAddMemberOpen(open);
+        if (!open) {
+          setAddMemberName("");
+          setAddMemberPhone("");
+        }
+      }}
+    >
       <DialogContent className="rounded-2xl border-border bg-card sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a group member</DialogTitle>
