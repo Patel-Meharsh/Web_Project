@@ -143,6 +143,7 @@ export const profileUpdateInput = z.object({
   name: z.string().trim().min(2).max(60),
   defaultCurrency: currencyCode,
   consentAccepted: z.literal(true),
+  upiId: z.string().trim().max(100).nullable().optional(),
 });
 
 export const profileOutput = z.object({
@@ -153,6 +154,7 @@ export const profileOutput = z.object({
     onboardingComplete: z.boolean(),
     consentAt: z.iso.datetime({ offset: true }).nullable(),
     phoneNumber: z.string().nullable(),
+    upiId: z.string().nullable(),
   }),
 });
 
