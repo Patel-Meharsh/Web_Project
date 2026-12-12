@@ -51,6 +51,7 @@ import {
   UserPlusIcon,
   XIcon,
   InfoIcon,
+  HistoryIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
@@ -222,11 +223,11 @@ function ThreadHeader({
   const api = useApi();
   const navigate = useNavigate();
   const isGroupAdmin = ledger.members.find((member) => member.id === myId)?.role === "owner";
-  const deletedShared = useQuery({ queryKey: ["ledger", ledger.id, "deleted-expenses"], queryFn: () => api.entries.deleted(ledger.id), enabled: deletedOpen && ledger.kind === "friend" && isGroupAdmin });
-  const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const [deletedOpen, setDeletedOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const deletedShared = useQuery({ queryKey: ["ledger", ledger.id, "deleted-expenses"], queryFn: () => api.entries.deleted(ledger.id), enabled: deletedOpen && ledger.kind === "friend" && isGroupAdmin });
   const invitee = ledger.members.find((member) => member.id !== myId);
   // A friend conversation is always named from the signed-in member's perspective.
   // Derive it from the membership list instead of trusting the ledger's stored name.
