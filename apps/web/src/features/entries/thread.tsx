@@ -219,7 +219,7 @@ function ThreadHeader({
         }
       }
     }
-    await navigator.clipboard.writeText(`${message}\\n${url}`);
+    await navigator.clipboard.writeText(`${message}\n${url}`);
     toast.success("Invite link copied");
   };
   const createAndShareInvite = async (input: { phone?: string; name?: string } = {}) => {
@@ -235,7 +235,7 @@ function ThreadHeader({
     }
   };
   const addGroupMember = async () => {
-    if (!addMemberName.trim() || addMemberPhone.replace(/\\D/g, "").length < 7) return;
+    if (!addMemberName.trim() || addMemberPhone.replace(/\D/g, "").length < 7) return;
     setAddMemberBusy(true);
     try {
       const invite = await api.invites.create(ledger.id, {
