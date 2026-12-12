@@ -433,7 +433,53 @@ function ThreadHeader({
         ))}
         </div>
       )}
-    </header>
+      <Dialog open={addMemberOpen} onOpenChange={setAddMemberOpen}>
+      <DialogContent className="rounded-2xl border-border bg-card sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add a group member</DialogTitle>
+          <DialogDescription>
+            Add someone by phone. They will appear as a pending member and can be assigned expenses immediately.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1.5 text-sm font-medium">
+            Name
+            <Input
+              value={addMemberName}
+              onChange={(event) => setAddMemberName(event.target.value)}
+              placeholder="Their name"
+              maxLength={60}
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Phone number
+            <Input
+              type="tel"
+              value={addMemberPhone}
+              onChange={(event) => setAddMemberPhone(event.target.value)}
+              placeholder="+91 98765 43210"
+              autoComplete="tel"
+            />
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setAddMemberOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={
+              addMemberBusy ||
+              addMemberName.trim().length === 0 ||
+              addMemberPhone.replace(/\D/g, "").length < 7
+            }
+            onClick={() => void addGroupMember()}
+          >
+            {addMemberBusy ? <Spinner /> : "Add and invite"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </header>
   );
 }
 
