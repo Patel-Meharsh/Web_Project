@@ -472,11 +472,15 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
     })
     .delete("/ledgers/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
-      await db
-        .deleteFrom("invites")
-        .where("ledger_id", "=", id)
-        .where("created_by", "=", c.get("user").id)
-        .execute();
+      const userId = c.get("user").id;
+      await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, userId);
+        await trx
+          .deleteFrom("invites")
+          .where("ledger_id", "=", id)
+          .where("created_by", "=", userId)
+          .execute();
+      });
       return c.json({ revoked: true }, 200);
     });
 }
