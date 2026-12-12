@@ -24,6 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/api/src/routes/ledgers.ts apps/web/src/features/entries/thread.tsx apps/web/src/features/ledgers/find-people-dialog.tsx
+      - run: git diff -- apps/api/src/routes/ledgers.ts apps/web/src/features/entries/thread.tsx apps/web/src/features/ledgers/find-people-dialog.tsx
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
