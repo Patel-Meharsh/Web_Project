@@ -461,6 +461,8 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
         if (!invite || invite.expires_at <= new Date()) {
           throw new HTTPException(404, { message: "invite expired or unavailable" });
         }
+        const activeLedger = await trx.selectFrom("ledgers").select("archived_at").where("id", "=", invite.ledger_id).executeTakeFirst();
+        if (!activeLedger || activeLedger.archived_at) throw new HTTPException(404, { message: "invite expired or unavailable" });
         const phone = await trx
           .selectFrom("user")
           .select("phoneNumber")
