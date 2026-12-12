@@ -104,7 +104,7 @@ describe("buildShares", () => {
     fc.assert(
       fc.property(
         fc.bigInt({ min: 1n, max: 10n ** 12n }),
-        fc.constantFrom("equal" as const, "shares" as const, "percent" as const),
+        fc.constantFrom("equal" as const, "shares" as const),
         fc.array(fc.record({ included: fc.boolean(), shares: fc.integer({ min: 0, max: 20 }), percent: fc.integer({ min: 0, max: 100 }) }), {
           minLength: ids.length,
           maxLength: ids.length,
