@@ -28,7 +28,10 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           if (ledger.kind === "category") {
             throw new HTTPException(400, { message: "personal ledgers cannot be invited to" });
           }
-          const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+          const code = Array.from(
+            crypto.getRandomValues(new Uint8Array(24)),
+            (byte) => byte.toString(16).padStart(2, "0"),
+          ).join("");
           const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
           await trx
             .deleteFrom("invites")
