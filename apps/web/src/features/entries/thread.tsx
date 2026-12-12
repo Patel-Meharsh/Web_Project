@@ -305,7 +305,7 @@ function ThreadHeader({
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {ledger.kind !== "category" && (
+        {(
           <Button
             variant="ghost"
             size="icon-lg"
