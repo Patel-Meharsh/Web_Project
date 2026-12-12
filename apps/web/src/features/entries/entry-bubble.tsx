@@ -346,8 +346,9 @@ function ChatBubble({
         <Bubble
           variant="incoming"
           align="start"
-          className="max-w-72 lg:max-w-bubble"
+          className={cn("max-w-72 lg:max-w-bubble", onDetails && "cursor-pointer")}
           data-entry-kind={entry.kind}
+          onClick={onDetails ? () => onDetails(entry) : undefined}
         >
           {firstOfRun && <BubbleTail />}
           <BubbleContent
