@@ -157,7 +157,7 @@ export function AddExpenseDrawer({
     }
     if (upiId.trim() && !profile.data?.upiId && (multiPayer ? values.payers.some((payer) => payer.userId === myId) : values.paidBy === myId)) {
       try {
-        const saved = await api.profile.update({
+        await api.profile.update({
           name: profile.data?.name ?? "",
           defaultCurrency: profile.data?.defaultCurrency ?? "INR",
           consentAccepted: true,
