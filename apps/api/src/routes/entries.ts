@@ -1,5 +1,6 @@
 import {
   createEntryInput,
+  entryHistoryOutput,
   updateEntryInput,
   type updateEntryOutput,
   pageQuery,
@@ -489,6 +490,30 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         return c.json({ restoredCount: count }, 200);
       },
     )
+    .get("/:id/entries/:entryId/history", validate("param", entryParam), async (c) => {
+      const { id: ledgerId, entryId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const revisions = await db.transaction().execute(async (trx) => {
+        await requireMember(trx, ledgerId, userId);
+        const exists = await trx.selectFrom("entries").select("id").where("id", "=", entryId).where("ledger_id", "=", ledgerId).executeTakeFirst();
+        if (!exists) throw new HTTPException(404, { message: "entry not found" });
+        return trx.selectFrom("entry_revisions as r")
+          .innerJoin("profiles as p", "p.id", "r.edited_by")
+          .select(["r.version", "r.edited_by as editedBy", "p.name as editedByName", "r.edited_at as editedAt", "r.snapshot"])
+          .where("r.entry_id", "=", entryId)
+          .orderBy("r.version", "desc")
+          .execute();
+      });
+      return c.json({
+        revisions: revisions.map((row) => ({
+          version: row.version,
+          editedBy: row.editedBy,
+          editedByName: row.editedByName,
+          editedAt: row.editedAt.toISOString(),
+          snapshot: row.snapshot,
+        })),
+      } satisfies z.input<typeof entryHistoryOutput>, 200);
+    })
     .patch(
       "/:id/entries/:entryId",
       validate("param", entryParam),
