@@ -77,11 +77,11 @@ export function FindPeopleDialog({
           queryClient.invalidateQueries({ queryKey: ["contacts"] }),
         ]);
         onOpenChange(false);
-        toast.success(`${person.name} added as a pending member`);
         const message = `Join "${groupName ?? "this group"}" on Cashflow`;
         if (canShare()) {
           try {
             await share({ text: message, url: invite.url });
+            toast.success(`${person.name} added and invite shared`);
           } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {
               toast.info("The member is saved as pending. You can share an invite later from the group chat.");
@@ -92,7 +92,7 @@ export function FindPeopleDialog({
           }
         } else {
           await navigator.clipboard.writeText(`${message}\n${invite.url}`);
-          toast.success("Invite link copied");
+          toast.success(`${person.name} added as a pending member · invite link copied`);
         }
         return;
       }
@@ -144,6 +144,8 @@ export function FindPeopleDialog({
           } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {
               toast.info("Added as a pending member. You can share the invitation later from the group chat.");
+              onOpenChange(false);
+              return;
             } else {
               await navigator.clipboard.writeText(`${message}\n${invite.url}`);
               toast.success("Invite link copied");
@@ -154,7 +156,6 @@ export function FindPeopleDialog({
           toast.success("Invite link copied");
         }
         onOpenChange(false);
-        toast.success(`${inviteName.trim()} added as a pending member`);
         return;
       }
       const invite = await api.invites.createFriend({
