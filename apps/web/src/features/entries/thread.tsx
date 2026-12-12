@@ -38,7 +38,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import { money, type CreateEntryInput } from "@cashflow/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownIcon,
   ChevronLeftIcon,
@@ -222,9 +222,11 @@ function ThreadHeader({
   const api = useApi();
   const navigate = useNavigate();
   const isGroupAdmin = ledger.members.find((member) => member.id === myId)?.role === "owner";
+  const deletedShared = useQuery({ queryKey: ["ledger", ledger.id, "deleted-expenses"], queryFn: () => api.entries.deleted(ledger.id), enabled: deletedOpen && ledger.kind === "friend" && isGroupAdmin });
   const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [deletedOpen, setDeletedOpen] = useState(false);
   const invitee = ledger.members.find((member) => member.id !== myId);
   // A friend conversation is always named from the signed-in member's perspective.
   // Derive it from the membership list instead of trusting the ledger's stored name.
@@ -392,6 +394,11 @@ function ThreadHeader({
               <DropdownMenuItem onClick={onSearch} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
                 <SearchIcon className="size-4 shrink-0" /> Search
               </DropdownMenuItem>
+              {ledger.kind === "friend" && isGroupAdmin && (
+                <DropdownMenuItem onClick={() => setDeletedOpen(true)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                  <HistoryIcon className="size-4 shrink-0" /> Recently deleted
+                </DropdownMenuItem>
+              )}
               {ledger.kind === "group" && (
                 <DropdownMenuItem onClick={() => setGroupInfoOpen(true)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
                   <InfoIcon className="size-4 shrink-0" /> Group info
@@ -472,6 +479,38 @@ function ThreadHeader({
         groupId={ledger.id}
         groupName={ledger.name}
       />
+      {ledger.kind === "friend" && (
+        <Dialog open={deletedOpen} onOpenChange={setDeletedOpen}>
+          <DialogContent className="max-h-[80vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Recently deleted expenses</DialogTitle>
+              <DialogDescription>Shared expenses can be restored for 30 days.</DialogDescription>
+            </DialogHeader>
+            {deletedShared.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : deletedShared.data?.length ? deletedShared.data.map((entry) => (
+              <div key={entry.id} className="flex items-center gap-3 rounded-xl border border-border/70 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{entry.note || "Shared expense"}</p>
+                  <p className="text-xs text-muted-foreground">{entry.deletedAt ? new Date(entry.deletedAt).toLocaleDateString("en-IN") : ""}</p>
+                </div>
+                <Money amount={entry.amount} currency={entry.currency} />
+                <Button size="sm" variant="outline" onClick={async () => {
+                  try {
+                    await api.entries.restore(ledger.id, entry.id);
+                    await Promise.all([
+                      queryClient.invalidateQueries({ queryKey: ["entries", ledger.id] }),
+                      queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+                      deletedShared.refetch(),
+                    ]);
+                    toast.success("Expense restored");
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "Could not restore expense");
+                  }
+                }}>Restore</Button>
+              </div>
+            )) : <p className="text-sm text-muted-foreground">No recently deleted expenses.</p>}
+          </DialogContent>
+        </Dialog>
+      )}
       {ledger.kind === "group" && (
         <GroupInfoDialog
           open={groupInfoOpen}
