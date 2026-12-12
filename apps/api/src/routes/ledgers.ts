@@ -633,6 +633,7 @@ export function ledgerRoutes({ db }: AppDeps) {
         .set({ last_read_at: sql<Date>`now()` })
         .where("ledger_id", "=", id)
         .where("profile_id", "=", c.get("user").id)
+        .where("archived_at", "is", null)
         .returning("last_read_at")
         .executeTakeFirst();
       if (!updated) throw new HTTPException(404, { message: "ledger not found" });
