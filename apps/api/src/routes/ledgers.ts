@@ -774,6 +774,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
           note: profile.name + " deleted the group", created_by: userId, idempotency_key: crypto.randomUUID(),
         }).returning("id").executeTakeFirstOrThrow();
+        await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
         await trx.updateTable("ledgers").set({ archived_at: new Date() }).where("id", "=", id).execute();
         return entry.id;
       });
