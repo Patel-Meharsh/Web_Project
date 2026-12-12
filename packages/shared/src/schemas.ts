@@ -133,6 +133,14 @@ export const updateEntryInput = z.object({
   note: z.string().trim().max(2000).nullable(),
   occurredAt: z.iso.datetime().optional(),
   categoryTag: z.string().max(40).nullable().optional(),
+  shares: z.array(shareInput).optional(),
+}).superRefine((input, ctx) => {
+  if (!input.shares) return;
+  const paid = input.shares.reduce((sum, share) => sum + share.paid, 0n);
+  const owed = input.shares.reduce((sum, share) => sum + share.owed, 0n);
+  if (paid !== input.amount || owed !== input.amount) {
+    ctx.addIssue({ code: "custom", path: ["shares"], message: "shares must add up to the amount for both paid and owed" });
+  }
 });
 export type UpdateEntryInput = z.input<typeof updateEntryInput>;
 export type UpdateCategoryInput = z.input<typeof updateCategoryInput>;
