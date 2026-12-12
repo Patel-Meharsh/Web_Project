@@ -262,21 +262,51 @@ function Home() {
       .reduce((sum, row) => sum + row.amountMinor, 0n);
     const netAmount = inflow - outflow - savings;
     if (reportFormat === "csv") {
-      const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
-      const csv = [
-        ["Date", "Category", "Type", "Note", "Amount"].map(quote).join(","),
-        ...rows.map((row) =>
-          [row.date, row.category, row.type, row.note, row.amount].map(quote).join(","),
-        ),
-      ].join("\r\n");
-      const url = URL.createObjectURL(
-        new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
-      );
+      const quote = (value: string) => {
+        const safeValue = /^[=+@\\-\\t\\r]/.test(value) ? "'" + value : value;
+        return '"' + safeValue.replaceAll('"', '""') + '"';
+      };
+      const cleanNote = (value: string) =>
+        value
+          .replace(/<br\\s*\\/?\\s*>/gi, " ")
+          .replace(/<\\/?(?:div|p|span)>/gi, " ")
+          .replace(/\\s+/g, " ")
+          .trim();
+      const csvRows = [
+        ["sep=,"],
+        ["Cashflow report"],
+        ["Account", profile.data?.name ?? "Account"],
+        ["Date range", reportFrom + " to " + reportTo],
+        [],
+        ["Summary"],
+        ["Metric", "Amount"],
+        ["Inflow", formatMoney(inflow, currency)],
+        ["Outflow", formatMoney(outflow, currency)],
+        ["Savings", formatMoney(savings, currency)],
+        ["Net balance", formatMoney(netAmount, currency)],
+        ["Transactions", String(rows.length)],
+        [],
+        ["Transactions"],
+        ["Date", "Category", "Type", "Note", "Amount"],
+        ...rows.map((row) => [
+          row.date,
+          row.category,
+          row.type,
+          cleanNote(row.note),
+          row.amount,
+        ]),
+      ];
+      const csv = csvRows.map((row) => row.map(quote).join(",")).join("\\r\\n");
+      const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = `cashflow-report-${reportFrom}-to-${reportTo}.csv`;
+      anchor.style.display = "none";
+      document.body.append(anchor);
       anchor.click();
-      URL.revokeObjectURL(url);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } else {
       const escapeHtml = (value: string) => {
         const replacements: Record<string, string> = {
