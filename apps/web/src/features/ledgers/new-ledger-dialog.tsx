@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { Spinner } from "@/shared/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { useApi, type LedgerDetail } from "@/shared/api";
@@ -85,6 +86,7 @@ const formSchema = z.object({
     .min(1, "Give the category a name")
     .max(60, "Name must be 60 characters or fewer"),
   kind: ledgerKind,
+  currency: z.string().regex(/^[A-Z]{3}$/),
   categoryType,
   icon: z.string().max(32),
   color: z.string().max(32),
@@ -113,6 +115,7 @@ export function NewLedgerDialog({
   const api = useApi();
   const [memberSearch, setMemberSearch] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<ContactSearchPerson[]>([]);
+  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get(), enabled: open });
   const memberResults = useQuery({
     queryKey: ["contacts", "group-create", memberSearch.trim()],
     queryFn: () => api.contacts.search(memberSearch.trim()),
@@ -131,6 +134,7 @@ export function NewLedgerDialog({
     defaultValues: {
       name: ledger?.name ?? "",
       kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
+      currency: ledger?.currency ?? "INR",
       categoryType: ledger?.categoryType ?? "outflow",
       icon: ledger?.icon ?? "",
       color: ledger?.color ?? COLORS[0],
@@ -144,6 +148,7 @@ export function NewLedgerDialog({
     form.reset({
       name: ledger?.name ?? "",
       kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
+      currency: ledger?.currency ?? profile.data?.defaultCurrency ?? "INR",
       categoryType: ledger?.categoryType ?? "outflow",
       icon: ledger?.icon ?? "",
       color: ledger?.color ?? COLORS[0],
@@ -152,7 +157,7 @@ export function NewLedgerDialog({
         ? money.toNumber(ledger.monthlyBudgetMinor, ledger.currency).toString()
         : "",
     });
-  }, [ledger, open, form, scope]);
+  }, [ledger, open, form, scope, profile.data?.defaultCurrency]);
   const selectedType = form.watch("categoryType");
   const allowedKinds =
     scope === "money"
@@ -198,7 +203,7 @@ export function NewLedgerDialog({
             (values.kind === "group" || values.categoryType === "outflow") && values.budget
               ? String(Math.round(Number(values.budget) * 100))
               : undefined,
-          currency: "INR",
+          currency: values.currency,
           memberIds: values.kind === "group" ? selectedMembers.map((member) => member.id) : [],
         });
         toast.success(`${created.name} created`);
@@ -461,6 +466,15 @@ export function NewLedgerDialog({
                   ))}
                 </div>
               </Field>
+              {scope === "splitshare" && (
+                <Field>
+                  <FieldLabel htmlFor="group-currency">Group currency</FieldLabel>
+                  <NativeSelect id="group-currency" {...form.register("currency")}>
+                    {["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"].map((code) => <NativeSelectOption key={code} value={code}>{code}</NativeSelectOption>)}
+                  </NativeSelect>
+                  <p className="text-xs text-muted-foreground">All expenses and balances in this group use this currency.</p>
+                </Field>
+              )}
               {((selectedType === "outflow" && scope === "money") || scope === "splitshare") && (
                 <Field data-invalid={!!form.formState.errors.budget}>
                   <FieldLabel htmlFor="category-budget">{scope === "splitshare" ? "Group budget (optional)" : "Monthly budget (₹)"}</FieldLabel>
