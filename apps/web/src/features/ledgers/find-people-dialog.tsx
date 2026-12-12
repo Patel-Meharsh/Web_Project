@@ -165,6 +165,7 @@ export function FindPeopleDialog({
               setSearch(event.target.value);
               setSelectedId(null);
               setNativeMatches([]);
+              setInviteName("");
             }}
             placeholder="Name or phone number"
             className="h-11 rounded-xl pl-9"
