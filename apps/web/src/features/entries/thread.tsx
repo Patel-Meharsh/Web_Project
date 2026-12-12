@@ -893,6 +893,90 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!detailEntry} onOpenChange={(open) => { if (!open) setDetailEntry(null); }}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Expense details</DialogTitle>
+            <DialogDescription>Full split, payment and edit information.</DialogDescription>
+          </DialogHeader>
+          {detailEntry && (
+            <div className="grid gap-4">
+              <div className="rounded-xl bg-surface-raised p-4">
+                <p className="text-sm text-muted-foreground">{detailEntry.note || "Shared expense"}</p>
+                <p className="mt-1 text-2xl font-bold tabular"><Money amount={detailEntry.amount} currency={detailEntry.currency} /></p>
+                <p className="mt-1 text-xs text-muted-foreground">{new Date(detailEntry.occurredAt).toLocaleString("en-IN")}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div><p className="text-xs text-muted-foreground">Created by</p><p className="font-medium">{ledger.data.members.find((member) => member.id === detailEntry.createdBy)?.name ?? "Former member"}</p></div>
+                <div><p className="text-xs text-muted-foreground">Created on</p><p className="font-medium">{new Date(detailEntry.createdAt).toLocaleDateString("en-IN")}</p></div>
+                <div><p className="text-xs text-muted-foreground">Category</p><p className="font-medium">{detailEntry.categoryTag || "Uncategorised"}</p></div>
+                <div><p className="text-xs text-muted-foreground">Version</p><p className="font-medium">{detailEntry.version}</p></div>
+              </div>
+              <section className="grid gap-2">
+                <h3 className="text-sm font-semibold">Paid by</h3>
+                {detailEntry.shares.filter((share) => share.paid > 0n).map((share) => (
+                  <div key={share.userId} className="flex items-center justify-between text-sm">
+                    <span>{ledger.data.members.find((member) => member.id === share.userId)?.name ?? "Former member"}</span>
+                    <Money amount={share.paid} currency={detailEntry.currency} />
+                  </div>
+                ))}
+              </section>
+              <section className="grid gap-2">
+                <h3 className="text-sm font-semibold">Member shares</h3>
+                <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-border pb-2 text-xs font-semibold text-muted-foreground">
+                  <span>Member</span><span>Paid</span><span>Owes</span>
+                </div>
+                {detailEntry.shares.map((share) => (
+                  <div key={share.userId} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 text-sm">
+                    <span className="truncate">{ledger.data.members.find((member) => member.id === share.userId)?.name ?? "Former member"}</span>
+                    <Money amount={share.paid} currency={detailEntry.currency} />
+                    <Money amount={share.owed} currency={detailEntry.currency} />
+                  </div>
+                ))}
+              </section>
+              {detailEntry.attachments.length > 0 && (
+                <section className="grid gap-2">
+                  <h3 className="text-sm font-semibold">Attachments</h3>
+                  {detailEntry.attachments.map((attachment) => <p key={attachment.id} className="rounded-lg bg-surface-raised px-3 py-2 text-sm">{attachment.name}</p>)}
+                </section>
+              )}
+              <Button variant="outline" onClick={() => { setHistoryEntry(detailEntry); setDetailEntry(null); }}>View edit history</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!historyEntry} onOpenChange={(open) => { if (!open) setHistoryEntry(null); }}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Expense edit history</DialogTitle>
+            <DialogDescription>{historyEntry?.note || "Shared expense"} · version history</DialogDescription>
+          </DialogHeader>
+          {historyEntry && (
+            <div className="grid gap-3">
+              <div className="rounded-xl border border-border/70 p-3">
+                <p className="text-xs text-muted-foreground">Current · Version {historyEntry.version}</p>
+                <p className="mt-1 font-semibold"><Money amount={historyEntry.amount} currency={historyEntry.currency} /></p>
+                <p className="text-xs text-muted-foreground">{new Date(historyEntry.occurredAt).toLocaleString("en-IN")}</p>
+              </div>
+              {history.isPending ? <p className="text-sm text-muted-foreground">Loading history…</p> : history.isError ? <p className="text-sm text-destructive">Could not load edit history.</p> : history.data?.length ? history.data.map((revision) => {
+                const snapshot = revision.snapshot && typeof revision.snapshot === "object" ? revision.snapshot as Record<string, unknown> : {};
+                const oldAmount = snapshot.amount_minor === undefined ? null : BigInt(String(snapshot.amount_minor));
+                return (
+                  <div key={revision.version} className="rounded-xl border border-border/70 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold">Version {revision.version}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(revision.editedAt).toLocaleString("en-IN")}</p>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">Edited by {revision.editedByName}</p>
+                    {oldAmount !== null && <p className="mt-2 text-sm">Previous amount: <Money amount={oldAmount} currency={historyEntry.currency} /></p>}
+                    {typeof snapshot.note === "string" && <p className="text-sm text-muted-foreground">{snapshot.note}</p>}
+                  </div>
+                );
+              }) : <p className="text-sm text-muted-foreground">No edits have been made to this expense.</p>}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
           open={expenseOpen}
