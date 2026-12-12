@@ -8,7 +8,12 @@ import type { DB } from "../db/types";
 import { ledgerParam, requireMember, validate } from "../http";
 
 const codeParam = z.object({ code: z.string().min(12).max(100) });
-const phoneKey = (value: string) => value.replace(/\D/g, "");
+const phoneKey = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+};
 async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const phone = phoneKey(rawPhone);
   const existingUser = await trx
