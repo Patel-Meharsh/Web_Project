@@ -126,7 +126,17 @@ async function ledgerDetailOf(
         "p.id",
         "p.name",
         "p.avatar_url",
-        sql<string | null>`coalesce(p.phone, u."phoneNumber")`.as("phone"),
+        "p.is_placeholder as isPlaceholder",
+        "m.invite_pending as invitePending",
+        sql<string | null>`case
+          when m.profile_id = ${userId} or exists (
+            select 1 from contacts saved
+            where saved.owner_id = ${userId} and saved.profile_id = p.id
+          ) then coalesce(p.phone, u."phoneNumber")
+          when length(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g')) >= 4
+            then '••••••' || right(regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'), 4)
+          else null
+        end`.as("phone"),
       ])
       .where("m.ledger_id", "=", ledgerId)
       .orderBy("m.joined_at")
@@ -185,6 +195,8 @@ async function ledgerDetailOf(
       name: m.name,
       phone: m.phone,
       avatarUrl: m.avatar_url,
+      isPlaceholder: m.isPlaceholder,
+      invitePending: m.invitePending,
     })),
   };
 }
