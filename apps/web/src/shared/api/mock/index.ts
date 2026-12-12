@@ -130,7 +130,11 @@ export function createMockApi({
       pendingInvite: false,
       lastEntryAt: last?.createdAt ?? null,
       unreadCount: ledger.unreadCount,
-      budgetSpentMinor: money.sum(entriesOf(ledger.id).filter((entry) => entry.kind === "expense").map((entry) => entry.amount)),
+      budgetSpentMinor: money.sum(
+        entriesOf(ledger.id)
+          .filter((entry) => entry.kind === "expense")
+          .map((entry) => entry.amount),
+      ),
       myBalance: myBalance(ledger),
       lastEntry: last ? { ...last, createdByName: nameOf(last.createdBy) } : null,
     });
@@ -149,12 +153,16 @@ export function createMockApi({
       currency: ledger.currency,
       muted: false,
       myBalance: myBalance(ledger),
-      budgetSpentMinor: money.sum(entriesOf(ledger.id).filter((entry) => entry.kind === "expense").map((entry) => entry.amount)),
+      budgetSpentMinor: money.sum(
+        entriesOf(ledger.id)
+          .filter((entry) => entry.kind === "expense")
+          .map((entry) => entry.amount),
+      ),
       createdAt: new Date(0).toISOString(),
       members: ledger.memberIds.map((id) => ({
         ...db.people.get(id)!,
         upiId: null,
-        role: id === db.me.id ? "owner" : memberRoles.get(ledger.id)?.get(id) ?? "member",
+        role: id === db.me.id ? "owner" : (memberRoles.get(ledger.id)?.get(id) ?? "member"),
         isPlaceholder: false,
         invitePending: false,
       })),
@@ -275,7 +283,8 @@ export function createMockApi({
       async setMemberRole(ledgerId, memberId, role) {
         requireSession();
         const ledger = ledgerOf(ledgerId);
-        if (ledger.kind !== "group" || !ledger.memberIds.includes(memberId)) throw new ApiError(404, "Member not found");
+        if (ledger.kind !== "group" || !ledger.memberIds.includes(memberId))
+          throw new ApiError(404, "Member not found");
         const roles = memberRoles.get(ledgerId) ?? new Map([[db.me.id, "owner" as const]]);
         roles.set(memberId, role);
         memberRoles.set(ledgerId, roles);
@@ -285,7 +294,8 @@ export function createMockApi({
         requireSession();
         const ledger = ledgerOf(ledgerId);
         if (ledger.kind !== "group") throw new ApiError(400, "Only group members can be removed");
-        if ((balancesOf(ledger).get(memberId) ?? 0n) !== 0n) throw new ApiError(409, "Settle this member's balance first");
+        if ((balancesOf(ledger).get(memberId) ?? 0n) !== 0n)
+          throw new ApiError(409, "Settle this member's balance first");
         ledger.memberIds = ledger.memberIds.filter((id) => id !== memberId);
         memberRoles.get(ledgerId)?.delete(memberId);
         await wait(undefined);
@@ -294,7 +304,8 @@ export function createMockApi({
         requireSession();
         const ledger = ledgerOf(ledgerId);
         if (ledger.kind !== "group") throw new ApiError(400, "Only group members can leave");
-        if ((balancesOf(ledger).get(db.me.id) ?? 0n) !== 0n) throw new ApiError(409, "Settle your group balance first");
+        if ((balancesOf(ledger).get(db.me.id) ?? 0n) !== 0n)
+          throw new ApiError(409, "Settle your group balance first");
         const roles = memberRoles.get(ledgerId) ?? new Map([[db.me.id, "owner" as const]]);
         if (roles.get(db.me.id) === "owner") {
           const successor = ledger.memberIds.find((id) => id !== db.me.id);
@@ -318,7 +329,8 @@ export function createMockApi({
         const ledger = ledgerOf(ledgerId);
         if (ledger.kind !== "group") throw new ApiError(400, "Only groups can be cleared");
         const hasBalance = [...balancesOf(ledger).values()].some((balance) => balance !== 0n);
-        if (hasBalance && !confirmBalanceLoss) throw new ApiError(409, "Group balances are not zero");
+        if (hasBalance && !confirmBalanceLoss)
+          throw new ApiError(409, "Group balances are not zero");
         db.entries.set(ledgerId, []);
         await wait(undefined);
       },
@@ -415,9 +427,11 @@ export function createMockApi({
       async deleted(ledgerId) {
         requireSession();
         ledgerOf(ledgerId);
-        return wait([...deletedEntries.entries()]
-          .filter(([key]) => key.startsWith(ledgerId + ":"))
-          .map(([key, value]) => ({ ...value.entry, deletedAt: value.deletedAt })));
+        return wait(
+          [...deletedEntries.entries()]
+            .filter(([key]) => key.startsWith(ledgerId + ":"))
+            .map(([key, value]) => ({ ...value.entry, deletedAt: value.deletedAt })),
+        );
       },
       async update(ledgerId, entryId, input) {
         requireSession();
@@ -476,7 +490,10 @@ export function createMockApi({
         const key = `${ledgerId}:${entryId}`;
         const deleted = deletedEntries.get(key);
         const shared = ledgerOf(ledgerId).kind !== "category";
-        if (!deleted || Date.now() - new Date(deleted.deletedAt).getTime() > (shared ? 30 * 86400000 : 5000))
+        if (
+          !deleted ||
+          Date.now() - new Date(deleted.deletedAt).getTime() > (shared ? 30 * 86400000 : 5000)
+        )
           throw new ApiError(410, "Restore period has expired");
         db.entries.set(
           ledgerId,
