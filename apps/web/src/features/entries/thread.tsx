@@ -266,8 +266,7 @@ function ThreadHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {(ledger.kind === "group" || (ledger.kind === "friend" && ledger.members.length === 1)) &&
-          canShare() && (
+        {(ledger.kind === "group" || ledger.kind === "friend") && canShare() && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
