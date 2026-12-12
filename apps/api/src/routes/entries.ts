@@ -564,7 +564,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       validate("json", updateEntryInput),
       async (c) => {
         const { id: ledgerId, entryId } = c.req.valid("param");
-        const { amount, note, occurredAt, categoryTag } = c.req.valid("json");
+        const { amount, note, occurredAt, categoryTag, shares } = c.req.valid("json");
         const userId = c.get("user").id;
         if (amount <= 0n) badRequest("amount must be greater than zero");
         const result = await db.transaction().execute(async (trx) => {
@@ -632,14 +632,34 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
               }
               return parts;
             };
-            const paid = allocate(amount, previousShares.map((share) => BigInt(share.paid_minor)));
-            const owed = allocate(amount, previousShares.map((share) => BigInt(share.owed_minor)));
+            let nextShares: { profile_id: string; paid_minor: bigint; owed_minor: bigint }[];
+            if (shares) {
+              const activeMembers = await trx.selectFrom("ledger_members").select("profile_id")
+                .where("ledger_id", "=", ledgerId).where("archived_at", "is", null).where("invite_pending", "=", false).execute();
+              const memberIds = new Set(activeMembers.map((member) => member.profile_id));
+              if (shares.some((share) => !memberIds.has(share.userId)) || new Set(shares.map((share) => share.userId)).size !== shares.length) {
+                throw new HTTPException(400, { message: "expense shares must reference unique active group members" });
+              }
+              nextShares = shares.map((share) => ({
+                profile_id: share.userId,
+                paid_minor: share.paid,
+                owed_minor: share.owed,
+              }));
+            } else {
+              const paid = allocate(amount, previousShares.map((share) => BigInt(share.paid_minor)));
+              const owed = allocate(amount, previousShares.map((share) => BigInt(share.owed_minor)));
+              nextShares = previousShares.map((share, index) => ({
+                profile_id: share.profile_id,
+                paid_minor: paid[index]!,
+                owed_minor: owed[index]!,
+              }));
+            }
             await trx.deleteFrom("entry_shares").where("entry_id", "=", entryId).execute();
-            await trx.insertInto("entry_shares").values(previousShares.map((share, index) => ({
+            await trx.insertInto("entry_shares").values(nextShares.map((share) => ({
               entry_id: entryId,
               profile_id: share.profile_id,
-              paid_minor: paid[index]!,
-              owed_minor: owed[index]!,
+              paid_minor: share.paid_minor,
+              owed_minor: share.owed_minor,
             }))).execute();
           }
 
