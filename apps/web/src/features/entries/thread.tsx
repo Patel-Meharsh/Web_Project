@@ -266,23 +266,42 @@ function ThreadHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {ledger.kind === "group" && canShare() && (
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Invite to group"
-            onClick={() => {
-              void api.invites
-                .create(ledger.id)
-                .then((invite) =>
-                  share({ text: `Join "${ledger.name}" on Cashflow`, url: invite.url }),
-                )
-                .catch(() => toast.error("Could not create a group invite link"));
-            }}
-          >
-            <Share2Icon />
-          </Button>
-        )}
+        {(ledger.kind === "group" || (ledger.kind === "friend" && ledger.members.length === 1)) &&
+          canShare() && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="icon-lg" aria-label="Invite options">
+                    <Share2Icon />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    void api.invites
+                      .create(ledger.id)
+                      .then((invite) =>
+                        share({ text: `Join "${ledger.name}" on Cashflow`, url: invite.url }),
+                      )
+                      .catch(() => toast.error("Could not create an invite link"));
+                  }}
+                >
+                  Share invite link
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    void api.invites
+                      .revoke(ledger.id)
+                      .then(() => toast.success("Your invite links were revoked"))
+                      .catch(() => toast.error("Could not revoke invite links"));
+                  }}
+                >
+                  Revoke my invite links
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
       </div>
       <BalanceStrip ledger={ledger} />
       {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
