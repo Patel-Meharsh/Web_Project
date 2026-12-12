@@ -62,7 +62,11 @@ export function FindPeopleDialog({
         currency: profile.data?.defaultCurrency ?? "INR",
         memberIds: [person.id],
       });
+      if (nativeMatches.some((match) => match.id === person.id)) {
+        await api.contacts.save(person.id).catch(() => undefined);
+      }
       await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+      await queryClient.invalidateQueries({ queryKey: ["contacts"] });
       onOpenChange(false);
       toast.success("Friend chat created");
       void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
