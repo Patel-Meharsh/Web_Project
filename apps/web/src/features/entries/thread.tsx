@@ -3,7 +3,7 @@ import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/le
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
 import { ApiError, useApi, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
-import { canShare, haptic, share } from "@/shared/bridge";
+import { haptic, share } from "@/shared/bridge";
 import { formatDateDivider } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
