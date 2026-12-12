@@ -35,20 +35,43 @@ async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
 }
 
 const friendBalance = sql<string>`(
-  select coalesce(sum(b.balance_minor), 0)
-  from ledger_balances b
-  inner join ledgers shared on shared.id = b.ledger_id and shared.kind in ('group', 'friend')
-  where b.profile_id = m.profile_id
-    and exists (
-      select 1
-      from ledger_members counterpart
-      where counterpart.ledger_id = shared.id
-        and counterpart.profile_id in (
-          select friend.profile_id
-          from ledger_members friend
-          where friend.ledger_id = l.id and friend.profile_id <> m.profile_id
-        )
+  select coalesce(
+    sum(
+      case
+        when mine.paid_minor > mine.owed_minor and theirs.paid_minor < theirs.owed_minor then
+          (mine.paid_minor - mine.owed_minor)::numeric
+          * (theirs.owed_minor - theirs.paid_minor)::numeric
+          / nullif(totals.total_credit_minor, 0)
+        when mine.paid_minor < mine.owed_minor and theirs.paid_minor > theirs.owed_minor then
+          -(
+            (theirs.paid_minor - theirs.owed_minor)::numeric
+            * (mine.owed_minor - mine.paid_minor)::numeric
+            / nullif(totals.total_credit_minor, 0)
+          )
+        else 0
+      end
+    ),
+    0
+  )::text
+  from entries e
+  inner join ledgers shared on shared.id = e.ledger_id and shared.kind in ('group', 'friend')
+  inner join ledger_members mine_member
+    on mine_member.ledger_id = shared.id and mine_member.profile_id = m.profile_id
+  inner join ledger_members friend_member
+    on friend_member.ledger_id = shared.id
+    and friend_member.profile_id in (
+      select friend.profile_id
+      from ledger_members friend
+      where friend.ledger_id = l.id and friend.profile_id <> m.profile_id
     )
+  inner join entry_shares mine on mine.entry_id = e.id and mine.profile_id = m.profile_id
+  inner join entry_shares theirs on theirs.entry_id = e.id and theirs.profile_id = friend_member.profile_id
+  cross join lateral (
+    select sum(greatest(sh.paid_minor - sh.owed_minor, 0))::numeric as total_credit_minor
+    from entry_shares sh
+    where sh.entry_id = e.id
+  ) totals
+  where e.deleted_at is null and e.kind in ('expense', 'settlement')
 )`;
 
 /** The caller's balance; expects the ledger aliased `l` and the caller's membership `m`. */
@@ -117,23 +140,27 @@ async function ledgerDetailOf(
           .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
           .innerJoin("ledger_members as theirs", "theirs.ledger_id", "l.id")
           .leftJoin("entries as e", (join) =>
-            join.onRef("e.ledger_id", "=", "l.id").on("e.deleted_at", "is", null),
+            join
+              .onRef("e.ledger_id", "=", "l.id")
+              .on("e.deleted_at", "is", null)
+              .on("e.kind", "=", "expense"),
+          )
+          .leftJoin("entry_shares as paid", (join) =>
+            join
+              .onRef("paid.entry_id", "=", "e.id")
+              .on("paid.profile_id", "=", counterpart.id),
           )
           .select([
             "l.id",
             "l.name",
-            sql<string>`coalesce(sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end), 0)::text`.as(
-              "amount",
-            ),
+            sql<string>`coalesce(sum(paid.paid_minor), 0)::text`.as("amount"),
           ])
           .where("l.kind", "=", "group")
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)
           .where("theirs.profile_id", "=", counterpart.id)
           .groupBy(["l.id", "l.name"])
-          .having(
-            sql<boolean>`sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end) > 0`,
-          )
+          .having(sql<boolean>`coalesce(sum(paid.paid_minor), 0) > 0`)
           .orderBy("l.name")
           .execute()
       : [];
