@@ -311,8 +311,15 @@ function ThreadHeader({
                 </DropdownMenuItem>
                 {ledger.kind === "friend" && (
                   <>
-                    <DropdownMenuItem onClick={onClearConversation}>Clear conversation</DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onRemoveFriend}>Remove friend</DropdownMenuItem>
+                    <DropdownMenuItem onClick={onClearConversation}>
+                      Clear conversation
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={onRemoveFriend}
+                    >
+                      Remove friend
+                    </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuItem
@@ -460,18 +467,30 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
           setSearchQuery("");
         }}
         onClearConversation={async () => {
-          if (!window.confirm("Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.")) return;
+          if (
+            !window.confirm(
+              "Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.",
+            )
+          )
+            return;
           try {
             await api.entries.clearChat(ledgerId);
             await Promise.all([entries.refetch(), ledger.refetch()]);
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
             toast.success("Conversation cleared for you");
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not clear conversation");
+            toast.error(
+              error instanceof Error ? error.message : "Could not clear conversation",
+            );
           }
         }}
         onRemoveFriend={async () => {
-          if (!window.confirm("Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.")) return;
+          if (
+            !window.confirm(
+              "Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.",
+            )
+          )
+            return;
           try {
             await api.ledgers.removeFriend(ledgerId);
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
