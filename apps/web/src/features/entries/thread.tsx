@@ -282,419 +282,419 @@ function ThreadHeader({
           </DropdownMenu>
         )}
         {(ledger.kind === "group" || ledger.kind === "friend") && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="ghost" size="icon-lg" aria-label="Invite options">
-                    <Share2Icon />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => {
-                    void api.invites
-                      .create(ledger.id, inviteInput)
-                      .then(async (invite) => {
-                        const message = `Join "${ledger.name}" on Cashflow`;
-                        if (canShare()) {
-                          try {
-                            await share({ text: message, url: invite.url });
-                          } catch (error) {
-                            if (error instanceof Error && error.name === "AbortError") {
-                              return;
-                            }
-                            await navigator.clipboard.writeText(
-                              `${message}\\n${invite.url}`,
-                            );
-                            toast.success("Invite link copied");
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-lg" aria-label="Invite options">
+                  <Share2Icon />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => {
+                  void api.invites
+                    .create(ledger.id, inviteInput)
+                    .then(async (invite) => {
+                      const message = `Join "${ledger.name}" on Cashflow`;
+                      if (canShare()) {
+                        try {
+                          await share({ text: message, url: invite.url });
+                        } catch (error) {
+                          if (error instanceof Error && error.name === "AbortError") {
+                            return;
                           }
-                        } else {
                           await navigator.clipboard.writeText(
                             `${message}\\n${invite.url}`,
                           );
                           toast.success("Invite link copied");
                         }
-                      })
-                      .catch(() =>
-                        toast.error("Could not create or copy an invite link"),
-                      );
-                  }}
-                >
-                  Share invite link
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    void api.invites
-                      .create(ledger.id, inviteInput)
-                      .then((invite) => {
-                        const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
-                        const body = encodeURIComponent(
-                          `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
+                      } else {
+                        await navigator.clipboard.writeText(
+                          `${message}\\n${invite.url}`,
                         );
-                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                      })
-                      .catch(() => toast.error("Could not prepare the email invite"));
-                  }}
-                >
-                  Email invite link
-                </DropdownMenuItem>
-                {ledger.kind === "friend" && (
-                  <>
-                    <DropdownMenuItem onClick={onClearConversation}>
-                      Clear conversation
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={onRemoveFriend}
-                    >
-                      Remove friend
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuItem
-                  onClick={() => {
-                    void api.invites
-                      .revoke(ledger.id)
-                      .then(() => toast.success("Your invite links were revoked"))
-                      .catch(() => toast.error("Could not revoke invite links"));
-                  }}
-                >
-                  Revoke my invite links
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-      </div>
-      <BalanceStrip ledger={ledger} />
-      {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
-          <span className="text-xs font-medium text-muted-foreground">
-            Group expenses with this friend
+                        toast.success("Invite link copied");
+                      }
+                    })
+                    .catch(() =>
+                      toast.error("Could not create or copy an invite link"),
+                    );
+                }}
+              >
+                Share invite link
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  void api.invites
+                    .create(ledger.id, inviteInput)
+                    .then((invite) => {
+                      const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
+                      const body = encodeURIComponent(
+                        `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
+                      );
+                      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                    })
+                    .catch(() => toast.error("Could not prepare the email invite"));
+                }}
+              >
+                Email invite link
+              </DropdownMenuItem>
+              {ledger.kind === "friend" && (
+                <>
+                  <DropdownMenuItem onClick={onClearConversation}>
+                    Clear conversation
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onClick={onRemoveFriend}
+                  >
+                    Remove friend
+                  </DropdownMenuItem>
+                </>
+              )}
+              <DropdownMenuItem
+                onClick={() => {
+                  void api.invites
+                    .revoke(ledger.id)
+                    .then(() => toast.success("Your invite links were revoked"))
+                    .catch(() => toast.error("Could not revoke invite links"));
+                }}
+              >
+                Revoke my invite links
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+    </div>
+    <BalanceStrip ledger={ledger} />
+    {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
+        <span className="text-xs font-medium text-muted-foreground">
+          Group expenses with this friend
+        </span>
+        {ledger.sharedGroups.map((group) => (
+          <span
+            key={group.id}
+            className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"
+          >
+            <span>{group.name}</span>
+            <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
           </span>
-          {ledger.sharedGroups.map((group) => (
-            <span
-              key={group.id}
-              className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"
-            >
-              <span>{group.name}</span>
-              <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
-            </span>
-          ))}
-        </div>
-      )}
-    </header>
-  );
+        ))}
+      </div>
+    )}
+  </header>
+);
 }
 
 function ThreadSkeleton() {
-  return (
-    <div className="flex flex-1 flex-col justify-end gap-3 bg-thread p-4" aria-busy>
-      {[48, 64, 40, 56, 52].map((w, i) => (
-        <Skeleton
-          key={i}
-          className={i % 2 ? "h-14 self-end rounded-bubble" : "h-14 rounded-bubble"}
-          style={{ width: `${w}%` }}
-        />
-      ))}
-    </div>
-  );
+return (
+  <div className="flex flex-1 flex-col justify-end gap-3 bg-thread p-4" aria-busy>
+    {[48, 64, 40, 56, 52].map((w, i) => (
+      <Skeleton
+        key={i}
+        className={i % 2 ? "h-14 self-end rounded-bubble" : "h-14 rounded-bubble"}
+        style={{ width: `${w}%` }}
+      />
+    ))}
+  </div>
+);
 }
 
 export function Thread({ ledgerId }: { ledgerId: string }) {
-  const myId = useMyId();
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const ledger = useLedger(ledgerId);
-  const entries = useEntries(ledgerId);
-  const createEntry = useCreateEntry(ledgerId);
-  const updateEntry = useUpdateEntry(ledgerId);
-  const deleteEntry = useDeleteEntry(ledgerId);
-  const clearEntries = useClearEntries(ledgerId);
-  const archiveCategory = useArchiveCategory();
-  const restoreCategory = useRestoreCategory();
-  const navigate = useNavigate();
-  const pending = usePendingEntryIds(ledgerId);
-  const upload = useUploadAttachment(ledgerId);
-  const markRead = useMarkRead();
-  const virtuoso = useRef<VirtuosoHandle>(null);
-  const [expenseOpen, setExpenseOpen] = useState(false);
-  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
-  const [categoryEditOpen, setCategoryEditOpen] = useState(false);
-  const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
-  const [editAmount, setEditAmount] = useState("");
-  const [editNote, setEditNote] = useState("");
-  const [editOccurredAt, setEditOccurredAt] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+const myId = useMyId();
+const api = useApi();
+const queryClient = useQueryClient();
+const ledger = useLedger(ledgerId);
+const entries = useEntries(ledgerId);
+const createEntry = useCreateEntry(ledgerId);
+const updateEntry = useUpdateEntry(ledgerId);
+const deleteEntry = useDeleteEntry(ledgerId);
+const clearEntries = useClearEntries(ledgerId);
+const archiveCategory = useArchiveCategory();
+const restoreCategory = useRestoreCategory();
+const navigate = useNavigate();
+const pending = usePendingEntryIds(ledgerId);
+const upload = useUploadAttachment(ledgerId);
+const markRead = useMarkRead();
+const virtuoso = useRef<VirtuosoHandle>(null);
+const [expenseOpen, setExpenseOpen] = useState(false);
+const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+const [categoryEditOpen, setCategoryEditOpen] = useState(false);
+const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
+const [editAmount, setEditAmount] = useState("");
+const [editNote, setEditNote] = useState("");
+const [editOccurredAt, setEditOccurredAt] = useState("");
+const [searchOpen, setSearchOpen] = useState(false);
+const [searchQuery, setSearchQuery] = useState("");
 
-  const { mutate: markReadMutate } = markRead;
-  useEffect(() => {
-    markReadMutate(ledgerId);
-  }, [ledgerId, markReadMutate]);
+const { mutate: markReadMutate } = markRead;
+useEffect(() => {
+  markReadMutate(ledgerId);
+}, [ledgerId, markReadMutate]);
 
-  const rows = useMemo(() => {
-    const all = entries.data ?? [];
-    if (!searchQuery.trim()) return buildThreadRows(all);
-    const query = searchQuery.trim().toLocaleLowerCase();
-    const filtered = all.filter((entry) => {
-      const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
-      const amountMatch =
-        entry.amount > 0n &&
-        (money
+const rows = useMemo(() => {
+  const all = entries.data ?? [];
+  if (!searchQuery.trim()) return buildThreadRows(all);
+  const query = searchQuery.trim().toLocaleLowerCase();
+  const filtered = all.filter((entry) => {
+    const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
+    const amountMatch =
+      entry.amount > 0n &&
+      (money
+        .toNumber(entry.amount, ledger.data?.currency ?? "INR")
+        .toLocaleString("en-IN")
+        .includes(query) ||
+        money
           .toNumber(entry.amount, ledger.data?.currency ?? "INR")
-          .toLocaleString("en-IN")
-          .includes(query) ||
-          money
-            .toNumber(entry.amount, ledger.data?.currency ?? "INR")
-            .toString()
-            .includes(query));
-      return noteMatch || amountMatch;
-    });
-    return buildThreadRows(filtered);
-  }, [entries.data, searchQuery, ledger.data?.currency]);
+          .toString()
+          .includes(query));
+    return noteMatch || amountMatch;
+  });
+  return buildThreadRows(filtered);
+}, [entries.data, searchQuery, ledger.data?.currency]);
 
-  const send = (input: CreateEntryInput, attachments: Attachment[]) => {
-    haptic("light");
-    createEntry.mutate({ input, attachments, createdBy: myId });
-    requestAnimationFrame(() =>
-      virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
-    );
-  };
+const send = (input: CreateEntryInput, attachments: Attachment[]) => {
+  haptic("light");
+  createEntry.mutate({ input, attachments, createdBy: myId });
+  requestAnimationFrame(() =>
+    virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
+  );
+};
 
-  if (ledger.isError) {
-    const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
-    return (
-      <ErrorState
-        title={notFound ? "Ledger not found" : "Couldn't load this ledger"}
-        description={
-          notFound
-            ? "It may have been deleted, or you're not a member."
-            : "Check your connection and try again."
-        }
-        onRetry={notFound ? undefined : () => void ledger.refetch()}
-      />
-    );
-  }
-
-  if (!ledger.data) return <ThreadSkeleton />;
-
-  const layout = ledger.data.kind === "category" ? "transactions" : "chat";
-
+if (ledger.isError) {
+  const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
-      <ThreadHeader
-        ledger={ledger.data}
-        myId={myId}
-        onSearch={async () => {
-          if (!searchOpen) {
-            let page = entries;
-            while (page.hasNextPage && !page.isFetchingNextPage) {
-              page = await page.fetchNextPage();
-              if (page.isFetchNextPageError) break;
-            }
-          }
-          setSearchOpen((open) => !open);
-          setSearchQuery("");
-        }}
-        onClearConversation={async () => {
-          if (
-            !window.confirm(
-              "Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.",
-            )
-          )
-            return;
-          try {
-            await api.entries.clearChat(ledgerId);
-            await Promise.all([entries.refetch(), ledger.refetch()]);
-            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
-            toast.success("Conversation cleared for you");
-          } catch (error) {
-            toast.error(
-              error instanceof Error ? error.message : "Could not clear conversation",
-            );
-          }
-        }}
-        onRemoveFriend={async () => {
-          if (
-            !window.confirm(
-              "Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.",
-            )
-          )
-            return;
-          try {
-            await api.ledgers.removeFriend(ledgerId);
-            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
-            toast.success("Friend removed. Shared history was preserved.");
-            void navigate({ to: "/splitshare" });
-          } catch (error) {
-            toast.error(
-              error instanceof Error ? error.message : "Could not remove friend",
-            );
-          }
-        }}
-        onClearTransactions={async () => {
+    <ErrorState
+      title={notFound ? "Ledger not found" : "Couldn't load this ledger"}
+      description={
+        notFound
+          ? "It may have been deleted, or you're not a member."
+          : "Check your connection and try again."
+      }
+      onRetry={notFound ? undefined : () => void ledger.refetch()}
+    />
+  );
+}
+
+if (!ledger.data) return <ThreadSkeleton />;
+
+const layout = ledger.data.kind === "category" ? "transactions" : "chat";
+
+return (
+  <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
+    <ThreadHeader
+      ledger={ledger.data}
+      myId={myId}
+      onSearch={async () => {
+        if (!searchOpen) {
           let page = entries;
           while (page.hasNextPage && !page.isFetchingNextPage) {
             page = await page.fetchNextPage();
-            if (page.isFetchNextPageError) {
-              toast.error("Could not load all transactions");
-              return;
-            }
+            if (page.isFetchNextPageError) break;
           }
-          const count = page.data?.length ?? 0;
-          if (!count) {
-            toast.info("There are no transactions to clear");
+        }
+        setSearchOpen((open) => !open);
+        setSearchQuery("");
+      }}
+      onClearConversation={async () => {
+        if (
+          !window.confirm(
+            "Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.",
+          )
+        )
+          return;
+        try {
+          await api.entries.clearChat(ledgerId);
+          await Promise.all([entries.refetch(), ledger.refetch()]);
+          await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+          toast.success("Conversation cleared for you");
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Could not clear conversation",
+          );
+        }
+      }}
+      onRemoveFriend={async () => {
+        if (
+          !window.confirm(
+            "Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.",
+          )
+        )
+          return;
+        try {
+          await api.ledgers.removeFriend(ledgerId);
+          await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+          toast.success("Friend removed. Shared history was preserved.");
+          void navigate({ to: "/splitshare" });
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Could not remove friend",
+          );
+        }
+      }}
+      onClearTransactions={async () => {
+        let page = entries;
+        while (page.hasNextPage && !page.isFetchingNextPage) {
+          page = await page.fetchNextPage();
+          if (page.isFetchNextPageError) {
+            toast.error("Could not load all transactions");
             return;
           }
-          if (
-            !window.confirm(
-              `Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`,
-            )
+        }
+        const count = page.data?.length ?? 0;
+        if (!count) {
+          toast.info("There are no transactions to clear");
+          return;
+        }
+        if (
+          !window.confirm(
+            `Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`,
           )
-            return;
-          clearEntries.mutate();
-        }}
-        onEditCategory={() => setCategoryEditOpen(true)}
-        onDeleteCategory={async () => {
-          if (
-            !window.confirm(
-              "Delete this category? Transactions will be kept. You can undo for 5 seconds.",
-            )
+        )
+          return;
+        clearEntries.mutate();
+      }}
+      onEditCategory={() => setCategoryEditOpen(true)}
+      onDeleteCategory={async () => {
+        if (
+          !window.confirm(
+            "Delete this category? Transactions will be kept. You can undo for 5 seconds.",
           )
-            return;
-          try {
-            const result = await archiveCategory.mutateAsync(ledgerId);
-            toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", {
-              duration: 5000,
-              action: {
-                label: "Undo",
-                onClick: () => {
-                  void restoreCategory.mutateAsync(ledgerId);
-                },
+        )
+          return;
+        try {
+          const result = await archiveCategory.mutateAsync(ledgerId);
+          toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", {
+            duration: 5000,
+            action: {
+              label: "Undo",
+              onClick: () => {
+                void restoreCategory.mutateAsync(ledgerId);
               },
-            });
-            void navigate({ to: "/" });
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not delete category");
-          }
-        }}
-      />
-      {searchOpen && (
-        <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2">
-          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-          <Input
-            autoFocus
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search notes or amounts…"
-            aria-label="Search transactions"
-            className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
-          />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close search"
-            onClick={() => {
-              setSearchOpen(false);
-              setSearchQuery("");
-            }}
-          >
-            <XIcon className="size-4" />
-          </Button>
-        </div>
-      )}
+            },
+          });
+          void navigate({ to: "/" });
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Could not delete category");
+        }
+      }}
+    />
+    {searchOpen && (
+      <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2">
+        <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+        <Input
+          autoFocus
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search notes or amounts…"
+          aria-label="Search transactions"
+          className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+        />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Close search"
+          onClick={() => {
+            setSearchOpen(false);
+            setSearchQuery("");
+          }}
+        >
+          <XIcon className="size-4" />
+        </Button>
+      </div>
+    )}
 
-      <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
-        {entries.isPending ? (
-          <ThreadSkeleton />
-        ) : entries.isError ? (
-          <ErrorState
-            title="Couldn't load messages"
-            description="Your ledger is safe. Check your connection and try again."
-            onRetry={() => void entries.refetch()}
-          />
-        ) : rows.length === 0 ? (
-          <Empty className="flex-1">
-            <EmptyHeader>
-              <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
-              <EmptyDescription>
-                {ledger.data.kind === "category"
-                  ? searchQuery.trim()
-                    ? "Try another note or amount."
-                    : "Add money in or out below."
-                  : "Add an expense to start splitting."}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <Virtuoso
-            ref={virtuoso}
-            className="flex-1 overscroll-contain"
-            data={rows}
-            firstItemIndex={FIRST_INDEX - rows.length}
-            initialTopMostItemIndex={{ index: "LAST", align: "end" }}
-            alignToBottom
-            followOutput={(atBottom) => (atBottom ? "smooth" : false)}
-            atBottomStateChange={(atBottom) => setShowJumpToLatest(!atBottom)}
-            increaseViewportBy={{ top: 600, bottom: 200 }}
-            startReached={() => {
-              if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
-            }}
-            computeItemKey={(_, row) => row.id}
-            components={{
-              Header: () =>
-                entries.isFetchingNextPage ? (
-                  <div className="flex justify-center py-3">
-                    <Spinner />
-                  </div>
-                ) : (
-                  <div className="h-3" />
-                ),
-              Footer: () => <div className="h-3" />,
-            }}
-            itemContent={(_, row) =>
-              row.type === "date" ? (
-                <Marker className="justify-center px-4 pt-4 pb-1">
-                  <MarkerContent className="rounded-lg bg-background/90 px-3 py-1 text-xs font-medium shadow-xs">
-                    {formatDateDivider(row.date)}
-                  </MarkerContent>
-                </Marker>
+    <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
+      {entries.isPending ? (
+        <ThreadSkeleton />
+      ) : entries.isError ? (
+        <ErrorState
+          title="Couldn't load messages"
+          description="Your ledger is safe. Check your connection and try again."
+          onRetry={() => void entries.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <Empty className="flex-1">
+          <EmptyHeader>
+            <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
+            <EmptyDescription>
+              {ledger.data.kind === "category"
+                ? searchQuery.trim()
+                  ? "Try another note or amount."
+                  : "Add money in or out below."
+                : "Add an expense to start splitting."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <Virtuoso
+          ref={virtuoso}
+          className="flex-1 overscroll-contain"
+          data={rows}
+          firstItemIndex={FIRST_INDEX - rows.length}
+          initialTopMostItemIndex={{ index: "LAST", align: "end" }}
+          alignToBottom
+          followOutput={(atBottom) => (atBottom ? "smooth" : false)}
+          atBottomStateChange={(atBottom) => setShowJumpToLatest(!atBottom)}
+          increaseViewportBy={{ top: 600, bottom: 200 }}
+          startReached={() => {
+            if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
+          }}
+          computeItemKey={(_, row) => row.id}
+          components={{
+            Header: () =>
+              entries.isFetchingNextPage ? (
+                <div className="flex justify-center py-3">
+                  <Spinner />
+                </div>
               ) : (
-                <EntryBubble
-                  entry={row.entry}
-                  myId={myId}
-                  members={ledger.data.members}
-                  layout={layout}
-                  firstOfRun={row.firstOfRun}
-                  pending={pending.has(row.entry.id)}
-                  onEdit={
-                    layout === "transactions" && row.entry.createdBy === myId
-                      ? (entry) => {
-                          setEditingEntry(entry);
-                          setEditAmount(
-                            money.toNumber(entry.amount, ledger.data.currency).toString(),
-                          );
-                          setEditNote(entry.note ?? "");
-                          setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
-                        }
-                      : undefined
-                  }
-                  onDelete={
-                    layout === "transactions"
-                      ? (entry) => {
-                          if (
-                            window.confirm("Delete this transaction? You can undo for 5 seconds.")
-                          )
-                            deleteEntry.mutate(entry.id);
-                        }
-                      : undefined
-                  }
-                  onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
-                />
-              )
-            }
-          />
+                <div className="h-3" />
+              ),
+            Footer: () => <div className="h-3" />,
+          }}
+          itemContent={(_, row) =>
+            row.type === "date" ? (
+              <Marker className="justify-center px-4 pt-4 pb-1">
+                <MarkerContent className="rounded-lg bg-background/90 px-3 py-1 text-xs font-medium shadow-xs">
+                  {formatDateDivider(row.date)}
+                </MarkerContent>
+              </Marker>
+            ) : (
+              <EntryBubble
+                entry={row.entry}
+                myId={myId}
+                members={ledger.data.members}
+                layout={layout}
+                firstOfRun={row.firstOfRun}
+                pending={pending.has(row.entry.id)}
+                onEdit={
+                  layout === "transactions" && row.entry.createdBy === myId
+                    ? (entry) => {
+                        setEditingEntry(entry);
+                        setEditAmount(
+                          money.toNumber(entry.amount, ledger.data.currency).toString(),
+                        );
+                        setEditNote(entry.note ?? "");
+                        setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
+                      }
+                    : undefined
+                }
+                onDelete={
+                  layout === "transactions"
+                    ? (entry) => {
+                        if (
+                          window.confirm("Delete this transaction? You can undo for 5 seconds.")
+                        )
+                          deleteEntry.mutate(entry.id);
+                      }
+                    : undefined
+                }
+                onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
+              />
+            )
+          }
+        />
         )}
         {showJumpToLatest && rows.length > 0 && (
           <Button
