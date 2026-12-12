@@ -2,7 +2,7 @@ import { useMyId } from "@/features/auth";
 import { balanceTone, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
-import { ApiError, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
+import { ApiError, useApi, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
 import { canShare, haptic, share } from "@/shared/bridge";
 import { formatDateDivider } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
@@ -184,6 +184,7 @@ function ThreadHeader({
   onSearch: () => void;
 }) {
   const isDesktop = useIsDesktop();
+  const api = useApi();
   const subtitle =
     ledger.kind === "category"
       ? "Personal category"
@@ -270,18 +271,31 @@ function ThreadHeader({
             variant="ghost"
             size="icon-lg"
             aria-label="Invite to group"
-            onClick={() =>
-              void share({
-                text: `Join "${ledger.name}" on Cashflow`,
-                url: `${window.location.origin}/l/${ledger.id}`,
-              }).catch(() => undefined)
-            }
+            onClick={() => {
+              void api.invites
+                .create(ledger.id)
+                .then((invite) =>
+                  share({ text: `Join "${ledger.name}" on Cashflow`, url: invite.url }),
+                )
+                .catch(() => toast.error("Could not create a group invite link"));
+            }}
           >
             <Share2Icon />
           </Button>
         )}
       </div>
       <BalanceStrip ledger={ledger} />
+      {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
+          <span className="text-xs font-medium text-muted-foreground">Group expenses with this friend</span>
+          {ledger.sharedGroups.map((group) => (
+            <span key={group.id} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs">
+              <span>{group.name}</span>
+              <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
+            </span>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

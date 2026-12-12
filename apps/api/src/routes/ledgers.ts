@@ -34,15 +34,40 @@ async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
     .execute();
 }
 
+const friendBalance = sql<string>`(
+  select coalesce(sum(b.balance_minor), 0)
+  from ledger_balances b
+  inner join ledgers shared on shared.id = b.ledger_id and shared.kind in ('group', 'friend')
+  where b.profile_id = m.profile_id
+    and exists (
+      select 1
+      from ledger_members counterpart
+      where counterpart.ledger_id = shared.id
+        and counterpart.profile_id in (
+          select friend.profile_id
+          from ledger_members friend
+          where friend.ledger_id = l.id and friend.profile_id <> m.profile_id
+        )
+    )
+)`;
+
 /** The caller's balance; expects the ledger aliased `l` and the caller's membership `m`. */
-const myBalance = sql<string>`case when l.kind = 'category' then (
-  select coalesce(sum(case t.kind when 'inflow' then t.amount_minor
-                                  when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0)
-  from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= date_trunc('month', now()) and t.occurred_at < date_trunc('month', now()) + interval '1 month'
-) else (
-  select coalesce(sum(b.balance_minor), 0) from ledger_balances b
-  where b.ledger_id = l.id and b.profile_id = m.profile_id
-) end::text`;
+const myBalance = sql<string>`case
+  when l.kind = 'category' then (
+    select coalesce(sum(case t.kind when 'inflow' then t.amount_minor
+                                    when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0)
+    from entries t
+    where t.ledger_id = l.id and t.deleted_at is null
+      and t.occurred_at >= date_trunc('month', now())
+      and t.occurred_at < date_trunc('month', now()) + interval '1 month'
+  )
+  when l.kind = 'friend' then ${friendBalance}
+  else (
+    select coalesce(sum(b.balance_minor), 0)
+    from ledger_balances b
+    where b.ledger_id = l.id and b.profile_id = m.profile_id
+  )
+end::text`;
 
 async function ledgerDetailOf(
   trx: Kysely<DB>,
@@ -84,6 +109,32 @@ async function ledgerDetailOf(
       .orderBy("m.joined_at")
       .execute(),
   ]);
+  const counterpart = members.find((member) => member.id !== userId);
+  const sharedGroups =
+    ledger.kind === "friend" && counterpart
+      ? await trx
+          .selectFrom("ledgers as l")
+          .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
+          .innerJoin("ledger_members as theirs", "theirs.ledger_id", "l.id")
+          .leftJoin("entries as e", (join) =>
+            join.onRef("e.ledger_id", "=", "l.id").on("e.deleted_at", "is", null),
+          )
+          .select([
+            "l.id",
+            "l.name",
+            sql<string>`coalesce(sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end), 0)::text`.as("amount"),
+          ])
+          .where("l.kind", "=", "group")
+          .where("l.archived_at", "is", null)
+          .where("mine.profile_id", "=", userId)
+          .where("theirs.profile_id", "=", counterpart.id)
+          .groupBy(["l.id", "l.name"])
+          .having(
+            sql<boolean>`sum(case when e.created_by = ${counterpart.id} and e.kind = 'outflow' then e.amount_minor else 0 end) > 0`,
+          )
+          .orderBy("l.name")
+          .execute()
+      : [];
   return {
     id: ledger.id,
     kind: ledger.kind,
@@ -96,6 +147,7 @@ async function ledgerDetailOf(
     currency: ledger.currency,
     muted: ledger.muted,
     myBalance: ledger.my_balance,
+    sharedGroups: sharedGroups.map((group) => ({ id: group.id, name: group.name, amount: group.amount })),
     createdAt: ledger.created_at.toISOString(),
     members: members.map((m) => ({
       id: m.id,
@@ -107,7 +159,19 @@ async function ledgerDetailOf(
 }
 
 function balanceForPeriod(start: Date, end: Date) {
-  return sql<string>`case when l.kind = 'category' then (select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0) from entries t where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}) else (select coalesce(sum(b.balance_minor), 0) from ledger_balances b where b.ledger_id = l.id and b.profile_id = m.profile_id) end::text`;
+  return sql<string>`case
+    when l.kind = 'category' then (
+      select coalesce(sum(case t.kind when 'inflow' then t.amount_minor when 'outflow' then -t.amount_minor when 'saving' then -t.amount_minor else 0 end), 0)
+      from entries t
+      where t.ledger_id = l.id and t.deleted_at is null and t.occurred_at >= ${start} and t.occurred_at < ${end}
+    )
+    when l.kind = 'friend' then ${friendBalance}
+    else (
+      select coalesce(sum(b.balance_minor), 0)
+      from ledger_balances b
+      where b.ledger_id = l.id and b.profile_id = m.profile_id
+    )
+  end::text`;
 }
 
 export function ledgerRoutes({ db }: AppDeps) {
