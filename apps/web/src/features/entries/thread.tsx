@@ -192,6 +192,11 @@ function ThreadHeader({
 }) {
   const isDesktop = useIsDesktop();
   const api = useApi();
+  const queryClient = useQueryClient();
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [addMemberName, setAddMemberName] = useState("");
+  const [addMemberPhone, setAddMemberPhone] = useState("");
+  const [addMemberBusy, setAddMemberBusy] = useState(false);
   const invitee = ledger.members.find((member) => member.id !== myId);
   const inviteInput =
     ledger.kind === "friend" &&
@@ -200,6 +205,59 @@ function ThreadHeader({
     invitee.phone
       ? { phone: invitee.phone, name: invitee.name }
       : {};
+  const deliverInvite = async (url: string, name = ledger.name) => {
+    const message = `Join "${name}" on Cashflow`;
+    if (canShare()) {
+      try {
+        await share({ text: message, url });
+        toast.success("Invite shared");
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          toast.info("The member is saved as pending. You can share an invite later from this chat.");
+          return;
+        }
+      }
+    }
+    await navigator.clipboard.writeText(`${message}\\n${url}`);
+    toast.success("Invite link copied");
+  };
+  const createAndShareInvite = async (input: { phone?: string; name?: string } = {}) => {
+    try {
+      const invite = await api.invites.create(ledger.id, input);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id] }),
+        queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+      ]);
+      await deliverInvite(invite.url);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create or share an invite");
+    }
+  };
+  const addGroupMember = async () => {
+    if (!addMemberName.trim() || addMemberPhone.replace(/\\D/g, "").length < 7) return;
+    setAddMemberBusy(true);
+    try {
+      const invite = await api.invites.create(ledger.id, {
+        phone: addMemberPhone.trim(),
+        name: addMemberName.trim(),
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id] }),
+        queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+      ]);
+      setAddMemberOpen(false);
+      const name = addMemberName.trim();
+      setAddMemberName("");
+      setAddMemberPhone("");
+      toast.success(`${name} added as a pending member`);
+      await deliverInvite(invite.url, name);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not add this member");
+    } finally {
+      setAddMemberBusy(false);
+    }
+  };
   const subtitle =
     ledger.kind === "category"
       ? "Personal category"
