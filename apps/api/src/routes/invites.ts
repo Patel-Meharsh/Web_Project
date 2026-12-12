@@ -183,11 +183,10 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .selectFrom("ledgers as l")
           .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
           .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
-          .select("l.id")
+          .select(["l.id", "mine.archived_at as mineArchivedAt"])
           .where("l.kind", "=", "friend")
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)
-          .where("mine.archived_at", "is", null)
           .where("other.profile_id", "=", inviteeId)
           .where("other.archived_at", "is", null)
           .executeTakeFirst();
@@ -196,6 +195,14 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .values({ kind: "friend", name: input.name, currency: input.currency, owner_id: userId })
           .returning("id")
           .executeTakeFirstOrThrow();
+        if (existing?.mineArchivedAt) {
+          await trx
+            .updateTable("ledger_members")
+            .set({ archived_at: null, cleared_at: new Date() })
+            .where("ledger_id", "=", created.id)
+            .where("profile_id", "=", userId)
+            .execute();
+        }
         if (!existing) {
           await trx
             .insertInto("ledger_members")
