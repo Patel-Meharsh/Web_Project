@@ -317,15 +317,15 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
         const userId = c.get("user").id;
         const invite = await db.transaction().execute(async (trx) => {
           const membership = await requireMember(trx, id, userId);
-          const ledger = await trx
+          const ledgerInfo = await trx
             .selectFrom("ledgers")
             .select(["id", "kind"])
             .where("id", "=", id)
             .executeTakeFirstOrThrow();
-          if (ledger.kind === "group" && membership.role !== "owner") {
+          if (ledgerInfo.kind === "group" && membership.role !== "owner") {
             throw new HTTPException(403, { message: "only group admins can add members" });
           }
-          if (ledger.kind === "category") {
+          if (ledgerInfo.kind === "category") {
             throw new HTTPException(400, { message: "personal ledgers cannot be invited to" });
           }
           const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
@@ -389,13 +389,13 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
               })
               .execute();
           }
-          const ledger = await trx
+          const ledgerInfo = await trx
             .selectFrom("ledgers")
             .select(["kind", "currency"])
             .where("id", "=", id)
             .executeTakeFirstOrThrow();
           let systemEntryId: string | null = null;
-          if (ledger.kind === "group") {
+          if (ledgerInfo.kind === "group") {
             const actor = await trx
               .selectFrom("profiles")
               .select("name")
@@ -407,7 +407,7 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
                 ledger_id: id,
                 kind: "system",
                 amount_minor: 0n,
-                currency: ledger.currency,
+                currency: ledgerInfo.currency,
                 occurred_at: new Date(),
                 note: actor.name + " invited " + (input.name ?? input.phone ?? "a member"),
                 created_by: userId,
