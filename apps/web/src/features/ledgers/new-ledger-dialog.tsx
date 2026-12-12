@@ -120,7 +120,7 @@ export function NewLedgerDialog({
     mode: "onChange",
     defaultValues: {
       name: ledger?.name ?? "",
-      kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"),
+      kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
       categoryType: ledger?.categoryType ?? "outflow",
       icon: ledger?.icon ?? "",
       color: ledger?.color ?? COLORS[0],
@@ -148,10 +148,7 @@ export function NewLedgerDialog({
     scope === "money"
       ? [{ value: "category", label: "Category" }]
       : scope === "splitshare"
-        ? [
-            { value: "friend", label: "Friend" },
-            { value: "group", label: "Group" },
-          ]
+        ? [{ value: "group", label: "Group" }]
         : [
             { value: "category", label: "Category" },
             { value: "friend", label: "Friend" },
@@ -454,7 +451,7 @@ export function NewLedgerDialog({
               )}
               <Button type="submit" disabled={busy || !form.formState.isValid}>
                 {busy && <Spinner data-icon="inline-start" />}
-                {ledger ? "Save changes" : "Create category"}
+                {ledger ? "Save changes" : scope === "splitshare" ? "Create group" : "Create category"}
               </Button>
             </DialogFooter>
           </form>

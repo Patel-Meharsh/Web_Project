@@ -1,6 +1,10 @@
 import type { AppType } from "@cashflow/api";
 import {
   activityPage,
+  contactSearchOutput,
+  contactPreviewOutput,
+  createInviteOutput,
+  inviteOutput,
   createEntryOutput,
   updateEntryOutput,
   entriesPage,
@@ -190,6 +194,23 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         });
         if (!response.ok) throw await failure(response);
         return ((await response.json()) as { restoredCount: number }).restoredCount;
+      },
+    },
+    contacts: {
+      search: async (q) => (await read(contactSearchOutput, api.contacts.search.$get({ query: { q } }))).people,
+      get: async (profileId) => (await read(contactPreviewOutput, api.contacts[":profileId"].$get({ param: { profileId } }))).profile,
+      async save(profileId) {
+        const response = await api.contacts[":profileId"].$post({ param: { profileId } });
+        if (!response.ok) throw await failure(response);
+      },
+    },
+    invites: {
+      create: async (ledgerId, input = {}) => read(createInviteOutput, api.invites.ledgers[":id"].$post({ param: { id: ledgerId }, json: input })),
+      get: async (code) => (await read(inviteOutput, api.invites[":code"].$get({ param: { code } }))).invite,
+      accept: async (code) => read(z.object({ accepted: z.boolean(), ledgerId: z.string() }), api.invites[":code"].accept.$post({ param: { code } })),
+      async revoke(ledgerId) {
+        const response = await api.invites.ledgers[":id"].$delete({ param: { id: ledgerId } });
+        if (!response.ok) throw await failure(response);
       },
     },
     recurring: {

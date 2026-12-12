@@ -15,6 +15,10 @@ import type {
   ProfileUpdateInput,
   CreateRecurringRuleInput,
   UpdateRecurringRuleInput,
+  ContactSearchPerson,
+  ContactPreview,
+  CreateInviteInput,
+  InviteDetails,
   RecurringRule,
 } from "@cashflow/shared";
 import type { Session } from "./session";
@@ -59,6 +63,17 @@ export interface ApiClient {
     restore(ledgerId: string, entryId: string): Promise<void>;
     clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
     restoreClear(ledgerId: string, deletedAt: string): Promise<number>;
+  };
+  contacts: {
+    search(query: string): Promise<ContactSearchPerson[]>;
+    get(profileId: string): Promise<ContactPreview>;
+    save(profileId: string): Promise<void>;
+  };
+  invites: {
+    create(ledgerId: string, input?: CreateInviteInput): Promise<{ code: string; expiresAt: string; ledgerId: string; url: string }>;
+    get(code: string): Promise<InviteDetails>;
+    accept(code: string): Promise<{ accepted: boolean; ledgerId: string }>;
+    revoke(ledgerId: string): Promise<void>;
   };
   recurring: {
     list(): Promise<RecurringRule[]>;

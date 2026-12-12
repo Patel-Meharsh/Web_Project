@@ -5,7 +5,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "
 import { Kbd } from "@/shared/ui/kbd";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useParams } from "@tanstack/react-router";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, UserRoundPlusIcon } from "lucide-react";
 import type { CategoryPeriod, LedgerListItem } from "@/shared/api";
 import { Money } from "@/shared/ui/money";
 import { useState, type ReactNode } from "react";
@@ -14,6 +14,7 @@ import { LedgerRow } from "./ledger-row";
 import { LedgerSearch } from "./ledger-search";
 import { NewLedgerDialog } from "./new-ledger-dialog";
 import { useLedgers } from "./queries";
+import { FindPeopleDialog } from "./find-people-dialog";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -64,6 +65,7 @@ export function ChatList({
   const { ledgerId } = useParams({ strict: false });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [findPeopleOpen, setFindPeopleOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const visible =
     scope === "money"
@@ -219,6 +221,15 @@ export function ChatList({
           </span>
           <Kbd className="hidden pointer-fine:inline-flex">⌘K</Kbd>
         </button>
+        {scope === "splitshare" && (
+          <Button
+            variant="outline"
+            className="h-11 shrink-0 rounded-[14px] px-3 text-[13px] font-semibold"
+            onClick={() => setFindPeopleOpen(true)}
+          >
+            <UserRoundPlusIcon data-icon="inline-start" /> Friend
+          </Button>
+        )}
         <Button
           className="h-11 shrink-0 rounded-[14px] px-4 text-[13px] font-semibold shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
           aria-label={
@@ -231,7 +242,7 @@ export function ChatList({
           onClick={() => setNewOpen(true)}
         >
           <PlusIcon data-icon="inline-start" />
-          {scope === "money" ? "New" : "New"}
+          {scope === "splitshare" ? "New group" : "New"}
         </Button>
       </div>
 
@@ -268,9 +279,9 @@ export function ChatList({
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button onClick={() => setNewOpen(true)}>
+            <Button onClick={() => (scope === "splitshare" ? setFindPeopleOpen(true) : setNewOpen(true))}>
               <PlusIcon data-icon="inline-start" />
-              {scope === "money" ? "+ Category" : "New ledger"}
+              {scope === "money" ? "+ Category" : scope === "splitshare" ? "Find people" : "New ledger"}
             </Button>
           </EmptyContent>
         </Empty>
@@ -343,6 +354,7 @@ export function ChatList({
         scope={scope}
       />
       <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} scope={scope} />
+      {scope === "splitshare" && <FindPeopleDialog open={findPeopleOpen} onOpenChange={setFindPeopleOpen} />}
     </section>
   );
 }

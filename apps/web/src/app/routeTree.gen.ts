@@ -17,6 +17,7 @@ import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
 import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppSplitshareRouteImport } from './routes/_app/splitshare'
+import { Route as AppInviteRouteImport } from './routes/_app/invite/$code'
 import { Route as AppLLedgerIdIndexRouteImport } from './routes/_app/l/$ledgerId/index'
 import { Route as AppLLedgerIdBalancesRouteImport } from './routes/_app/l/$ledgerId/balances'
 
@@ -54,6 +55,11 @@ const AppMoneyRoute = AppMoneyRouteImport.update({
   path: '/money',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInviteRoute = AppInviteRouteImport.update({
+  id: '/_app/invite/$code',
+  path: '/invite/$code',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSplitshareRoute = AppSplitshareRouteImport.update({
   id: '/splitshare',
   path: '/splitshare',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AppActivityRoute
   '/money': typeof AppMoneyRoute
   '/splitshare': typeof AppSplitshareRoute
+  '/invite/$code': typeof AppInviteRoute
   '/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/l/$ledgerId/': typeof AppLLedgerIdIndexRoute
 }
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/activity': typeof AppActivityRoute
   '/money': typeof AppMoneyRoute
   '/splitshare': typeof AppSplitshareRoute
+  '/invite/$code': typeof AppInviteRoute
   '/': typeof AppIndexRoute
   '/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/l/$ledgerId': typeof AppLLedgerIdIndexRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_app/activity': typeof AppActivityRoute
   '/_app/money': typeof AppMoneyRoute
   '/_app/splitshare': typeof AppSplitshareRoute
+  '/_app/invite/$code': typeof AppInviteRoute
   '/_app/': typeof AppIndexRoute
   '/_app/l/$ledgerId/balances': typeof AppLLedgerIdBalancesRoute
   '/_app/l/$ledgerId/': typeof AppLLedgerIdIndexRoute
@@ -199,6 +208,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMoneyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invite/$code': {
+      id: '/_app/invite/$code'
+      path: '/invite/$code'
+      fullPath: '/invite/$code'
+      preLoaderRoute: typeof AppInviteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/splitshare': {
       id: '/_app/splitshare'
       path: '/splitshare'
@@ -228,6 +244,7 @@ interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppMoneyRoute: typeof AppMoneyRoute
   AppSplitshareRoute: typeof AppSplitshareRoute
+  AppInviteRoute: typeof AppInviteRoute
   AppIndexRoute: typeof AppIndexRoute
   AppLLedgerIdBalancesRoute: typeof AppLLedgerIdBalancesRoute
   AppLLedgerIdIndexRoute: typeof AppLLedgerIdIndexRoute
@@ -238,6 +255,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppMoneyRoute: AppMoneyRoute,
   AppSplitshareRoute: AppSplitshareRoute,
+  AppInviteRoute: AppInviteRoute,
   AppIndexRoute: AppIndexRoute,
   AppLLedgerIdBalancesRoute: AppLLedgerIdBalancesRoute,
   AppLLedgerIdIndexRoute: AppLLedgerIdIndexRoute,
