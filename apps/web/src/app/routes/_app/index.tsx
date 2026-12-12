@@ -18,6 +18,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { money } from "@cashflow/shared";
+import type { Entry, LedgerListItem } from "@/shared/api";
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
@@ -262,8 +263,15 @@ function Home() {
     setReportOpen(true);
   };
 
-  const reportRows = allEntries
-    .flatMap(({ ledger, entry }) => {
+  type DashboardReportRow = {
+    ledger: LedgerListItem;
+    entry: Entry;
+    amountMinor: bigint;
+    reportCategory: string;
+    reportType: Entry["kind"];
+    reportCategoryType: LedgerListItem["categoryType"];
+  };
+  const reportRows: DashboardReportRow[] = allEntries.flatMap(({ ledger, entry }): DashboardReportRow[] => {
       const date = new Date(entry.occurredAt);
       if (date < new Date(reportFrom + "T00:00:00") || date > new Date(reportTo + "T23:59:59.999"))
         return [];
@@ -295,8 +303,7 @@ function Home() {
         }
       }
       return [];
-    })
-    .sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
+    }).sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
 
   const downloadReport = () => {
     if (!reportFrom || !reportTo || reportFrom > reportTo) return;
@@ -313,7 +320,7 @@ function Home() {
     );
     const inflow = rows
       .filter((row) => row.type === "inflow" && row.categoryType !== "savings")
-      .reduce((sum, row) => sum + row.amountMinor, 0n);
+      .reduce<bigint>((sum, row) => sum + row.amountMinor, 0n);
     const outflow = rows
       .filter((row) => row.type === "outflow" && row.categoryType !== "savings")
       .reduce((sum, row) => sum + row.amountMinor, 0n);
