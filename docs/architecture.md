@@ -252,7 +252,8 @@ profiles          id (= auth.users.id), name, phone, avatar_url, default_currenc
 contacts          owner_id, profile_id | phone, display_name          -- invited or matched
 ledgers           id, kind ('category' | 'friend' | 'group'), name, icon, color,
                   currency, owner_id, archived_at, last_entry_at
-ledger_members    ledger_id, profile_id, role ('owner'|'member'), last_read_at, muted
+ledger_members    ledger_id, profile_id, role ('owner'|'member'), last_read_at, muted,
+                  cleared_at, archived_at
 entries           id, ledger_id, kind ('inflow'|'outflow'|'saving'|'expense'|'settlement'|'note'|'system'),
                   amount_minor bigint, currency, occurred_at, note, category_tag,
                   created_by, idempotency_key unique, version, deleted_at,
@@ -270,6 +271,7 @@ recurring_rules   id, owner_id, ledger_id, kind, amount_minor, currency, note,
 
 - **Chat list** = `ledgers` joined with members, ordered by `last_entry_at`; unread =
   entries after `last_read_at`.
+- **Friend lifecycle** is member-scoped: `archived_at` removes a friend chat only from that member's list and authorization scope; the ledger, entries, shares and balances remain for the other member. `cleared_at` is a per-member visibility cutoff; it never deletes shared entries or changes balances. A removed member can start a fresh friend ledger later.
 - **Balances** = view summing `paid_minor - owed_minor` per (ledger, profile).
   Friend-level balance across all shared groups = sum over ledgers.
 - **Simplify debts** computed in the API from balances (greedy max-creditor /
