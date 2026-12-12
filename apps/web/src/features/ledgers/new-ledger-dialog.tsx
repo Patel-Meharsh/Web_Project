@@ -83,7 +83,7 @@ const formSchema = z.object({
     .string()
     .trim()
     .min(1, "Give the category a name")
-    .max(40, "Name must be 40 characters or fewer"),
+    .max(60, "Name must be 60 characters or fewer"),
   kind: ledgerKind,
   categoryType,
   icon: z.string().max(32),
@@ -195,7 +195,7 @@ export function NewLedgerDialog({
           categoryType: values.kind === "category" ? values.categoryType : undefined,
           description: values.description || undefined,
           monthlyBudgetMinor:
-            values.categoryType === "outflow" && values.budget
+            (values.kind === "group" || values.categoryType === "outflow") && values.budget
               ? String(Math.round(Number(values.budget) * 100))
               : undefined,
           currency: "INR",
@@ -461,9 +461,9 @@ export function NewLedgerDialog({
                   ))}
                 </div>
               </Field>
-              {selectedType === "outflow" && scope === "money" && (
+              {((selectedType === "outflow" && scope === "money") || scope === "splitshare") && (
                 <Field data-invalid={!!form.formState.errors.budget}>
-                  <FieldLabel htmlFor="category-budget">Monthly budget (₹)</FieldLabel>
+                  <FieldLabel htmlFor="category-budget">{scope === "splitshare" ? "Group budget (optional)" : "Monthly budget (₹)"}</FieldLabel>
                   <Input
                     id="category-budget"
                     inputMode="decimal"
@@ -495,7 +495,7 @@ export function NewLedgerDialog({
                   Delete
                 </Button>
               )}
-              <Button type="submit" disabled={busy || !form.formState.isValid}>
+              <Button type="submit" disabled={busy || !form.formState.isValid || (scope === "splitshare" && selectedMembers.length === 0)}>
                 {busy && <Spinner data-icon="inline-start" />}
                 {ledger
                   ? "Save changes"
