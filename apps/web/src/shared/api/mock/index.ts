@@ -256,6 +256,69 @@ export function createMockApi({
         });
         return wait(detail(ledger));
       },
+      async updateGroup(ledgerId, input) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group") throw new ApiError(400, "Only groups can be edited");
+        Object.assign(ledger, {
+          name: input.name,
+          description: input.description ?? null,
+          icon: input.icon ?? ledger.icon,
+          color: input.color ?? ledger.color,
+          monthlyBudgetMinor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
+        });
+        return wait(detail(ledger));
+      },
+      async setMemberRole(ledgerId, memberId, role) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group" || !ledger.memberIds.includes(memberId)) throw new ApiError(404, "Member not found");
+        const roles = memberRoles.get(ledgerId) ?? new Map([[db.me.id, "owner" as const]]);
+        roles.set(memberId, role);
+        memberRoles.set(ledgerId, roles);
+        await wait(undefined);
+      },
+      async removeGroupMember(ledgerId, memberId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group") throw new ApiError(400, "Only group members can be removed");
+        if ((balancesOf(ledger).get(memberId) ?? 0n) !== 0n) throw new ApiError(409, "Settle this member's balance first");
+        ledger.memberIds = ledger.memberIds.filter((id) => id !== memberId);
+        memberRoles.get(ledgerId)?.delete(memberId);
+        await wait(undefined);
+      },
+      async leaveGroup(ledgerId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group") throw new ApiError(400, "Only group members can leave");
+        if ((balancesOf(ledger).get(db.me.id) ?? 0n) !== 0n) throw new ApiError(409, "Settle your group balance first");
+        const roles = memberRoles.get(ledgerId) ?? new Map([[db.me.id, "owner" as const]]);
+        if (roles.get(db.me.id) === "owner") {
+          const successor = ledger.memberIds.find((id) => id !== db.me.id);
+          if (successor) roles.set(successor, "owner");
+        }
+        ledger.memberIds = ledger.memberIds.filter((id) => id !== db.me.id);
+        roles.delete(db.me.id);
+        memberRoles.set(ledgerId, roles);
+        await wait(undefined);
+      },
+      async deleteGroup(ledgerId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group") throw new ApiError(400, "Only groups can be deleted");
+        db.ledgers.delete(ledgerId);
+        db.entries.delete(ledgerId);
+        await wait(undefined);
+      },
+      async clearGroup(ledgerId, confirmBalanceLoss) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "group") throw new ApiError(400, "Only groups can be cleared");
+        const hasBalance = [...balancesOf(ledger).values()].some((balance) => balance !== 0n);
+        if (hasBalance && !confirmBalanceLoss) throw new ApiError(409, "Group balances are not zero");
+        db.entries.set(ledgerId, []);
+        await wait(undefined);
+      },
       async archiveCategory(ledgerId) {
         requireSession();
         const ledger = ledgerOf(ledgerId);
