@@ -47,6 +47,7 @@ import {
   PencilIcon,
   Trash2Icon,
   SearchIcon,
+  UserPlusIcon,
   XIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -357,7 +358,7 @@ function ThreadHeader({
                   onClick={() => setAddMemberOpen(true)}
                   className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
                 >
-                  <MoreHorizontalIcon className="size-4 shrink-0" />
+                  <UserPlusIcon className="size-4 shrink-0" />
                   Add member
                 </DropdownMenuItem>
               )}
