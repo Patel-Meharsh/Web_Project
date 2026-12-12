@@ -276,7 +276,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             "monthly_budget_minor",
           ),
           "l.currency",
-          "l.last_entry_at",
+          "last.occurred_at as last_entry_at",
           "m.muted",
           sql<boolean>`l.kind = 'friend' and exists (
             select 1
@@ -306,7 +306,7 @@ export function ledgerRoutes({ db }: AppDeps) {
         .where("m.profile_id", "=", userId)
         .where("m.archived_at", "is", null)
         .where("l.archived_at", "is", null)
-        .orderBy(sql`l.last_entry_at desc nulls last`)
+        .orderBy(sql`last.occurred_at desc nulls last`)
         .orderBy("l.created_at", "desc")
         .execute();
 
