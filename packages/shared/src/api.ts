@@ -139,6 +139,7 @@ export const ledgerListItem = z.object({
   categoryType: categoryType.nullable(),
   description: z.string().nullable().optional(),
   monthlyBudgetMinor: minorAmount.nullable().optional(),
+  budgetSpentMinor: minorAmount,
   currency: currencyCode,
   muted: z.boolean(),
   pendingInvite: z.boolean().default(false),
