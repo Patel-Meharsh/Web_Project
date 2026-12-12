@@ -165,6 +165,24 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
       </div>
     );
   }
+  if (ledger.kind === "group") {
+    return (
+      <Link to="/l/$ledgerId/balances" params={{ ledgerId: ledger.id }} aria-label="Group summary and balances" className="grid grid-cols-3 divide-x divide-border/70 border-t bg-surface px-4 py-3 transition-colors active:bg-surface-raised sm:px-5">
+        <div className="flex min-w-0 flex-col gap-1 pr-3">
+          <span className="text-2xs text-muted-foreground">Budget</span>
+          {ledger.monthlyBudgetMinor ? <Money amount={ledger.monthlyBudgetMinor} currency={ledger.currency} className="truncate text-sm font-semibold" /> : <span className="text-sm text-muted-foreground">Not set</span>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1 px-3">
+          <span className="text-2xs text-muted-foreground">Spent</span>
+          <Money amount={ledger.budgetSpentMinor} currency={ledger.currency} className="truncate text-sm font-semibold text-amber-500" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1 pl-3">
+          <span className="text-2xs text-muted-foreground">Your balance</span>
+          <Money amount={ledger.myBalance} currency={ledger.currency} signed className={cn("truncate text-sm font-semibold", balanceTone(ledger.myBalance))} />
+        </div>
+      </Link>
+    );
+  }
   const className = "flex items-center justify-between border-t bg-surface px-5 py-3";
   return category ? (
     <div className={className}>{content}</div>
