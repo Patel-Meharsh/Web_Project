@@ -53,10 +53,11 @@ export function GroupInfoDialog({
   }, [open, ledger]);
 
   const refresh = async () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id] }),
+    queryClient.invalidateQueries({ queryKey: ["ledgers", ledger.id] }),
     queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+    queryClient.invalidateQueries({ queryKey: ["balances", ledger.id] }),
+    queryClient.invalidateQueries({ queryKey: ["entries", ledger.id] }),
     queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "balances"] }),
-    queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "entries"] }),
     queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "deleted-expenses"] }),
   ]);
 
