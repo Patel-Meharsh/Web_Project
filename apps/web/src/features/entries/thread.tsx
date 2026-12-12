@@ -173,6 +173,7 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
 
 function ThreadHeader({
   ledger,
+  myId,
   onEditCategory,
   onDeleteCategory,
   onClearTransactions,
@@ -181,6 +182,7 @@ function ThreadHeader({
   onSearch,
 }: {
   ledger: LedgerDetail;
+  myId: string;
   onEditCategory: () => void;
   onDeleteCategory: () => void;
   onClearTransactions: () => void;
@@ -190,6 +192,11 @@ function ThreadHeader({
 }) {
   const isDesktop = useIsDesktop();
   const api = useApi();
+  const invitee = ledger.members.find((member) => member.id !== myId);
+  const inviteInput =
+    invitee && (invitee.isPlaceholder || invitee.invitePending) && invitee.phone
+      ? { phone: invitee.phone, name: invitee.name }
+      : {};
   const subtitle =
     ledger.kind === "category"
       ? "Personal category"
@@ -284,7 +291,7 @@ function ThreadHeader({
                 <DropdownMenuItem
                   onClick={() => {
                     void api.invites
-                      .create(ledger.id)
+                      .create(ledger.id, inviteInput)
                       .then(async (invite) => {
                         const message = `Join "${ledger.name}" on Cashflow`;
                         if (canShare()) {
@@ -308,7 +315,7 @@ function ThreadHeader({
                 <DropdownMenuItem
                   onClick={() => {
                     void api.invites
-                      .create(ledger.id)
+                      .create(ledger.id, inviteInput)
                       .then((invite) => {
                         const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
                         const body = encodeURIComponent(
@@ -467,6 +474,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
       <ThreadHeader
         ledger={ledger.data}
+        myId={myId}
         onSearch={async () => {
           if (!searchOpen) {
             let page = entries;
