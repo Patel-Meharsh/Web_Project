@@ -181,6 +181,12 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     });
     expect(groupResponse.status).toBe(201);
     const group = (await groupResponse.json()) as { ledger: { id: string } };
+    const duplicate = await app.request("/api/invites/ledgers/" + group.ledger.id, {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ phone: "+919800000002", name: "Bob" }),
+    });
+    expect(duplicate.status).toBe(409);
     const inviteResponse = await app.request("/api/invites/ledgers/" + group.ledger.id, {
       method: "POST",
       headers: as(alice),
