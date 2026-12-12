@@ -167,6 +167,7 @@ export interface Profiles {
   id: string;
   name: string;
   phone: string | null;
+  upi_id: string | null;
   is_placeholder: Generated<boolean>;
 }
 
