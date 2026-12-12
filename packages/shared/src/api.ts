@@ -66,6 +66,7 @@ export const member = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   avatarUrl: z.string().nullable(),
+  upiId: z.string().nullable().optional(),
   isPlaceholder: z.boolean().default(false),
   invitePending: z.boolean().default(false),
   role: z.enum(["owner", "member"]).default("member"),
