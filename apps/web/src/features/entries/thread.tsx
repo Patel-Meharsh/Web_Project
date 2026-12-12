@@ -330,72 +330,57 @@ function ThreadHeader({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon-lg" aria-label="Invite options">
-                  <Share2Icon />
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label="Conversation options"
+                  className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary aria-expanded:bg-primary/15 aria-expanded:text-primary"
+                >
+                  <MoreHorizontalIcon className="size-5" />
                 </Button>
               }
             />
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => void createAndShareInvite(inviteInput)}>
-                Share invite link
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-max min-w-[208px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-menu"
+            >
+              <DropdownMenuItem
+                onClick={() => void createAndShareInvite(inviteInput)}
+                className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+              >
+                <Share2Icon className="size-4 shrink-0" />
+                Share invite
               </DropdownMenuItem>
               {ledger.kind === "group" && (
-                <DropdownMenuItem onClick={() => setAddMemberOpen(true)}>
-                  Add member
-                </DropdownMenuItem>
-              )}
-              {ledger.members
-                .filter(
-                  (member) => member.id !== myId && (member.isPlaceholder || member.invitePending),
-                )
-                .map((member) => (
-                  <DropdownMenuItem
-                    key={member.id}
-                    onClick={() => {
-                      if (!member.phone) {
-                        toast.error("This pending member has no phone number to invite");
-                        return;
-                      }
-                      void createAndShareInvite({ phone: member.phone, name: member.name });
-                    }}
-                  >
-                    Share invite with {member.name}
-                  </DropdownMenuItem>
-                ))}
-              {(ledger.kind === "friend" ||
-                !ledger.members.some(
-                  (member) => member.id !== myId && (member.isPlaceholder || member.invitePending),
-                )) && (
                 <DropdownMenuItem
-                  onClick={() => {
-                    void api.invites
-                      .create(ledger.id, inviteInput)
-                      .then((invite) => {
-                        const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
-                        const body = encodeURIComponent(
-                          `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
-                        );
-                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-                      })
-                      .catch(() => toast.error("Could not prepare the email invite"));
-                  }}
+                  onClick={() => setAddMemberOpen(true)}
+                  className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
                 >
-                  Email invite link
+                  <MoreHorizontalIcon className="size-4 shrink-0" />
+                  Add member
                 </DropdownMenuItem>
               )}
               {ledger.kind === "friend" && (
                 <>
-                  <DropdownMenuItem onClick={onClearConversation}>
+                  <div className="my-1 h-px bg-border/80" />
+                  <DropdownMenuItem
+                    onClick={onClearConversation}
+                    className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+                  >
+                    <Trash2Icon className="size-4 shrink-0" />
                     Clear conversation
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
+                    className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-destructive focus:text-destructive"
                     onClick={onRemoveFriend}
                   >
+                    <Trash2Icon className="size-4 shrink-0" />
                     Remove friend
                   </DropdownMenuItem>
                 </>
               )}
+              <div className="my-1 h-px bg-border/80" />
               <DropdownMenuItem
                 onClick={() => {
                   void api.invites
@@ -403,8 +388,10 @@ function ThreadHeader({
                     .then(() => toast.success("Your invite links were revoked"))
                     .catch(() => toast.error("Could not revoke invite links"));
                 }}
+                className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
               >
-                Revoke my invite links
+                <XIcon className="size-4 shrink-0" />
+                Revoke invite links
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
