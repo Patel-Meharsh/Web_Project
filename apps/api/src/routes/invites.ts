@@ -48,7 +48,7 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const placeholder = await trx
     .selectFrom("profiles")
     .select("id")
-    .where("phone", "=", phone)
+    .where(sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`)
     .where("is_placeholder", "=", true)
     .executeTakeFirst();
   if (placeholder) return placeholder.id;
@@ -77,7 +77,7 @@ export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, use
   const placeholders = await trx
     .selectFrom("profiles")
     .select("id")
-    .where("phone", "=", phone)
+    .where(sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`)
     .where("is_placeholder", "=", true)
     .where("id", "!=", userId)
     .execute();
