@@ -86,6 +86,19 @@ export function LedgerRow({
               </Badge>
             )}
           </div>
+          {showBudget && ledger.kind === "group" && ledger.monthlyBudgetMinor && ledger.monthlyBudgetMinor > 0n && (
+            <div className="mt-1 flex items-center gap-2 pr-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised">
+                <div
+                  className={cn("h-full rounded-full", ledger.budgetSpentMinor >= ledger.monthlyBudgetMinor ? "bg-destructive" : "bg-primary")}
+                  style={{ width: Math.min(100, Number(ledger.budgetSpentMinor) / Number(ledger.monthlyBudgetMinor) * 100) + "%" }}
+                />
+              </div>
+              <span className="text-2xs text-muted-foreground">
+                Budget <Money amount={ledger.monthlyBudgetMinor} currency={ledger.currency} />
+              </span>
+            </div>
+          )}
           {showBudget &&
             ledger.kind === "category" &&
             ledger.categoryType === "outflow" &&
