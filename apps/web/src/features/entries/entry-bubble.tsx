@@ -250,12 +250,16 @@ function ChatBody({
   );
   switch (entry.kind) {
     case "expense": {
-      const owing = entry.shares.filter((s) => s.owed > 0n).length;
+      const owingShares = entry.shares.filter((s) => s.owed > 0n);
+      const owing = owingShares.length;
+      const equal = owingShares.length > 0 && owingShares.every((share) => share.owed === owingShares[0]!.owed);
+      const payers = entry.shares.filter((share) => share.paid > 0n);
       return (
         <>
           <p>paid {amount}</p>
+          {payers.length > 1 && <p className="text-xs text-muted-foreground">Paid by {payers.map((share) => nameOf(share.userId)).join(", ")}</p>}
           {entry.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
-          <span className="text-xs text-timestamp">Split between {owing}</span>
+          <span className="text-xs text-timestamp">{equal ? "Split equally between" : "Custom split between"} {owing}</span>
           <MyPosition entry={entry} myId={myId} />
         </>
       );
