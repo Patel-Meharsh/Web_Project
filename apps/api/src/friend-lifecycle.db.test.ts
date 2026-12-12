@@ -13,6 +13,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
   const alice = "friend-alice-" + run;
   const bob = "friend-bob-" + run;
   const charlie = "friend-charlie-" + run;
+  const dave = "friend-dave-" + run;
   let ledgerId = "";
 
   const request = (path: string, method: string, user: string) =>
@@ -22,7 +23,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     await db
       .insertInto("user")
       .values(
-        [alice, bob, charlie].map((id) => ({
+        [alice, bob, charlie, dave].map((id) => ({
           id,
           name: id,
           email: id + "@test.invalid",
@@ -34,7 +35,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .execute();
     await db
       .insertInto("profiles")
-      .values([alice, bob, charlie].map((id) => ({ id, name: id })))
+      .values([alice, bob, charlie, dave].map((id) => ({ id, name: id })))
       .execute();
 
     const response = await app.request("/api/ledgers", {
@@ -71,14 +72,14 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
   });
 
   afterAll(async () => {
-    await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob, charlie]).execute();
+    await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob, charlie, dave]).execute();
     const placeholders = await db
       .selectFrom("profiles")
       .select("id")
       .where("phone", "=", "9800000099")
       .where("is_placeholder", "=", true)
       .execute();
-    await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, ...placeholders.map((row) => row.id)]).execute();
+    await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)]).execute();
     await db.destroy();
   });
 
@@ -158,6 +159,36 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     const refreshedBody = (await refreshedList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
     expect(refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(false);
     expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(200);
+  });
+
+  it("links a placeholder when the invitee accepts the shared link", async () => {
+    const created = await app.request("/api/invites/friend", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ name: "Drew", phone: "+919800000077", currency: "INR" }),
+    });
+    expect(created.status).toBe(201);
+    const invite = (await created.json()) as { ledgerId: string; code: string };
+    await db
+      .updateTable("user")
+      .set({ phoneNumber: "+919800000077" })
+      .where("id", "=", dave)
+      .execute();
+
+    const accepted = await app.request("/api/invites/" + invite.code + "/accept", {
+      method: "POST",
+      headers: as(dave),
+    });
+    expect(accepted.status).toBe(200);
+    expect((await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(dave) })).status).toBe(200);
+    expect((await app.request("/api/invites/" + invite.code, { headers: as(dave) })).status).toBe(404);
+    const member = await db
+      .selectFrom("ledger_members")
+      .select(["profile_id", "invite_pending", "archived_at"])
+      .where("ledger_id", "=", invite.ledgerId)
+      .where("profile_id", "=", dave)
+      .executeTakeFirst();
+    expect(member).toMatchObject({ profile_id: dave, invite_pending: false, archived_at: null });
   });
 
   it("reuses one friend ledger for the same pair", async () => {
