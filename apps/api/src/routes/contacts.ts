@@ -38,7 +38,9 @@ export function contactRoutes({ db }: AppDeps) {
           sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
-          where mine.profile_id = ${userId} and theirs.profile_id = p.id
+          join ledgers shared_ledger on shared_ledger.id = mine.ledger_id
+          where shared_ledger.archived_at is null
+            and mine.profile_id = ${userId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
@@ -74,7 +76,9 @@ export function contactRoutes({ db }: AppDeps) {
           sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
-          where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
+          join ledgers shared_ledger on shared_ledger.id = mine.ledger_id
+          where shared_ledger.archived_at is null
+            and mine.profile_id = ${ownerId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
@@ -119,7 +123,9 @@ export function contactRoutes({ db }: AppDeps) {
           sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
-          where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
+          join ledgers shared_ledger on shared_ledger.id = mine.ledger_id
+          where shared_ledger.archived_at is null
+            and mine.profile_id = ${ownerId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
