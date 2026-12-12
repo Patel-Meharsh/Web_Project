@@ -205,8 +205,8 @@ function ThreadHeader({
     invitee.phone
       ? { phone: invitee.phone, name: invitee.name }
       : {};
-  const deliverInvite = async (url: string, name = ledger.name) => {
-    const message = `Join "${name}" on Cashflow`;
+  const deliverInvite = async (url: string) => {
+    const message = `Join "${ledger.name}" on Cashflow`;
     if (canShare()) {
       try {
         await share({ text: message, url });
@@ -219,8 +219,12 @@ function ThreadHeader({
         }
       }
     }
-    await navigator.clipboard.writeText(`${message}\n${url}`);
-    toast.success("Invite link copied");
+    try {
+      await navigator.clipboard.writeText(`${message}\n${url}`);
+      toast.success("Invite link copied");
+    } catch {
+      toast.error("The member is saved as pending, but the invite link could not be copied. Try sharing again.");
+    }
   };
   const createAndShareInvite = async (input: { phone?: string; name?: string } = {}) => {
     try {
@@ -251,7 +255,7 @@ function ThreadHeader({
       setAddMemberName("");
       setAddMemberPhone("");
       toast.success(`${name} added as a pending member`);
-      await deliverInvite(invite.url, name);
+      await deliverInvite(invite.url);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not add this member");
     } finally {
