@@ -214,7 +214,7 @@ export function FindPeopleDialog({
     >
       <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl border-border/80 bg-card/98 p-5 shadow-2xl sm:max-w-xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>Find people</DialogTitle>
+          <DialogTitle>{groupId ? `Add people to ${groupName ?? "group"}` : "Find people"}</DialogTitle>
           <DialogDescription>
             Search by name or phone among people you already share a ledger with. On mobile, choose
             contacts explicitly; only selected phone numbers are sent for matching.
@@ -324,7 +324,8 @@ export function FindPeopleDialog({
               </Button>
             )}
             <Button size="sm" disabled={busy} onClick={() => void startFriendChat(person)}>
-              <MessageCircleIcon className="size-4" /> Chat
+              {groupId ? <UserRoundPlusIcon className="size-4" /> : <MessageCircleIcon className="size-4" />}
+              {groupId ? "Add" : "Chat"}
             </Button>
           </div>
         ))}
@@ -366,11 +367,11 @@ export function FindPeopleDialog({
         {showInvite && (
           <section className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
             <div>
-              <p className="font-semibold">Invite to Cashflow</p>
+              <p className="font-semibold">{groupId ? "Add a group member" : "Invite to Cashflow"}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Create a friend invitation for this number. If they already use Cashflow, they can join
-                after accepting; otherwise, their placeholder will link when they sign up. The link
-                expires in 14 days.
+                {groupId
+                  ? `Add this person to ${groupName ?? "the group"} now. They can be assigned expenses while their invitation is pending. The link expires in 14 days.`
+                  : "Create a friend invitation for this number. If they already use Cashflow, they can join after accepting; otherwise, their placeholder will link when they sign up. The link expires in 14 days."}
               </p>
             </div>
             <Input
@@ -384,7 +385,7 @@ export function FindPeopleDialog({
               disabled={busy || !inviteName.trim()}
               onClick={() => void inviteByPhone()}
             >
-              <UserRoundPlusIcon className="size-4" /> Create invite link
+              <UserRoundPlusIcon className="size-4" /> {groupId ? "Add and invite" : "Create invite link"}
             </Button>
           </section>
         )}
