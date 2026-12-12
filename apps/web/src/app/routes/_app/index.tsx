@@ -164,7 +164,9 @@ function Home() {
         if (row.ledger.kind === "category" || row.entry.kind !== "expense") return sum;
         return sum + (row.entry.shares.find((share) => share.userId === myId)?.owed ?? 0n);
       }, 0n);
-      if (sharedTotal > 0n) rows.push({ id: "splitshare", name: "Splitshare", icon: null, total: sharedTotal, kind: "category" as const, currency, categoryType: "outflow" as const });
+      if (sharedTotal > 0n) {
+        rows.push({ id: "splitshare", name: "Splitshare", icon: null, total: sharedTotal });
+      }
       rows.sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0));
     }
     if (rows.length <= 8) return rows;
@@ -283,13 +285,13 @@ function Home() {
     if (!reportFrom || !reportTo || reportFrom > reportTo) return;
     const rows = reportRows.map(
       ({ entry, amountMinor, reportCategory, reportType, reportCategoryType }) => ({
-      date: new Date(entry.occurredAt).toLocaleString("en-IN"),
-      category: reportCategory,
-      note: entry.note ?? "",
-      type: reportType,
-      amount: formatMoney(amountMinor, entry.currency),
-      amountMinor,
-      categoryType: reportCategoryType,
+        date: new Date(entry.occurredAt).toLocaleString("en-IN"),
+        category: reportCategory,
+        note: entry.note ?? "",
+        type: reportType,
+        amount: formatMoney(amountMinor, entry.currency),
+        amountMinor,
+        categoryType: reportCategoryType,
       }),
     );
     const inflow = rows
