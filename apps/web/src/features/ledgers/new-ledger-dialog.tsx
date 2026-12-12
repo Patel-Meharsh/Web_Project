@@ -152,13 +152,6 @@ export function NewLedgerDialog({
   const selectedCurrency = useWatch({ control: form.control, name: "currency" });
   const selectedIcon = useWatch({ control: form.control, name: "icon" });
   useEffect(() => {
-    if (open && !ledger) {
-      setSelectedMembers([]);
-      setMemberSearch("");
-    }
-  }, [open, ledger]);
-
-  useEffect(() => {
     form.reset({
       name: ledger?.name ?? "",
       kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
@@ -267,6 +260,10 @@ export function NewLedgerDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (!next && !ledger) {
+          setSelectedMembers([]);
+          setMemberSearch("");
+        }
         onOpenChange(next);
         setPresetStep(next && !ledger && scope === "money");
       }}
