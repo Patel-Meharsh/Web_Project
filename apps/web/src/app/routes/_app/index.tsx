@@ -268,9 +268,9 @@ function Home() {
       };
       const cleanNote = (value: string) =>
         value
-          .replace(/<br\\s*\\/?\\s*>/gi, " ")
-          .replace(/<\\/?(?:div|p|span)>/gi, " ")
-          .replace(/\\s+/g, " ")
+          .replace(/<br\s*\/?\s*>/gi, " ")
+          .replace(/<\/?(?:div|p|span)>/gi, " ")
+          .replace(/\s+/g, " ")
           .trim();
       const csvRows = [
         ["sep=,"],
@@ -296,8 +296,8 @@ function Home() {
           row.amount,
         ]),
       ];
-      const csv = csvRows.map((row) => row.map(quote).join(",")).join("\\r\\n");
-      const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+      const csv = ["sep=,", ...csvRows.slice(1).map((row) => row.map(quote).join(","))].join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
