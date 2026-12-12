@@ -288,15 +288,11 @@ function Home() {
         [],
         ["Transactions"],
         ["Date", "Category", "Type", "Note", "Amount"],
-        ...rows.map((row) => [
-          row.date,
-          row.category,
-          row.type,
-          cleanNote(row.note),
-          row.amount,
-        ]),
+        ...rows.map((row) => [row.date, row.category, row.type, cleanNote(row.note), row.amount]),
       ];
-      const csv = ["sep=,", ...csvRows.slice(1).map((row) => row.map(quote).join(","))].join("\r\n");
+      const csv = ["sep=,", ...csvRows.slice(1).map((row) => row.map(quote).join(","))].join(
+        "\r\n",
+      );
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
