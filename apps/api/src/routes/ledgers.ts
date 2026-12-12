@@ -612,7 +612,6 @@ export function ledgerRoutes({ db }: AppDeps) {
             message: "only a friend conversation can be removed",
           });
         }
-        await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
         await trx
           .updateTable("ledger_members")
           .set({ archived_at: new Date() })
