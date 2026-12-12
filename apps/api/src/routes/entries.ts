@@ -635,7 +635,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             let nextShares: { profile_id: string; paid_minor: bigint; owed_minor: bigint }[];
             if (shares) {
               const activeMembers = await trx.selectFrom("ledger_members").select("profile_id")
-                .where("ledger_id", "=", ledgerId).where("archived_at", "is", null).where("invite_pending", "=", false).execute();
+                .where("ledger_id", "=", ledgerId).where("archived_at", "is", null).execute();
               const memberIds = new Set(activeMembers.map((member) => member.profile_id));
               if (shares.some((share) => !memberIds.has(share.userId)) || new Set(shares.map((share) => share.userId)).size !== shares.length) {
                 throw new HTTPException(400, { message: "expense shares must reference unique active group members" });
