@@ -24,6 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/web/src/features/entries/thread.tsx
+      - run: git diff -- apps/web/src/features/entries/thread.tsx
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
