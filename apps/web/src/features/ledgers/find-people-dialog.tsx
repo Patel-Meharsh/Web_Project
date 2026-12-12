@@ -25,9 +25,13 @@ import { toast } from "sonner";
 export function FindPeopleDialog({
   open,
   onOpenChange,
+  groupId,
+  groupName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  groupId?: string;
+  groupName?: string;
 }) {
   const api = useApi();
   const navigate = useNavigate();
@@ -56,6 +60,42 @@ export function FindPeopleDialog({
   const startFriendChat = async (person: ContactSearchPerson) => {
     setBusy(true);
     try {
+      if (groupId) {
+        let phone = person.phone ?? "";
+        if (phone.replace(/\D/g, "").length < 7) {
+          await api.contacts.save(person.id);
+          const contact = await api.contacts.get(person.id);
+          phone = contact.phone ?? "";
+        }
+        if (phone.replace(/\D/g, "").length < 7) {
+          throw new Error("A verified phone number is needed to invite this person");
+        }
+        const invite = await api.invites.create(groupId, { phone, name: person.name });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ledger", groupId] }),
+          queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+          queryClient.invalidateQueries({ queryKey: ["contacts"] }),
+        ]);
+        onOpenChange(false);
+        toast.success(`${person.name} added as a pending member`);
+        const message = `Join "${groupName ?? "this group"}" on Cashflow`;
+        if (canShare()) {
+          try {
+            await share({ text: message, url: invite.url });
+          } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") {
+              toast.info("The member is saved as pending. You can share an invite later from the group chat.");
+              return;
+            }
+            await navigator.clipboard.writeText(`${message}\n${invite.url}`);
+            toast.success("Invite link copied");
+          }
+        } else {
+          await navigator.clipboard.writeText(`${message}\n${invite.url}`);
+          toast.success("Invite link copied");
+        }
+        return;
+      }
       const ledger = await api.ledgers.create({
         kind: "friend",
         name: person.name,
@@ -71,12 +111,11 @@ export function FindPeopleDialog({
       toast.success("Friend chat created");
       void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't start a friend chat");
+      toast.error(error instanceof Error ? error.message : "Could not complete this action");
     } finally {
       setBusy(false);
     }
   };
-
   const saveContact = async (person: ContactSearchPerson) => {
     try {
       await api.contacts.save(person.id);
