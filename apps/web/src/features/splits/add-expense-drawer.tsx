@@ -1,6 +1,6 @@
 import { money, type CreateEntryInput } from "@cashflow/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Attachment as AttachmentData, Member } from "@/shared/api";
+import type { Attachment as AttachmentData, Entry, Member } from "@/shared/api";
 import { pickDocument } from "@/shared/bridge";
 import { useIsDesktop } from "@/shared/lib/use-media-query";
 import { cn } from "@/shared/lib/utils";
@@ -85,6 +85,7 @@ export function AddExpenseDrawer({
   myId,
   onUpload,
   onSubmit,
+  initialEntry,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -94,6 +95,7 @@ export function AddExpenseDrawer({
   myId: string;
   onUpload: (file: File) => Promise<AttachmentData>;
   onSubmit: (input: CreateEntryInput, attachments: AttachmentData[]) => void;
+  initialEntry?: Entry | null;
 }) {
   const isDesktop = useIsDesktop();
   const api = useApi();
@@ -126,19 +128,33 @@ export function AddExpenseDrawer({
     setMultiPayer(false);
     setForeignCurrency(false);
     setUpiId("");
+    const payers = initialEntry?.shares.filter((share) => share.paid > 0n) ?? [];
+    setMultiPayer(payers.length > 1);
+    setAttachments(initialEntry?.attachments ?? []);
     form.reset({
-      amount: "",
-      note: "",
-      paidBy: myId,
-      payers: [{ userId: myId, amount: "" }],
-      mode: "equal",
-      occurredAt: localDateTime(),
-      categoryTag: "",
+      amount: initialEntry ? money.toNumber(initialEntry.amount, currency).toString() : "",
+      note: initialEntry?.note ?? "",
+      paidBy: payers[0]?.userId ?? myId,
+      payers: payers.length
+        ? payers.map((share) => ({ userId: share.userId, amount: money.toNumber(share.paid, currency).toString() }))
+        : [{ userId: myId, amount: "" }],
+      mode: initialEntry ? "exact" : "equal",
+      occurredAt: initialEntry ? new Date(new Date(initialEntry.occurredAt).getTime() - new Date(initialEntry.occurredAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : localDateTime(),
+      categoryTag: initialEntry?.categoryTag ?? "",
       sourceCurrency: currency,
       sourceAmount: "",
-      participants: members.map((m) => ({ userId: m.id, included: true, exact: "", shares: 1, percent: 0 })),
+      participants: members.map((member) => {
+        const share = initialEntry?.shares.find((item) => item.userId === member.id);
+        return {
+          userId: member.id,
+          included: initialEntry ? Boolean(share && share.owed > 0n) : true,
+          exact: share ? money.toNumber(share.owed, currency).toString() : "0",
+          shares: 1,
+          percent: 0,
+        };
+      }),
     });
-  }, [open, members, myId, form]);
+  }, [open, members, myId, form, initialEntry, currency]);
 
   const [amountText, mode, participants, paidBy, payers] = useWatch({
     control: form.control,
@@ -602,7 +618,7 @@ export function AddExpenseDrawer({
               className="h-12.5 rounded-input text-xl font-bold"
               disabled={split.problem !== null || uploading}
             >
-              Add
+              {initialEntry ? "Save changes" : "Add"}
             </Button>
           </DrawerFooter>
         </form>
