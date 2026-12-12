@@ -63,7 +63,7 @@ export function FindPeopleDialog({
       await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
       onOpenChange(false);
       toast.success("Friend chat created");
-      void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
+      void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't start a friend chat");
     } finally {
@@ -107,7 +107,7 @@ export function FindPeopleDialog({
       }
       await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
       onOpenChange(false);
-      void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
+      void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't create invite");
     } finally {
