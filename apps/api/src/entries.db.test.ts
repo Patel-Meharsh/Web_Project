@@ -348,6 +348,72 @@ describe.skipIf(!url)("entries against Postgres", () => {
     expect(reuse.status).toBe(400);
   });
 
+  it("reuses one friend ledger regardless of which member starts it", async () => {
+    const first = await parseResponse(client.api.ledgers.$post(
+      { json: { kind: "friend", name: "Bob", currency: "INR", memberIds: [bob] } },
+      { headers: as(alice) },
+    ));
+    const second = await parseResponse(client.api.ledgers.$post(
+      { json: { kind: "friend", name: "Alice", currency: "INR", memberIds: [alice] } },
+      { headers: as(bob) },
+    ));
+    expect(second.ledger.id).toBe(first.ledger.id);
+  });
+
+  it("clears a friend chat only for the caller and removal preserves the other member history", async () => {
+    const { ledger } = await parseResponse(client.api.ledgers.$post(
+      { json: { kind: "friend", name: "Bob", currency: "INR", memberIds: [bob] } },
+      { headers: as(alice) },
+    ));
+    const entryBody = {
+      ledgerId: ledger.id,
+      kind: "expense" as const,
+      amount: "200",
+      currency: "INR",
+      occurredAt: new Date().toISOString(),
+      idempotencyKey: key("friend-lifecycle-expense"),
+      shares: [
+        { userId: alice, paid: "200", owed: "100" },
+        { userId: bob, paid: "0", owed: "100" },
+      ],
+    };
+    expect((await client.api.ledgers[":id"].entries.$post(
+      { param: { id: ledger.id }, json: entryBody },
+      { headers: as(alice) },
+    )).status).toBe(201);
+
+    const cleared = await client.api.ledgers[":id"]["clear-chat"].$post(
+      { param: { id: ledger.id } },
+      { headers: as(alice) },
+    );
+    expect(cleared.status).toBe(200);
+    const aliceEntries = await parseResponse(client.api.ledgers[":id"].entries.$get(
+      { param: { id: ledger.id }, query: {} },
+      { headers: as(alice) },
+    ));
+    const bobEntries = await parseResponse(client.api.ledgers[":id"].entries.$get(
+      { param: { id: ledger.id }, query: {} },
+      { headers: as(bob) },
+    ));
+    expect(aliceEntries.entries).toHaveLength(0);
+    expect(bobEntries.entries).toHaveLength(1);
+
+    const removed = await client.api.ledgers[":id"].friend.$delete(
+      { param: { id: ledger.id } },
+      { headers: as(alice) },
+    );
+    expect(removed.status).toBe(200);
+    expect((await client.api.ledgers[":id"].entries.$get(
+      { param: { id: ledger.id }, query: {} },
+      { headers: as(alice) },
+    )).status).toBe(404);
+    const preserved = await parseResponse(client.api.ledgers[":id"].entries.$get(
+      { param: { id: ledger.id }, query: {} },
+      { headers: as(bob) },
+    ));
+    expect(preserved.entries).toHaveLength(1);
+  });
+
   it("refuses upload URLs for ledgers the caller is not in", async () => {
     const res = await client.api.attachments["upload-url"].$post(
       { json: { ledgerId, fileName: "x.pdf", mime: "application/pdf", size: 10 } },
