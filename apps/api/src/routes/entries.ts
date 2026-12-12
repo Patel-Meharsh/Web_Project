@@ -59,6 +59,7 @@ export async function serializeEntries(
     categoryTag: e.category_tag,
     createdBy: e.created_by,
     createdAt: e.created_at.toISOString(),
+    deletedAt: e.deleted_at?.toISOString() ?? null,
     recurringRuleId: e.recurring_rule_id,
     recurringLabel: e.recurring_label,
     version: e.version,
