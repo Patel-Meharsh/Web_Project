@@ -181,7 +181,9 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .where("l.kind", "=", "friend")
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)
+          .where("mine.archived_at", "is", null)
           .where("other.profile_id", "=", inviteeId)
+          .where("other.archived_at", "is", null)
           .executeTakeFirst();
         const created = existing ?? await trx
           .insertInto("ledgers")
