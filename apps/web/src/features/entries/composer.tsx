@@ -403,32 +403,34 @@ function ChatComposer({
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-3 bg-background px-5 pt-2 pb-safe-4"
+      className="bg-background px-4 pt-2 pb-safe-4 sm:px-5"
       aria-label="New entry"
     >
       <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="h-11 shrink-0 gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-primary hover:text-primary-foreground"
+          onClick={onAddExpense}
+        >
+          <ArrowLeftRightIcon className="size-4" />
+          <span>Add expense</span>
+        </Button>
         <input
           autoComplete="off"
           enterKeyHint="send"
           placeholder="Message"
           aria-label="Note"
-          className={cn(fieldClass, "flex-1")}
+          className={cn(fieldClass, "h-11 flex-1 rounded-xl")}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
         {note.trim() && (
-          <Button type="submit" size="icon-lg" className="size-11 rounded-full" aria-label="Send">
+          <Button type="submit" size="icon-lg" className="size-11 shrink-0 rounded-full" aria-label="Send">
             <SendHorizontalIcon />
           </Button>
         )}
       </div>
-      <Button
-        type="button"
-        className="h-12.5 rounded-input text-xl font-bold"
-        onClick={onAddExpense}
-      >
-        Add expense
-      </Button>
     </form>
   );
 }
