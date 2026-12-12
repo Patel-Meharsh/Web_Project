@@ -38,6 +38,7 @@ import {
   FileTextIcon,
   ImageIcon,
   PaperclipIcon,
+  PlusIcon,
   SendHorizontalIcon,
   XIcon,
   Repeat2Icon,
@@ -413,7 +414,7 @@ function ChatComposer({
           className="h-11 shrink-0 gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-primary hover:text-primary-foreground"
           onClick={onAddExpense}
         >
-          <ArrowLeftRightIcon className="size-4" />
+          <PlusIcon className="size-4" />
           <span>Add expense</span>
         </Button>
         <input
