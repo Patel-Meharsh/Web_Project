@@ -15,7 +15,7 @@ const DESKTOP_LINKS = [
   { to: "/account", label: "Account", icon: UserIcon },
 ] as const;
 
-function DesktopNav({ activeSection }: { activeSection?: "money" | "splitshare" }) {
+function DesktopNav({ activeSection, unreadCount }: { activeSection?: "money" | "splitshare"; unreadCount: number }) {
   const pathname = useLocation({ select: (location) => location.pathname });
 
   return (
@@ -37,7 +37,10 @@ function DesktopNav({ activeSection }: { activeSection?: "money" | "splitshare" 
             aria-current={active ? "page" : undefined}
             className="group flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
           >
-            <Icon className="size-5 shrink-0" strokeWidth={1.8} aria-hidden />
+            <span className="relative grid place-items-center">
+              <Icon className="size-5 shrink-0" strokeWidth={1.8} aria-hidden />
+              {to === "/splitshare" && unreadCount > 0 && <span className="absolute -right-2 -top-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+            </span>
             <span className="truncate">{label}</span>
           </Link>
         );
@@ -51,6 +54,7 @@ export function AppLayout() {
   const isDesktop = useIsDesktop();
   const pathname = useLocation({ select: (location) => location.pathname });
   const ledgers = useLedgers();
+  const unreadCount = (ledgers.data ?? []).filter((ledger) => ledger.kind !== "category").reduce((sum, ledger) => sum + ledger.unreadCount, 0);
 
   if (!session) return <Navigate to="/login" />;
 
@@ -77,7 +81,7 @@ export function AppLayout() {
             <span className="text-lg font-bold tracking-tight">Cashflow</span>
             <p className="mt-1 text-xs text-muted-foreground">Your money, in focus</p>
           </div>
-          <DesktopNav activeSection={activeSection} />
+          <DesktopNav activeSection={activeSection} unreadCount={unreadCount} />
         </aside>
         {showChatList && (
           <aside className="flex w-[clamp(18rem,28vw,23rem)] min-w-0 shrink-0 flex-col border-r bg-background">
