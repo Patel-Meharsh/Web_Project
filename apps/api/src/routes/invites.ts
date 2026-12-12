@@ -195,7 +195,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             .insertInto("ledger_members")
             .values([
               { ledger_id: created.id, profile_id: userId, role: "owner" },
-              { ledger_id: created.id, profile_id: inviteeId, role: "member" },
+              { ledger_id: created.id, profile_id: inviteeId, role: "member", invite_pending: true },
             ])
             .execute();
         }
@@ -278,8 +278,8 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             }
             await trx
               .insertInto("ledger_members")
-              .values({ ledger_id: id, profile_id: inviteeId, role: "member" })
-              .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null }))
+              .values({ ledger_id: id, profile_id: inviteeId, role: "member", invite_pending: true })
+              .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null, invite_pending: false }))
               .execute();
             await trx
               .deleteFrom("contacts")
