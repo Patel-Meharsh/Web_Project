@@ -270,7 +270,8 @@ function Home() {
     reportType: (typeof allEntries)[number]["entry"]["kind"];
     reportCategoryType: (typeof allEntries)[number]["ledger"]["categoryType"];
   };
-  const reportRows: DashboardReportRow[] = allEntries.flatMap(({ ledger, entry }): DashboardReportRow[] => {
+  const reportRows: DashboardReportRow[] = allEntries
+    .flatMap(({ ledger, entry }): DashboardReportRow[] => {
       const date = new Date(entry.occurredAt);
       if (date < new Date(reportFrom + "T00:00:00") || date > new Date(reportTo + "T23:59:59.999"))
         return [];
@@ -302,7 +303,8 @@ function Home() {
         }
       }
       return [];
-    }).sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
+    })
+    .sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
 
   const downloadReport = () => {
     if (!reportFrom || !reportTo || reportFrom > reportTo) return;

@@ -31,12 +31,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  MoreHorizontalIcon,
-  PencilIcon,
-  Trash2Icon,
-  HistoryIcon,
-} from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, HistoryIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Tail path from crafter-station/whatsapp-components (MIT). */
