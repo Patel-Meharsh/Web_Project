@@ -236,6 +236,7 @@ export type Member = z.output<typeof member>;
 export type Attachment = z.output<typeof attachment>;
 export type Share = z.output<typeof share>;
 export type Entry = z.output<typeof entry>;
+export type EntryHistory = z.output<typeof entryHistoryOutput>;
 export type EntriesPage = z.output<typeof entriesPage>;
 export type LastEntryPreview = z.output<typeof lastEntryPreview>;
 export type LedgerListItem = z.output<typeof ledgerListItem>;
