@@ -451,7 +451,7 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
     .post("/:code/accept", validate("param", codeParam), async (c) => {
       const { code } = c.req.valid("param");
       const userId = c.get("user").id;
-      const ledgerId = await db.transaction().execute(async (trx) => {
+      const result = await db.transaction().execute(async (trx) => {
         const invite = await trx
           .selectFrom("invites")
           .selectAll()
@@ -482,10 +482,31 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
         if (invite.invitee_phone) {
           await mergePhonePlaceholders(trx, invite.invitee_phone, userId);
         }
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", invite.ledger_id).executeTakeFirstOrThrow();
+        let systemEntryId: string | null = null;
+        if (ledger.kind === "group") {
+          const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: invite.ledger_id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: profile.name + " joined the group",
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          systemEntryId = systemEntry.id;
+          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", invite.ledger_id).execute();
+        }
         await trx.deleteFrom("invites").where("id", "=", invite.id).execute();
-        return invite.ledger_id;
+        return { ledgerId: invite.ledger_id, systemEntryId };
       });
-      return c.json({ accepted: true, ledgerId }, 200);
+      if (result.systemEntryId) {
+        await jobs.notifyMembers({ ledgerId: result.ledgerId, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue group join notification failed", err));
+      }
+      return c.json({ accepted: true, ledgerId: result.ledgerId }, 200);
     })
     .delete("/ledgers/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
