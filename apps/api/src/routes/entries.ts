@@ -132,8 +132,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
     .post("/:id/clear-chat", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
-      const clearedAt = new Date();
-      await db.transaction().execute(async (trx) => {
+      const clearedAt = await db.transaction().execute(async (trx) => {
         await requireMember(trx, id, userId);
         const ledger = await trx
           .selectFrom("ledgers")
@@ -145,12 +144,14 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             message: "only friend conversations can be cleared here",
           });
         }
-        await trx
+        const updated = await trx
           .updateTable("ledger_members")
-          .set({ cleared_at: clearedAt, last_read_at: clearedAt })
+          .set({ cleared_at: sql<Date>`now()`, last_read_at: sql<Date>`now()` })
           .where("ledger_id", "=", id)
           .where("profile_id", "=", userId)
-          .execute();
+          .returning("cleared_at")
+          .executeTakeFirstOrThrow();
+        return updated.cleared_at;
       });
       return c.json({ cleared: true, clearedAt: clearedAt.toISOString() }, 200);
     })
