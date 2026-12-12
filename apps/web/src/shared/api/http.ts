@@ -7,6 +7,7 @@ import {
   createPlaceholderInviteOutput,
   inviteOutput,
   createEntryOutput,
+  deletedEntriesOutput,
   entryHistoryOutput,
   updateEntryOutput,
   entriesPage,
@@ -190,6 +191,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
       },
       history: async (ledgerId, entryId) =>
         (await read(entryHistoryOutput, api.ledgers[":id"].entries[":entryId"].history.$get({ param: { id: ledgerId, entryId } }))).revisions,
+      deleted: async (ledgerId) =>
+        (await read(deletedEntriesOutput, api.ledgers[":id"]["deleted-expenses"].$get({ param: { id: ledgerId } }))).entries,
       update: async (ledgerId, entryId, input) => {
         const result = await read(
           updateEntryOutput,
