@@ -57,7 +57,7 @@ const CURRENCIES = [
   ["PKR", "Pakistani rupee"],
 ] as const;
 
-export function ProfileSetupScreen() {
+export function ProfileSetupScreen({ redirectTo }: { redirectTo?: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -115,7 +115,7 @@ export function ProfileSetupScreen() {
         queryClient.invalidateQueries({ queryKey: queryKeys.session }),
         queryClient.invalidateQueries({ queryKey: queryKeys.ledgers }),
       ]);
-      void navigate({ to: "/money" });
+      void navigate({ to: (redirectTo ?? "/money") as never });
     },
   });
 
