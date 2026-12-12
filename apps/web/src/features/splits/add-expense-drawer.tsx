@@ -34,7 +34,7 @@ import { FileTextIcon, ImageIcon, MinusIcon, PaperclipIcon, PlusIcon, XIcon } fr
 import { useEffect, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { buildShares, computeSplit, type SplitMode } from "./split-logic";
+import { buildMultiPayerShares, buildShares, computeSplit, type SplitMode } from "./split-logic";
 
 const MODES: { value: SplitMode; label: string }[] = [
   { value: "equal", label: "Equally" },
@@ -47,6 +47,7 @@ const formSchema = z.object({
   amount: z.string(),
   note: z.string().trim().min(1, "What was it for?").max(2000),
   paidBy: z.string(),
+  payers: z.array(z.object({ userId: z.string(), amount: z.string() })).min(1),
   mode: z.enum(["equal", "exact", "shares", "percent"]),
   occurredAt: z.string().min(1),
   categoryTag: z.string().max(40),
@@ -93,12 +94,14 @@ export function AddExpenseDrawer({
   const isDesktop = useIsDesktop();
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [multiPayer, setMultiPayer] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       amount: "",
       note: "",
       paidBy: myId,
+      payers: [{ userId: myId, amount: "" }],
       mode: "equal",
       occurredAt: localDateTime(),
       categoryTag: "",
@@ -106,13 +109,16 @@ export function AddExpenseDrawer({
     },
   });
   const { fields } = useFieldArray({ control: form.control, name: "participants" });
+  const payerFields = useFieldArray({ control: form.control, name: "payers" });
 
   useEffect(() => {
     if (!open) return;
+    setMultiPayer(false);
     form.reset({
       amount: "",
       note: "",
       paidBy: myId,
+      payers: [{ userId: myId, amount: "" }],
       mode: "equal",
       occurredAt: localDateTime(),
       categoryTag: "",
@@ -130,6 +136,20 @@ export function AddExpenseDrawer({
 
   const submit = form.handleSubmit((values) => {
     if (split.problem || amount === null) return;
+    let shares = buildShares(values.paidBy, amount, split.owed);
+    if (multiPayer) {
+      const allocations = values.payers.map((payer) => ({ userId: payer.userId, amount: money.parse(payer.amount, currency) }));
+      if (allocations.some((payer) => payer.amount === null || payer.amount <= 0n) || new Set(allocations.map((payer) => payer.userId)).size !== allocations.length) {
+        form.setError("payers", { type: "manual", message: "Choose each payer once and enter a positive amount." });
+        return;
+      }
+      const paidTotal = allocations.reduce((sum, payer) => sum + (payer.amount ?? 0n), 0n);
+      if (paidTotal !== amount) {
+        form.setError("payers", { type: "manual", message: `${money.format(amount - paidTotal, currency)} remaining to allocate across payers.` });
+        return;
+      }
+      shares = buildMultiPayerShares(new Map(allocations.map((payer) => [payer.userId, payer.amount!])), split.owed);
+    }
     onSubmit(
       {
         ledgerId,
@@ -140,7 +160,7 @@ export function AddExpenseDrawer({
         note: values.note,
         categoryTag: values.categoryTag.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
-        shares: buildShares(values.paidBy, amount, split.owed),
+        shares,
         attachmentIds: attachments.map((a) => a.id),
       },
       attachments,
