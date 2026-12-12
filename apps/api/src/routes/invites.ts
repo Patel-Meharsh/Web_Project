@@ -389,11 +389,29 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
               })
               .execute();
           }
-          return { code, expiresAt: expiresAt.toISOString(), ledgerId: id };
+          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
+          let systemEntryId: string | null = null;
+          if (ledger.kind === "group") {
+            const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+            const entry = await trx.insertInto("entries").values({
+              ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+              note: actor.name + " invited " + (input.name ?? input.phone ?? "a member"),
+              created_by: userId, idempotency_key: crypto.randomUUID(),
+            }).returning("id").executeTakeFirstOrThrow();
+            systemEntryId = entry.id;
+            await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+          }
+          return { code, expiresAt: expiresAt.toISOString(), ledgerId: id, systemEntryId };
         });
+        if (invite.systemEntryId) {
+          await jobs.notifyMembers({ ledgerId: invite.ledgerId, entryId: invite.systemEntryId, actorId: userId })
+            .catch((err: unknown) => console.error("enqueue group invite notification failed", err));
+        }
         return c.json(
           {
-            ...invite,
+            code: invite.code,
+            expiresAt: invite.expiresAt,
+            ledgerId: invite.ledgerId,
             url: webOrigin.replace(/\/$/, "") + "/invite/" + invite.code,
           },
           201,
