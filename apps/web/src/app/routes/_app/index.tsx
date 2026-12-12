@@ -18,7 +18,6 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { money } from "@cashflow/shared";
-import type { Entry, LedgerListItem } from "@/shared/api";
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
@@ -264,12 +263,12 @@ function Home() {
   };
 
   type DashboardReportRow = {
-    ledger: LedgerListItem;
-    entry: Entry;
+    ledger: (typeof allEntries)[number]["ledger"];
+    entry: (typeof allEntries)[number]["entry"];
     amountMinor: bigint;
     reportCategory: string;
-    reportType: Entry["kind"];
-    reportCategoryType: LedgerListItem["categoryType"];
+    reportType: (typeof allEntries)[number]["entry"]["kind"];
+    reportCategoryType: (typeof allEntries)[number]["ledger"]["categoryType"];
   };
   const reportRows: DashboardReportRow[] = allEntries.flatMap(({ ledger, entry }): DashboardReportRow[] => {
       const date = new Date(entry.occurredAt);
