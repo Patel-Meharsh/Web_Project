@@ -166,7 +166,7 @@ export function AddExpenseDrawer({
 
   const submit = form.handleSubmit(async (values) => {
     if (split.problem || amount === null) return;
-    if (foreignCurrency && (values.sourceCurrency === currency || !money.parse(values.sourceAmount, values.sourceCurrency) || money.parse(values.sourceAmount, values.sourceCurrency)! <= 0n)) {
+    if (foreignCurrency && (values.sourceCurrency === currency || !money.parse(values.sourceAmount, values.sourceCurrency as typeof currency) || money.parse(values.sourceAmount, values.sourceCurrency)! <= 0n)) {
       form.setError("root", { type: "manual", message: "Choose a different source currency and enter its original amount. Enter the converted amount above in " + currency + "." });
       return;
     }
