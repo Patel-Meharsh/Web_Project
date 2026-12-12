@@ -286,7 +286,7 @@ export function ledgerRoutes({ db }: AppDeps) {
               and pending_member.archived_at is null
               and pending_member.profile_id <> m.profile_id
               and (pending_member.invite_pending = true or pending_profile.is_placeholder = true)
-          ).as("pending_invite"),
+          )`.as("pending_invite"),
           "last.id as last_id",
           "last.kind as last_kind",
           "last.amount_minor as last_amount",
