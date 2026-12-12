@@ -76,15 +76,22 @@ export function computeSplit(
   return { owed, remaining: 0n, problem: null };
 }
 
+export function buildMultiPayerShares(
+  paid: ReadonlyMap<string, bigint>,
+  owed: ReadonlyMap<string, bigint>,
+): NonNullable<CreateEntryInput["shares"]> {
+  const userIds = [...new Set([...paid.keys(), ...owed.keys()])];
+  return userIds.map((userId) => ({
+    userId,
+    paid: (paid.get(userId) ?? 0n).toString(),
+    owed: (owed.get(userId) ?? 0n).toString(),
+  }));
+}
+
 export function buildShares(
   payerId: string,
   amount: bigint,
   owed: ReadonlyMap<string, bigint>,
 ): NonNullable<CreateEntryInput["shares"]> {
-  const userIds = owed.has(payerId) ? [...owed.keys()] : [payerId, ...owed.keys()];
-  return userIds.map((userId) => ({
-    userId,
-    paid: (userId === payerId ? amount : 0n).toString(),
-    owed: (owed.get(userId) ?? 0n).toString(),
-  }));
+  return buildMultiPayerShares(new Map([[payerId, amount]]), owed);
 }
