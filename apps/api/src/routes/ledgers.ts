@@ -690,7 +690,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           if (ledger.kind !== "group") throw new HTTPException(400, { message: "member roles are only available for groups" });
           if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can change roles" });
           const target = await trx.selectFrom("ledger_members").select(["role"])
-            .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).forUpdate().executeTakeFirst();
+            .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).where("invite_pending", "=", false).forUpdate().executeTakeFirst();
           if (!target) throw new HTTPException(404, { message: "member not found" });
           if (target.role === "owner" && role === "member") {
             const admins = await trx.selectFrom("ledger_members").select("profile_id")
@@ -749,7 +749,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
           if (admins.length <= 1) {
             const successor = await trx.selectFrom("ledger_members").select("profile_id")
-              .where("ledger_id", "=", id).where("profile_id", "!=", userId).where("archived_at", "is", null)
+              .where("ledger_id", "=", id).where("profile_id", "!=", userId).where("archived_at", "is", null).where("invite_pending", "=", false)
               .orderBy("joined_at", "asc").executeTakeFirst();
             if (!successor) throw new HTTPException(409, { message: "you cannot leave as the last group member" });
             await trx.updateTable("ledger_members").set({ role: "owner" }).where("ledger_id", "=", id).where("profile_id", "=", successor.profile_id).execute();
