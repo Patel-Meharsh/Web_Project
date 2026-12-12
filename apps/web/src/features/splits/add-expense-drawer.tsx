@@ -274,8 +274,8 @@ export function AddExpenseDrawer({
       >
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <DrawerHeader className="sr-only">
-            <DrawerTitle>Add expense</DrawerTitle>
-            <DrawerDescription>Enter the amount, who paid, and how to split it.</DrawerDescription>
+            <DrawerTitle>{initialEntry ? "Edit expense" : "Add expense"}</DrawerTitle>
+            <DrawerDescription>{initialEntry ? "Update the details and split for this expense." : "Enter the amount, who paid, and how to split it."}</DrawerDescription>
           </DrawerHeader>
 
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
