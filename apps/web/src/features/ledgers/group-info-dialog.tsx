@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMyId } from "@/features/auth";
@@ -54,18 +54,6 @@ export function GroupInfoDialog({
     queryFn: () => api.ledgers.balances(ledger.id),
     enabled: open,
   });
-
-  useEffect(() => {
-    if (!open) return;
-    setName(ledger.name);
-    setDescription(ledger.description ?? "");
-    setBudget(
-      ledger.monthlyBudgetMinor
-        ? money.toNumber(ledger.monthlyBudgetMinor, ledger.currency).toString()
-        : "",
-    );
-    setIcon(ledger.icon ?? "");
-  }, [open, ledger]);
 
   const refresh = async () =>
     Promise.all([
