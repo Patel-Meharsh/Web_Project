@@ -202,6 +202,10 @@ function ThreadHeader({
   const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const invitee = ledger.members.find((member) => member.id !== myId);
+  // A friend conversation is always named from the signed-in member's perspective.
+  // Derive it from the membership list instead of trusting the ledger's stored name.
+  const displayName =
+    ledger.kind === "friend" ? (invitee?.name ?? ledger.name) : ledger.name;
   const inviteInput =
     ledger.kind === "friend" &&
     invitee &&
@@ -271,8 +275,8 @@ function ThreadHeader({
         )}
         <LedgerAvatar ledger={ledger} className="size-11 text-xl" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate text-xl font-bold" title={ledger.name}>
-            {ledger.name}
+          <h1 className="truncate text-xl font-bold" title={displayName}>
+            {displayName}
           </h1>
           {ledger.kind !== "category" && (
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
