@@ -589,7 +589,7 @@ export function ledgerRoutes({ db }: AppDeps) {
       });
       return c.json({ removed: true }, 200);
     })
-        .get("/:id", validate("param", ledgerParam), async (c) => {
+    .get("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
       const ledger = await db.transaction().execute(async (trx) => {
