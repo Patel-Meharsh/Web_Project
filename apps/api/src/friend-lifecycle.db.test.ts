@@ -1,0 +1,131 @@
+import type { CreateEntryInput } from "@cashflow/shared";
+import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import { createDb, createPool } from "./db";
+import { as, testApp } from "./test/fakes";
+
+const url = process.env.DATABASE_URL;
+
+describe.skipIf(!url)("friend lifecycle against Postgres", () => {
+  const pool = createPool(url ?? "");
+  const db = createDb(pool);
+  const { app } = testApp(db);
+  const run = crypto.randomUUID().slice(0, 8);
+  const alice = "friend-alice-" + run;
+  const bob = "friend-bob-" + run;
+  let ledgerId = "";
+
+  const request = (path: string, method: string, user: string) =>
+    app.request(path, { method, headers: as(user) });
+
+  beforeAll(async () => {
+    await db
+      .insertInto("user")
+      .values(
+        [alice, bob].map((id) => ({
+          id,
+          name: id,
+          email: id + "@test.invalid",
+          emailVerified: false,
+          updatedAt: new Date(),
+        })),
+      )
+      .execute();
+    await db
+      .insertInto("profiles")
+      .values([alice, bob].map((id) => ({ id, name: id })))
+      .execute();
+
+    const response = await app.request("/api/ledgers", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({
+        kind: "friend",
+        name: "Bob",
+        currency: "INR",
+        memberIds: [bob],
+      }),
+    });
+    const result = (await response.json()) as { ledger: { id: string } };
+    ledgerId = result.ledger.id;
+
+    const entry: CreateEntryInput = {
+      ledgerId,
+      kind: "expense",
+      amount: "1000",
+      currency: "INR",
+      occurredAt: new Date().toISOString(),
+      idempotencyKey: run + "-friend-expense",
+      shares: [
+        { userId: alice, paid: "1000", owed: "500" },
+        { userId: bob, paid: "0", owed: "500" },
+      ],
+    };
+    const created = await app.request("/api/ledgers/" + ledgerId + "/entries", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify(entry),
+    });
+    expect(created.status).toBe(201);
+  });
+
+  afterAll(async () => {
+    await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob]).execute();
+    await db.deleteFrom("user").where("id", "in", [alice, bob]).execute();
+    await db.destroy();
+  });
+
+  it("reuses one friend ledger for the same pair", async () => {
+    const response = await app.request("/api/ledgers", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({
+        kind: "friend",
+        name: "Bob again",
+        currency: "INR",
+        memberIds: [bob],
+      }),
+    });
+    expect(response.status).toBe(201);
+    const result = (await response.json()) as { ledger: { id: string } };
+    expect(result.ledger.id).toBe(ledgerId);
+  });
+
+  it("clears the conversation only for the caller without changing balances", async () => {
+    const before = await request("/api/ledgers/" + ledgerId + "/balances", "GET", alice);
+    const beforeBalances = await before.json();
+    const clear = await request("/api/ledgers/" + ledgerId + "/clear-chat", "POST", alice);
+    expect(clear.status).toBe(200);
+
+    const aliceEntries = await request("/api/ledgers/" + ledgerId + "/entries", "GET", alice);
+    const bobEntries = await request("/api/ledgers/" + ledgerId + "/entries", "GET", bob);
+    expect(((await aliceEntries.json()) as { entries: unknown[] }).entries).toHaveLength(0);
+    expect(((await bobEntries.json()) as { entries: unknown[] }).entries).toHaveLength(1);
+
+    const after = await request("/api/ledgers/" + ledgerId + "/balances", "GET", alice);
+    expect(await after.json()).toEqual(beforeBalances);
+  });
+
+  it("removes only the caller membership and preserves shared history", async () => {
+    const response = await request("/api/ledgers/" + ledgerId + "/friend", "DELETE", alice);
+    expect(response.status).toBe(200);
+
+    const memberships = await db
+      .selectFrom("ledger_members")
+      .select(["profile_id", "archived_at"])
+      .where("ledger_id", "=", ledgerId)
+      .execute();
+    expect(memberships.find((member) => member.profile_id === alice)?.archived_at).not.toBeNull();
+    expect(memberships.find((member) => member.profile_id === bob)?.archived_at).toBeNull();
+
+    const entries = await db
+      .selectFrom("entries")
+      .select("id")
+      .where("ledger_id", "=", ledgerId)
+      .where("deleted_at", "is", null)
+      .execute();
+    expect(entries).toHaveLength(1);
+
+    expect((await request("/api/ledgers/" + ledgerId, "GET", alice)).status).toBe(404);
+    expect((await request("/api/ledgers/" + ledgerId, "GET", bob)).status).toBe(200);
+  });
+});
