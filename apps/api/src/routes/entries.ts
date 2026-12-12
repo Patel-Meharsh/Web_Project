@@ -155,7 +155,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       return c.json({ cleared: true, clearedAt: clearedAt.toISOString() }, 200);
     })
 
-        .post(
+    .post(
       "/:id/entries",
       validate("param", ledgerParam),
       validate("json", createEntryInput),
