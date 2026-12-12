@@ -105,9 +105,9 @@ export function AddExpenseDrawer({
     queryFn: () => api.profile.get(),
     enabled: open,
   });
-  const [attachments, setAttachments] = useState<AttachmentData[]>([]);
+  const [attachments, setAttachments] = useState<AttachmentData[]>(() => initialEntry?.attachments ?? []);
   const [uploading, setUploading] = useState(false);
-  const [multiPayer, setMultiPayer] = useState(false);
+  const [multiPayer, setMultiPayer] = useState(() => (initialEntry?.shares.filter((share) => share.paid > 0n).length ?? 0) > 1);
   const [upiId, setUpiId] = useState("");
   const [foreignCurrency, setForeignCurrency] = useState(false);
   const form = useForm<FormValues>({
@@ -130,12 +130,7 @@ export function AddExpenseDrawer({
 
   useEffect(() => {
     if (!open) return;
-    setMultiPayer(false);
-    setForeignCurrency(false);
-    setUpiId("");
     const payers = initialEntry?.shares.filter((share) => share.paid > 0n) ?? [];
-    setMultiPayer(payers.length > 1);
-    setAttachments(initialEntry?.attachments ?? []);
     form.reset({
       amount: initialEntry ? money.toNumber(initialEntry.amount, currency).toString() : "",
       note: initialEntry?.note ?? "",
