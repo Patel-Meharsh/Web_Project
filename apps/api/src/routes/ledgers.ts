@@ -255,6 +255,7 @@ export function ledgerRoutes({ db }: AppDeps) {
               ])
               .whereRef("e.ledger_id", "=", "l.id")
               .where("e.deleted_at", "is", null)
+              .where((eb) => eb.or([eb("m.cleared_at", "is", null), eb("e.created_at", ">", sql.ref("m.cleared_at"))]))
               .orderBy("e.occurred_at", "desc")
               .orderBy("e.seq", "desc")
               .limit(1)
@@ -290,6 +291,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             select count(*) from entries u
             where u.ledger_id = l.id and u.deleted_at is null
               and u.created_at > m.last_read_at and u.created_by <> m.profile_id
+              and (m.cleared_at is null or u.created_at > m.cleared_at)
           )`.as("unread_count"),
           balanceForPeriod(range.start, range.end).as("my_balance"),
         ])
