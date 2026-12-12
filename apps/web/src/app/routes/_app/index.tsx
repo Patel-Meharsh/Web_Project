@@ -1,4 +1,5 @@
 import { useApi } from "@/shared/api";
+import { useMyId } from "@/features/auth";
 import { Button } from "@/shared/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -53,6 +54,7 @@ const PERIODS: { value: Period; label: string }[] = [
 
 function Home() {
   const api = useApi();
+  const myId = useMyId();
   const navigate = useNavigate();
   const [period, setPeriod] = useState<Period>("month");
   const [customFrom, setCustomFrom] = useState(() =>
@@ -68,11 +70,10 @@ function Home() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get() });
   const ledgersQuery = useQuery({ queryKey: ["ledgers"], queryFn: () => api.ledgers.list() });
   const currency = profile.data?.defaultCurrency ?? "INR";
-  const categories = (ledgersQuery.data ?? []).filter(
-    (ledger) => ledger.kind === "category" && ledger.currency === currency,
-  );
+  const dashboardLedgers = (ledgersQuery.data ?? []).filter((ledger) => ledger.currency === currency);
+  const categories = dashboardLedgers.filter((ledger) => ledger.kind === "category");
   const entriesQueries = useQueries({
-    queries: categories.map((ledger) => ({
+    queries: dashboardLedgers.map((ledger) => ({
       queryKey: ["dashboard", "entries", ledger.id],
       queryFn: async () => {
         const entries = [];
@@ -103,7 +104,7 @@ function Home() {
     if (period === "year") start.setMonth(0);
     return { from: start, to: now };
   }, [period, customFrom, customTo, now]);
-  const allEntries = categories.flatMap((ledger, index) =>
+  const allEntries = dashboardLedgers.flatMap((ledger, index) =>
     (entriesQueries[index]?.data ?? []).map((entry) => ({ ledger, entry })),
   );
   const periodEntries = allEntries.filter(({ entry }) => {
@@ -114,9 +115,9 @@ function Home() {
   const totals = periodEntries.reduce(
     (sum, { ledger, entry }) => {
       if (entry.kind === "inflow" && ledger.categoryType !== "savings") sum.inflow += entry.amount;
-      if (entry.kind === "outflow" && ledger.categoryType !== "savings")
-        sum.outflow += entry.amount;
-      if (ledger.categoryType === "savings" || entry.kind === "saving") sum.savings += entry.amount;
+      if (entry.kind === "outflow" && ledger.kind === "category" && ledger.categoryType !== "savings") sum.outflow += entry.amount;
+      if (entry.kind === "expense" && ledger.kind !== "category") sum.outflow += entry.shares.find((share) => share.userId === myId)?.owed ?? 0n;
+      if (ledger.kind === "category" && (ledger.categoryType === "savings" || entry.kind === "saving")) sum.savings += entry.amount;
       return sum;
     },
     { inflow: 0n, outflow: 0n, savings: 0n },
@@ -150,6 +151,11 @@ function Home() {
       })
       .filter((row) => row.total > 0n)
       .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0));
+    if (type === "outflow") {
+      const sharedTotal = periodEntries.reduce((sum, row) => row.ledger.kind !== "category" && row.entry.kind === "expense" ? sum + (row.entry.shares.find((share) => share.userId === myId)?.owed ?? 0n) : sum, 0n);
+      if (sharedTotal > 0n) rows.push({ id: "splitshare", name: "Splitshare", icon: null, total: sharedTotal, kind: "category" as const, currency, categoryType: "outflow" as const });
+      rows.sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0));
+    }
     if (rows.length <= 8) return rows;
     const visible = rows.slice(0, 8);
     const other = rows.slice(8).reduce((sum, row) => sum + row.total, 0n);
@@ -223,7 +229,7 @@ function Home() {
     const value = row.inflow > row.outflow ? row.inflow : row.outflow;
     return value > max ? value : max;
   }, 1n);
-  const hasPeriodData = periodEntries.length > 0;
+  const hasPeriodData = periodEntries.some(({ ledger, entry }) => (ledger.kind === "category" && ["inflow", "outflow", "saving"].includes(entry.kind)) || (ledger.kind !== "category" && entry.kind === "expense" && (entry.shares.find((share) => share.userId === myId)?.owed ?? 0n) > 0n));
 
   const openReport = () => {
     setReportFrom(dateInput(range.from));
@@ -232,11 +238,15 @@ function Home() {
   };
 
   const reportRows = allEntries
-    .filter(({ entry }) => {
+    .flatMap(({ ledger, entry }) => {
       const date = new Date(entry.occurredAt);
-      return (
-        date >= new Date(reportFrom + "T00:00:00") && date <= new Date(reportTo + "T23:59:59.999")
-      );
+      if (date < new Date(reportFrom + "T00:00:00") || date > new Date(reportTo + "T23:59:59.999")) return [];
+      if (ledger.kind === "category" && ["inflow", "outflow", "saving"].includes(entry.kind)) return [{ ledger, entry, amountMinor: entry.amount, reportCategory: ledger.name, reportType: entry.kind, reportCategoryType: ledger.categoryType }];
+      if (ledger.kind !== "category" && entry.kind === "expense") {
+        const share = entry.shares.find((item) => item.userId === myId)?.owed ?? 0n;
+        if (share > 0n) return [{ ledger, entry, amountMinor: share, reportCategory: `Splitshare · ${ledger.name}`, reportType: "outflow", reportCategoryType: "outflow" }];
+      }
+      return [];
     })
     .sort((a, b) => a.entry.occurredAt.localeCompare(b.entry.occurredAt));
 
@@ -244,12 +254,12 @@ function Home() {
     if (!reportFrom || !reportTo || reportFrom > reportTo) return;
     const rows = reportRows.map(({ ledger, entry }) => ({
       date: new Date(entry.occurredAt).toLocaleString("en-IN"),
-      category: ledger.name,
+      category: reportCategory,
       note: entry.note ?? "",
-      type: entry.kind,
-      amount: formatMoney(entry.amount, entry.currency),
-      amountMinor: entry.amount,
-      categoryType: ledger.categoryType,
+      type: reportType,
+      amount: formatMoney(amountMinor, entry.currency),
+      amountMinor,
+      categoryType: reportCategoryType,
     }));
     const inflow = rows
       .filter((row) => row.type === "inflow" && row.categoryType !== "savings")
@@ -653,11 +663,10 @@ function Home() {
                           stroke="none"
                           onClick={(_, index) => {
                             const selected = breakdown[index];
-                            if (selected && selected.id !== "other") {
-                              void navigate({
-                                to: "/l/$ledgerId",
-                                params: { ledgerId: selected.id },
-                              });
+                            if (selected?.id === "splitshare") {
+                              void navigate({ to: "/splitshare" });
+                            } else if (selected && selected.id !== "other") {
+                              void navigate({ to: "/l/$ledgerId", params: { ledgerId: selected.id } });
                             }
                           }}
                         >
@@ -807,7 +816,7 @@ function Home() {
           <div>
             <p className="text-sm font-semibold">Personal money overview</p>
             <p className="text-xs text-muted-foreground">
-              Figures are based on saved category entries in {currency}.
+              Includes personal category entries and your allocated share of friend and group expenses in {currency}.
             </p>
           </div>
         </div>
