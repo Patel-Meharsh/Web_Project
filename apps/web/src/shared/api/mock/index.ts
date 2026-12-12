@@ -260,6 +260,13 @@ export function createMockApi({
         archived.delete(ledgerId);
         await wait(undefined);
       },
+      async removeFriend(ledgerId) {
+        requireSession();
+        const ledger = ledgerOf(ledgerId);
+        if (ledger.kind !== "friend") throw new ApiError(400, "Only friend chats can be removed");
+        db.ledgers.delete(ledgerId);
+        await wait(undefined);
+      },
       async markRead(ledgerId) {
         requireSession();
         ledgerOf(ledgerId).unreadCount = 0;
@@ -401,6 +408,11 @@ export function createMockApi({
         );
         clearedEntries.delete(ledgerId);
         return wait(cleared.entries.length);
+      },
+      async clearChat(ledgerId) {
+        requireSession();
+        ledgerOf(ledgerId);
+        await wait(undefined);
       },
     },
     contacts: {
