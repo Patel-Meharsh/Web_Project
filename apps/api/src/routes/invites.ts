@@ -341,6 +341,9 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
               .where("ledger_id", "=", id)
               .where("profile_id", "=", inviteeId)
               .executeTakeFirst();
+            if (existingMember && !existingMember.archived_at && !existingMember.invite_pending) {
+              throw new HTTPException(409, { message: "this person is already a member" });
+            }
             if (!existingMember || existingMember.archived_at || existingMember.invite_pending) {
               await trx
                 .insertInto("ledger_members")
