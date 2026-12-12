@@ -1,5 +1,6 @@
 import {
   createEntryInput,
+  money,
   entryHistoryOutput,
   updateEntryInput,
   type updateEntryOutput,
@@ -520,55 +521,109 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       validate("json", updateEntryInput),
       async (c) => {
         const { id: ledgerId, entryId } = c.req.valid("param");
-        const { amount, note, occurredAt } = c.req.valid("json");
+        const { amount, note, occurredAt, categoryTag } = c.req.valid("json");
         const userId = c.get("user").id;
         if (amount <= 0n) badRequest("amount must be greater than zero");
-        const updated = await db.transaction().execute(async (trx) => {
-          await requireMember(trx, ledgerId, userId);
-          const current = await trx
-            .selectFrom("entries")
-            .selectAll()
-            .where("id", "=", entryId)
-            .where("ledger_id", "=", ledgerId)
-            .where("deleted_at", "is", null)
-            .forUpdate()
-            .executeTakeFirst();
+        const result = await db.transaction().execute(async (trx) => {
+          const membership = await requireMember(trx, ledgerId, userId);
+          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", ledgerId).executeTakeFirstOrThrow();
+          const current = await trx.selectFrom("entries").selectAll()
+            .where("id", "=", entryId).where("ledger_id", "=", ledgerId)
+            .where("deleted_at", "is", null).forUpdate().executeTakeFirst();
           if (!current) throw new HTTPException(404, { message: "entry not found" });
-          if (current.created_by !== userId)
-            throw new HTTPException(403, { message: "only the author can edit this entry" });
-          if (!["inflow", "outflow", "note"].includes(current.kind))
-            badRequest("this entry cannot be edited");
-          if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000)
-            throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
-          await trx
-            .insertInto("entry_revisions")
-            .values({
-              entry_id: current.id,
-              version: current.version,
-              edited_by: userId,
-              snapshot: {
-                amount_minor: current.amount_minor,
-                note: current.note,
-                occurred_at: current.occurred_at.toISOString(),
-                kind: current.kind,
-              } as never,
-            })
-            .execute();
-          const row = await trx
-            .updateTable("entries")
-            .set({
-              amount_minor: amount.toString(),
-              note,
-              ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}),
-              version: current.version + 1,
-            })
-            .where("id", "=", entryId)
-            .returningAll()
-            .executeTakeFirstOrThrow();
-          const [serialized] = await serializeEntries(trx, [row]);
-          return serialized!;
+          const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
+          if (sharedExpense) {
+            if (current.created_by !== userId && membership.role !== "owner") {
+              throw new HTTPException(403, { message: "only the expense creator or a group admin can edit it" });
+            }
+          } else {
+            if (current.created_by !== userId) throw new HTTPException(403, { message: "only the author can edit this entry" });
+            if (!["inflow", "outflow", "note"].includes(current.kind)) badRequest("this entry cannot be edited");
+            if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000) {
+              throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
+            }
+          }
+
+          const previousShares = sharedExpense
+            ? await trx.selectFrom("entry_shares").select(["profile_id", "paid_minor", "owed_minor"])
+                .where("entry_id", "=", entryId).orderBy("profile_id").execute()
+            : [];
+          await trx.insertInto("entry_revisions").values({
+            entry_id: current.id,
+            version: current.version,
+            edited_by: userId,
+            snapshot: {
+              amount_minor: current.amount_minor,
+              note: current.note,
+              occurred_at: current.occurred_at.toISOString(),
+              kind: current.kind,
+              category_tag: current.category_tag,
+              shares: previousShares.map((share) => ({
+                user_id: share.profile_id,
+                paid_minor: share.paid_minor,
+                owed_minor: share.owed_minor,
+              })),
+            } as never,
+          }).execute();
+
+          const updated = await trx.updateTable("entries").set({
+            amount_minor: amount.toString(),
+            note,
+            ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}),
+            ...(categoryTag !== undefined ? { category_tag: categoryTag } : {}),
+            version: current.version + 1,
+          }).where("id", "=", entryId).returningAll().executeTakeFirstOrThrow();
+
+          if (sharedExpense) {
+            const allocate = (total: bigint, weights: bigint[]) => {
+              const sum = weights.reduce((value, weight) => value + weight, 0n);
+              if (sum === 0n) throw new HTTPException(400, { message: "expense shares cannot be empty" });
+              const parts = weights.map((weight) => (total * weight) / sum);
+              let remainder = total - parts.reduce((value, part) => value + part, 0n);
+              const order = weights.map((weight, index) => ({ index, remainder: (total * weight) % sum }))
+                .sort((a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1);
+              for (const item of order) {
+                if (remainder === 0n) break;
+                parts[item.index] = parts[item.index]! + 1n;
+                remainder -= 1n;
+              }
+              return parts;
+            };
+            const paid = allocate(amount, previousShares.map((share) => BigInt(share.paid_minor)));
+            const owed = allocate(amount, previousShares.map((share) => BigInt(share.owed_minor)));
+            await trx.deleteFrom("entry_shares").where("entry_id", "=", entryId).execute();
+            await trx.insertInto("entry_shares").values(previousShares.map((share, index) => ({
+              entry_id: entryId,
+              profile_id: share.profile_id,
+              paid_minor: paid[index]!,
+              owed_minor: owed[index]!,
+            }))).execute();
+          }
+
+          let systemEntryId: string | null = null;
+          if (sharedExpense) {
+            const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+            const systemEntry = await trx.insertInto("entries").values({
+              ledger_id: ledgerId,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note: actor.name + " edited " + (current.note ?? "an expense") + ": " + money.format(BigInt(current.amount_minor), current.currency) + " → " + money.format(amount, current.currency),
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            }).returning("id").executeTakeFirstOrThrow();
+            systemEntryId = systemEntry.id;
+            await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+          }
+          const [serialized] = await serializeEntries(trx, [updated]);
+          return { entry: serialized!, systemEntryId };
         });
-        return c.json({ entry: updated } satisfies z.input<typeof updateEntryOutput>, 200);
+        if (result.systemEntryId) {
+          await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+            .catch((err: unknown) => console.error("enqueue expense edit notification failed", err));
+        }
+        return c.json({ entry: result.entry } satisfies z.input<typeof updateEntryOutput>, 200);
       },
     );
 }
