@@ -25,7 +25,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Temporarily format Epic 7 sources
-        run: pnpm exec prettier --write apps/api/src/routes/contacts.ts apps/api/src/routes/invites.ts apps/web/src/app/routes/_app/invite/$code.tsx apps/web/src/features/ledgers/chat-list.tsx apps/web/src/features/ledgers/find-people-dialog.tsx apps/web/src/features/ledgers/new-ledger-dialog.tsx apps/web/src/shared/api/client.ts apps/web/src/shared/api/http.ts packages/shared/src/api.ts packages/shared/src/schemas.ts
+        run: pnpm exec prettier --write apps/api/src/routes/contacts.ts apps/api/src/routes/invites.ts 'apps/web/src/app/routes/_app/invite/$code.tsx' apps/web/src/features/ledgers/chat-list.tsx apps/web/src/features/ledgers/find-people-dialog.tsx apps/web/src/features/ledgers/new-ledger-dialog.tsx apps/web/src/shared/api/client.ts apps/web/src/shared/api/http.ts packages/shared/src/api.ts packages/shared/src/schemas.ts
       - name: Capture formatted Epic 7 sources
         run: |
           node -e 'const fs = require("fs"); const files = ["apps/api/src/routes/contacts.ts", "apps/api/src/routes/invites.ts", "apps/web/src/app/routes/_app/invite/$code.tsx", "apps/web/src/features/ledgers/chat-list.tsx", "apps/web/src/features/ledgers/find-people-dialog.tsx", "apps/web/src/features/ledgers/new-ledger-dialog.tsx", "apps/web/src/shared/api/client.ts", "apps/web/src/shared/api/http.ts", "packages/shared/src/api.ts", "packages/shared/src/schemas.ts"]; for (const file of files) { console.log("E7SOURCE_BEGIN " + file); console.log(fs.readFileSync(file).toString("base64")); console.log("E7SOURCE_END " + file); }'
