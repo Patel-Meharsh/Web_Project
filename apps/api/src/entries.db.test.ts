@@ -103,68 +103,6 @@ describe.skipIf(!url)("entries against Postgres", () => {
     });
   });
 
-  it("edits shared expense splits, records a revision and recalculates member shares", async () => {
-    const created = await parseResponse(await postEntry(expense(key("edit-shared"))));
-    const response = await client.api.ledgers[":id"].entries[":entryId"].$patch(
-      {
-        param: { id: ledgerId, entryId: created.entry.id },
-        json: {
-          amount: "1200",
-          note: "Train tickets",
-          categoryTag: "Travel",
-          shares: [
-            { userId: alice, paid: "800", owed: "600" },
-            { userId: bob, paid: "400", owed: "600" },
-          ],
-        },
-      },
-      { headers: as(alice) },
-    );
-    expect(response.status).toBe(200);
-    const updated = await parseResponse(response);
-    expect(updated.entry).toMatchObject({ amount: "1200", note: "Train tickets", categoryTag: "Travel", version: 2 });
-    expect(updated.entry.shares).toEqual([
-      { userId: alice, paid: "800", owed: "600" },
-      { userId: bob, paid: "400", owed: "600" },
-    ]);
-    const history = await parseResponse(
-      await client.api.ledgers[":id"].entries[":entryId"].history.$get(
-        { param: { id: ledgerId, entryId: created.entry.id } },
-        { headers: as(bob) },
-      ),
-    );
-    expect(history.revisions).toHaveLength(1);
-    expect(history.revisions[0]).toMatchObject({ version: 1, editedBy: alice, editedByName: alice });
-  });
-
-  it("soft deletes shared expenses and lets an admin restore them within 30 days", async () => {
-    const created = await parseResponse(await postEntry(expense(key("delete-shared"))));
-    const deleted = await client.api.ledgers[":id"].entries[":entryId"].$delete(
-      { param: { id: ledgerId, entryId: created.entry.id } },
-      { headers: as(alice) },
-    );
-    expect(deleted.status).toBe(200);
-    const recent = await parseResponse(
-      await client.api.ledgers[":id"]["deleted-expenses"].$get(
-        { param: { id: ledgerId } },
-        { headers: as(alice) },
-      ),
-    );
-    expect(recent.entries.map((entry) => entry.id)).toContain(created.entry.id);
-    const restored = await client.api.ledgers[":id"].entries[":entryId"].restore.$post(
-      { param: { id: ledgerId, entryId: created.entry.id } },
-      { headers: as(alice) },
-    );
-    expect(restored.status).toBe(200);
-    const page = await parseResponse(
-      await client.api.ledgers[":id"].entries.$get(
-        { param: { id: ledgerId }, query: {} },
-        { headers: as(bob) },
-      ),
-    );
-    expect(page.entries.map((entry) => entry.id)).toContain(created.entry.id);
-  });
-
   it("creates one entry under concurrent retries", async () => {
     deps.jobs.notifyMembers.mockClear();
     const body = expense(key("burst"), 999n);
@@ -512,4 +450,66 @@ describe.skipIf(!url)("entries against Postgres", () => {
     );
     expect(res.status).toBe(404);
   });
+  it("edits shared expense splits, records a revision and recalculates member shares", async () => {
+    const created = await parseResponse(await postEntry(expense(key("edit-shared"))));
+    const response = await client.api.ledgers[":id"].entries[":entryId"].$patch(
+      {
+        param: { id: ledgerId, entryId: created.entry.id },
+        json: {
+          amount: "1200",
+          note: "Train tickets",
+          categoryTag: "Travel",
+          shares: [
+            { userId: alice, paid: "800", owed: "600" },
+            { userId: bob, paid: "400", owed: "600" },
+          ],
+        },
+      },
+      { headers: as(alice) },
+    );
+    expect(response.status).toBe(200);
+    const updated = await parseResponse(response);
+    expect(updated.entry).toMatchObject({ amount: "1200", note: "Train tickets", categoryTag: "Travel", version: 2 });
+    expect(updated.entry.shares).toEqual([
+      { userId: alice, paid: "800", owed: "600" },
+      { userId: bob, paid: "400", owed: "600" },
+    ]);
+    const history = await parseResponse(
+      await client.api.ledgers[":id"].entries[":entryId"].history.$get(
+        { param: { id: ledgerId, entryId: created.entry.id } },
+        { headers: as(bob) },
+      ),
+    );
+    expect(history.revisions).toHaveLength(1);
+    expect(history.revisions[0]).toMatchObject({ version: 1, editedBy: alice, editedByName: alice });
+  });
+
+  it("soft deletes shared expenses and lets an admin restore them within 30 days", async () => {
+    const created = await parseResponse(await postEntry(expense(key("delete-shared"))));
+    const deleted = await client.api.ledgers[":id"].entries[":entryId"].$delete(
+      { param: { id: ledgerId, entryId: created.entry.id } },
+      { headers: as(alice) },
+    );
+    expect(deleted.status).toBe(200);
+    const recent = await parseResponse(
+      await client.api.ledgers[":id"]["deleted-expenses"].$get(
+        { param: { id: ledgerId } },
+        { headers: as(alice) },
+      ),
+    );
+    expect(recent.entries.map((entry) => entry.id)).toContain(created.entry.id);
+    const restored = await client.api.ledgers[":id"].entries[":entryId"].restore.$post(
+      { param: { id: ledgerId, entryId: created.entry.id } },
+      { headers: as(alice) },
+    );
+    expect(restored.status).toBe(200);
+    const page = await parseResponse(
+      await client.api.ledgers[":id"].entries.$get(
+        { param: { id: ledgerId }, query: {} },
+        { headers: as(bob) },
+      ),
+    );
+    expect(page.entries.map((entry) => entry.id)).toContain(created.entry.id);
+  });
+
 });
