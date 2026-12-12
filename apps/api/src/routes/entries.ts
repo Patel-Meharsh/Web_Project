@@ -359,70 +359,91 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
     .delete("/:id/entries/:entryId", validate("param", entryParam), async (c) => {
       const { id: ledgerId, entryId } = c.req.valid("param");
       const userId = c.get("user").id;
-      const deleted = await db.transaction().execute(async (trx) => {
-        await requireMember(trx, ledgerId, userId);
-        const ledger = await trx
-          .selectFrom("ledgers")
-          .select(["kind", "owner_id"])
-          .where("id", "=", ledgerId)
-          .executeTakeFirst();
-        if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, {
-            message: "only the category owner can delete transactions",
-          });
+      const result = await db.transaction().execute(async (trx) => {
+        const membership = await requireMember(trx, ledgerId, userId);
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", ledgerId).executeTakeFirst();
+        const current = await trx.selectFrom("entries").selectAll().where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId).where("deleted_at", "is", null).forUpdate().executeTakeFirst();
+        if (!ledger || !current) throw new HTTPException(404, { message: "entry not found" });
+        const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
+        if (sharedExpense) {
+          if (current.created_by !== userId && membership.role !== "owner") {
+            throw new HTTPException(403, { message: "only the expense creator or a group admin can delete it" });
+          }
+        } else if (ledger.kind !== "category" || ledger.owner_id !== userId) {
+          throw new HTTPException(403, { message: "only the category owner can delete transactions" });
         }
-        const row = await trx
-          .updateTable("entries")
-          .set({ deleted_at: sql<Date>`now()` })
-          .where("id", "=", entryId)
-          .where("ledger_id", "=", ledgerId)
-          .where("deleted_at", "is", null)
-          .returning("id")
-          .executeTakeFirst();
-        if (!row) throw new HTTPException(404, { message: "transaction not found" });
-        await trx
-          .updateTable("ledgers")
-          .set({
-            last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
-          })
-          .where("id", "=", ledgerId)
-          .execute();
-        return row.id;
+        await trx.updateTable("entries").set({ deleted_at: new Date() }).where("id", "=", entryId).execute();
+        let systemEntryId: string | null = null;
+        if (sharedExpense) {
+          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: ledgerId,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: actor.name + " deleted " + (current.note ?? "an expense"),
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          systemEntryId = systemEntry.id;
+        }
+        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+        return { entryId, systemEntryId };
       });
-      return c.json({ deleted: true, entryId: deleted }, 200);
+      if (result.systemEntryId) {
+        await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue expense delete notification failed", err));
+      }
+      return c.json({ deleted: true, entryId: result.entryId }, 200);
     })
     .post("/:id/entries/:entryId/restore", validate("param", entryParam), async (c) => {
       const { id: ledgerId, entryId } = c.req.valid("param");
       const userId = c.get("user").id;
-      await db.transaction().execute(async (trx) => {
-        await requireMember(trx, ledgerId, userId);
-        const ledger = await trx
-          .selectFrom("ledgers")
-          .select(["kind", "owner_id"])
-          .where("id", "=", ledgerId)
-          .executeTakeFirst();
-        if (!ledger || ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, {
-            message: "only the category owner can restore transactions",
-          });
+      const result = await db.transaction().execute(async (trx) => {
+        const membership = await requireMember(trx, ledgerId, userId);
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", ledgerId).executeTakeFirstOrThrow();
+        const current = await trx.selectFrom("entries").selectAll().where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId).where("deleted_at", "is not", null).forUpdate().executeTakeFirst();
+        if (!current) throw new HTTPException(404, { message: "deleted entry not found" });
+        const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
+        if (sharedExpense) {
+          if (membership.role !== "owner") throw new HTTPException(403, { message: "only group admins can restore deleted expenses" });
+          if (!current.deleted_at || current.deleted_at < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)) {
+            throw new HTTPException(410, { message: "the 30-day restore period has expired" });
+          }
+        } else {
+          if (ledger.kind !== "category" || ledger.owner_id !== userId) {
+            throw new HTTPException(403, { message: "only the category owner can restore transactions" });
+          }
+          if (!current.deleted_at || current.deleted_at < new Date(Date.now() - 5_000)) {
+            throw new HTTPException(410, { message: "undo period has expired" });
+          }
         }
-        const row = await trx
-          .updateTable("entries")
-          .set({ deleted_at: null })
-          .where("id", "=", entryId)
-          .where("ledger_id", "=", ledgerId)
-          .where("deleted_at", ">=", sql<Date>`now() - interval '5 seconds'`)
-          .returning("id")
-          .executeTakeFirst();
-        if (!row) throw new HTTPException(410, { message: "undo period has expired" });
-        await trx
-          .updateTable("ledgers")
-          .set({
-            last_entry_at: sql<Date>`(select max(occurred_at) from entries where ledger_id = ${ledgerId} and deleted_at is null)`,
-          })
-          .where("id", "=", ledgerId)
-          .execute();
+        await trx.updateTable("entries").set({ deleted_at: null }).where("id", "=", entryId).execute();
+        let systemEntryId: string | null = null;
+        if (sharedExpense) {
+          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: ledgerId,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: actor.name + " restored " + (current.note ?? "an expense"),
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          systemEntryId = systemEntry.id;
+        }
+        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+        return { systemEntryId };
       });
+      if (result.systemEntryId) {
+        await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue expense restore notification failed", err));
+      }
       return c.json({ restored: true }, 200);
     })
     .delete("/:id/entries", validate("param", ledgerParam), async (c) => {
