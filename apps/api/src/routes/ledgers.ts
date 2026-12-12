@@ -405,7 +405,6 @@ export function ledgerRoutes({ db }: AppDeps) {
                 .updateTable("ledger_members")
                 .set({
                   archived_at: null,
-                  cleared_at: new Date(),
                   invite_pending: false,
                 })
                 .where("ledger_id", "=", existing.id)
