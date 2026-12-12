@@ -13,7 +13,7 @@ import {
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { sql, type Kysely } from "kysely";
-import type { z } from "zod";
+import { z } from "zod";
 import type { AppDeps, AppEnv } from "../context";
 import type { DB } from "../db/types";
 import { badRequest, ledgerParam, requireMember, validate } from "../http";
@@ -34,6 +34,9 @@ async function memberBalances(trx: Kysely<DB>, ledgerId: string) {
     .orderBy("p.name")
     .execute();
 }
+
+const groupMemberParam = z.object({ id: z.uuid(), memberId: z.string().min(1) });
+const groupMemberRoleInput = z.object({ role: z.enum(["owner", "member"]) });
 
 const friendBalance = sql<string>`(
   select round(coalesce(
@@ -671,6 +674,134 @@ export function ledgerRoutes({ db }: AppDeps) {
       });
       return c.json({ removed: true }, 200);
     })
+    .patch(
+      "/:id/members/:memberId/role",
+      validate("param", groupMemberParam),
+      validate("json", groupMemberRoleInput),
+      async (c) => {
+        const { id, memberId } = c.req.valid("param");
+        const { role } = c.req.valid("json");
+        const userId = c.get("user").id;
+        const systemEntryId = await db.transaction().execute(async (trx) => {
+          const actor = await requireMember(trx, id, userId);
+          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
+          if (ledger.kind !== "group") throw new HTTPException(400, { message: "member roles are only available for groups" });
+          if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can change roles" });
+          const target = await trx.selectFrom("ledger_members").select(["role"])
+            .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).forUpdate().executeTakeFirst();
+          if (!target) throw new HTTPException(404, { message: "member not found" });
+          if (target.role === "owner" && role === "member") {
+            const admins = await trx.selectFrom("ledger_members").select("profile_id")
+              .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
+            if (admins.length <= 1) throw new HTTPException(409, { message: "the group must keep at least one admin" });
+          }
+          await trx.updateTable("ledger_members").set({ role }).where("ledger_id", "=", id).where("profile_id", "=", memberId).execute();
+          const actorProfile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const targetProfile = await trx.selectFrom("profiles").select("name").where("id", "=", memberId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+            note: actorProfile.name + (role === "owner" ? " made " : " removed admin role from ") + targetProfile.name,
+            created_by: userId, idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+          return systemEntry.id;
+        });
+        await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue role notification failed", err));
+        return c.json({ updated: true }, 200);
+      },
+    )
+    .delete("/:id/members/:memberId", validate("param", groupMemberParam), async (c) => {
+      const { id, memberId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      await db.transaction().execute(async (trx) => {
+        const actor = await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", id).executeTakeFirstOrThrow();
+        if (ledger.kind !== "group") throw new HTTPException(400, { message: "members can only be removed from groups" });
+        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can remove members" });
+        const target = await trx.selectFrom("ledger_members").select(["role"])
+          .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).forUpdate().executeTakeFirst();
+        if (!target) throw new HTTPException(404, { message: "member not found" });
+        const balance = await trx.selectFrom("ledger_balances").select("balance_minor")
+          .where("ledger_id", "=", id).where("profile_id", "=", memberId).executeTakeFirst();
+        if (BigInt(balance?.balance_minor ?? "0") !== 0n) throw new HTTPException(409, { message: "settle this member's balance before removing them" });
+        if (target.role === "owner") {
+          const admins = await trx.selectFrom("ledger_members").select("profile_id")
+            .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
+          if (admins.length <= 1) throw new HTTPException(409, { message: "promote another admin before removing the last admin" });
+        }
+        await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", memberId).execute();
+      });
+      return c.json({ removed: true }, 200);
+    })
+    .post("/:id/leave", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      await db.transaction().execute(async (trx) => {
+        const actor = await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
+        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only group members can leave a group" });
+        const balance = await trx.selectFrom("ledger_balances").select("balance_minor").where("ledger_id", "=", id).where("profile_id", "=", userId).executeTakeFirst();
+        if (BigInt(balance?.balance_minor ?? "0") !== 0n) throw new HTTPException(409, { message: "settle your group balance before leaving" });
+        if (actor.role === "owner") {
+          const admins = await trx.selectFrom("ledger_members").select("profile_id")
+            .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
+          if (admins.length <= 1) {
+            const successor = await trx.selectFrom("ledger_members").select("profile_id")
+              .where("ledger_id", "=", id).where("profile_id", "!=", userId).where("archived_at", "is", null)
+              .orderBy("joined_at", "asc").executeTakeFirst();
+            if (!successor) throw new HTTPException(409, { message: "you cannot leave as the last group member" });
+            await trx.updateTable("ledger_members").set({ role: "owner" }).where("ledger_id", "=", id).where("profile_id", "=", successor.profile_id).execute();
+            if (ledger.owner_id === userId) await trx.updateTable("ledgers").set({ owner_id: successor.profile_id }).where("id", "=", id).execute();
+          }
+        }
+        await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
+      });
+      return c.json({ left: true }, 200);
+    })
+    .delete("/:id/group", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const systemEntryId = await db.transaction().execute(async (trx) => {
+        const actor = await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
+        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only groups can be deleted here" });
+        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can delete a group" });
+        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+        const entry = await trx.insertInto("entries").values({
+          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+          note: profile.name + " deleted the group", created_by: userId, idempotency_key: crypto.randomUUID(),
+        }).returning("id").executeTakeFirstOrThrow();
+        await trx.updateTable("ledgers").set({ archived_at: new Date() }).where("id", "=", id).execute();
+        return entry.id;
+      });
+      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue group deletion notification failed", err));
+      return c.json({ deleted: true }, 200);
+    })
+    .post("/:id/clear-group", validate("param", ledgerParam), validate("json", z.object({ confirmBalanceLoss: z.boolean().default(false) })), async (c) => {
+      const { id } = c.req.valid("param");
+      const { confirmBalanceLoss } = c.req.valid("json");
+      const userId = c.get("user").id;
+      const systemEntryId = await db.transaction().execute(async (trx) => {
+        const actor = await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
+        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only groups can be cleared here" });
+        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can clear group data" });
+        const balances = await trx.selectFrom("ledger_balances").select("balance_minor").where("ledger_id", "=", id).execute();
+        const nonZero = balances.some((row) => BigInt(row.balance_minor ?? "0") !== 0n);
+        if (nonZero && !confirmBalanceLoss) throw new HTTPException(409, { message: "group balances are not zero; explicit balance-loss confirmation is required" });
+        await trx.updateTable("entries").set({ deleted_at: new Date() }).where("ledger_id", "=", id).where("deleted_at", "is", null).execute();
+        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+        const entry = await trx.insertInto("entries").values({
+          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+          note: profile.name + " cleared group data", created_by: userId, idempotency_key: crypto.randomUUID(),
+        }).returning("id").executeTakeFirstOrThrow();
+        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+        return entry.id;
+      });
+      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue group clear notification failed", err));
+      return c.json({ cleared: true }, 200);
+    })
+
     .patch(
       "/:id/group",
       validate("param", ledgerParam),
