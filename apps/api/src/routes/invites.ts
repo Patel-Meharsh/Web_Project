@@ -122,6 +122,12 @@ export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, use
         .executeTakeFirst();
       if (alreadyMember) {
         await trx
+          .updateTable("ledger_members")
+          .set({ invite_pending: false })
+          .where("ledger_id", "=", membership.ledger_id)
+          .where("profile_id", "=", userId)
+          .execute();
+        await trx
           .deleteFrom("ledger_members")
           .where("ledger_id", "=", membership.ledger_id)
           .where("profile_id", "=", placeholder.id)
@@ -129,7 +135,7 @@ export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, use
       } else {
         await trx
           .updateTable("ledger_members")
-          .set({ profile_id: userId })
+          .set({ profile_id: userId, invite_pending: false })
           .where("ledger_id", "=", membership.ledger_id)
           .where("profile_id", "=", placeholder.id)
           .execute();
