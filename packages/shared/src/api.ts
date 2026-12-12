@@ -139,6 +139,7 @@ export const ledgerListItem = z.object({
   monthlyBudgetMinor: minorAmount.nullable().optional(),
   currency: currencyCode,
   muted: z.boolean(),
+  pendingInvite: z.boolean().default(false),
   lastEntryAt: timestamp.nullable(),
   unreadCount: z.number().int().nonnegative(),
   myBalance: minorAmount,
