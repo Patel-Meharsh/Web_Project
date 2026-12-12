@@ -573,14 +573,26 @@ export function ledgerRoutes({ db }: AppDeps) {
       const userId = c.get("user").id;
       await db.transaction().execute(async (trx) => {
         await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", id).forUpdate().executeTakeFirst();
-        if (!ledger || ledger.kind !== "friend") throw new HTTPException(400, { message: "only a friend conversation can be removed" });
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select("kind")
+          .where("id", "=", id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!ledger || ledger.kind !== "friend") {
+          throw new HTTPException(400, { message: "only a friend conversation can be removed" });
+        }
         await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
-        await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
+        await trx
+          .updateTable("ledger_members")
+          .set({ archived_at: new Date() })
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", userId)
+          .execute();
       });
       return c.json({ removed: true }, 200);
     })
-    .get("/:id", validate("param", ledgerParam), async (c) => {
+        .get("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
       const ledger = await db.transaction().execute(async (trx) => {
