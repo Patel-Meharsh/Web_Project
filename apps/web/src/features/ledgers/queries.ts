@@ -69,7 +69,7 @@ export function useUpdateGroup() {
       input,
     }: {
       id: string;
-      input: import("@cashflow/shared").UpdateGroupInput;
+      input: UpdateGroupInput;
     }) => api.ledgers.updateGroup(id, input),
     onSuccess: (ledger) => {
       queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
