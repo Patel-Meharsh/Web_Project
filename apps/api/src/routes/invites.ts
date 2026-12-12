@@ -199,6 +199,13 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             ])
             .execute();
         }
+        await trx
+          .updateTable("ledger_members")
+          .set({ invite_pending: true })
+          .where("ledger_id", "=", created.id)
+          .where("profile_id", "=", inviteeId)
+          .where("archived_at", "is", null)
+          .execute();
         const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
           byte.toString(16).padStart(2, "0"),
         ).join("");
