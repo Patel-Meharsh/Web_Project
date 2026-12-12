@@ -24,11 +24,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Temporarily format mock API
-        run: pnpm exec prettier --write apps/web/src/shared/api/mock/index.ts
-      - name: Capture formatted mock API
-        run: |
-          node -e 'const fs = require("fs"); console.log("MOCKSOURCE_BEGIN"); console.log(fs.readFileSync("apps/web/src/shared/api/mock/index.ts").toString("base64")); console.log("MOCKSOURCE_END");'
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint

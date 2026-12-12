@@ -7,7 +7,6 @@ import {
   minorAmount,
   MAX_ATTACHMENT_SIZE_BYTES,
   recurringSchedule,
-  createInviteInput,
 } from "./schemas";
 
 /*

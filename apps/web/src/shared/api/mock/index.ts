@@ -49,7 +49,10 @@ export function createMockApi({
   let defaultCurrency = "INR";
   const recurring = new Map<string, RecurringRule>();
   const savedContacts = new Set<string>();
-  const mockInvites = new Map<string, { ledgerId: string; phone: string | null; name: string | null; expiresAt: string }>();
+  const mockInvites = new Map<
+    string,
+    { ledgerId: string; phone: string | null; name: string | null; expiresAt: string }
+  >();
   const deletedEntries = new Map<string, { entry: Entry; deletedAt: string }>();
   const clearedEntries = new Map<string, { entries: Entry[]; deletedAt: string }>();
   let seq = Math.max(0, ...[...db.entries.values()].flat().map((e) => Number(e.seq)));
@@ -398,28 +401,46 @@ export function createMockApi({
           const shared = [...db.ledgers.values()].some(
             (ledger) => ledger.memberIds.includes(db.me.id) && ledger.memberIds.includes(person.id),
           );
-          return shared && (person.name.toLowerCase().includes(needle) || (person.phone ?? "").includes(query));
+          return (
+            shared &&
+            (person.name.toLowerCase().includes(needle) || (person.phone ?? "").includes(query))
+          );
         });
-        return wait(results.map((person) => ({
-          id: person.id,
-          name: person.name,
-          avatarUrl: person.avatarUrl,
-          phone: savedContacts.has(person.id) ? person.phone : person.phone ? "••••" + person.phone.slice(-4) : null,
-          isContact: savedContacts.has(person.id),
-        })));
+        return wait(
+          results.map((person) => ({
+            id: person.id,
+            name: person.name,
+            avatarUrl: person.avatarUrl,
+            phone: savedContacts.has(person.id)
+              ? person.phone
+              : person.phone
+                ? "••••" + person.phone.slice(-4)
+                : null,
+            isContact: savedContacts.has(person.id),
+          })),
+        );
       },
       async get(profileId) {
         requireSession();
         const person = db.people.get(profileId);
         if (!person) throw new ApiError(404, "Person not found");
         const sharedGroups = [...db.ledgers.values()]
-          .filter((ledger) => ledger.kind === "group" && ledger.memberIds.includes(db.me.id) && ledger.memberIds.includes(profileId))
+          .filter(
+            (ledger) =>
+              ledger.kind === "group" &&
+              ledger.memberIds.includes(db.me.id) &&
+              ledger.memberIds.includes(profileId),
+          )
           .map((ledger) => ({ id: ledger.id, name: ledger.name }));
         return wait({
           id: person.id,
           name: person.name,
           avatarUrl: person.avatarUrl,
-          phone: savedContacts.has(person.id) ? person.phone : person.phone ? "••••" + person.phone.slice(-4) : null,
+          phone: savedContacts.has(person.id)
+            ? person.phone
+            : person.phone
+              ? "••••" + person.phone.slice(-4)
+              : null,
           isContact: savedContacts.has(person.id),
           sharedGroups,
         });
@@ -435,16 +456,23 @@ export function createMockApi({
       async create(ledgerId, input = {}) {
         requireSession();
         const ledger = ledgerOf(ledgerId);
-        if (ledger.kind === "category") throw new ApiError(400, "Personal ledgers cannot be invited to");
+        if (ledger.kind === "category")
+          throw new ApiError(400, "Personal ledgers cannot be invited to");
         const code = crypto.randomUUID().replace(/-/g, "");
         const expiresAt = new Date(Date.now() + 14 * 86400000).toISOString();
-        mockInvites.set(code, { ledgerId, phone: input.phone ?? null, name: input.name ?? null, expiresAt });
+        mockInvites.set(code, {
+          ledgerId,
+          phone: input.phone ?? null,
+          name: input.name ?? null,
+          expiresAt,
+        });
         return wait({ code, expiresAt, ledgerId, url: window.location.origin + "/invite/" + code });
       },
       async get(code) {
         requireSession();
         const invite = mockInvites.get(code);
-        if (!invite || new Date(invite.expiresAt) <= new Date()) throw new ApiError(404, "Invite unavailable");
+        if (!invite || new Date(invite.expiresAt) <= new Date())
+          throw new ApiError(404, "Invite unavailable");
         const ledger = ledgerOf(invite.ledgerId);
         return wait({
           code,
@@ -459,7 +487,8 @@ export function createMockApi({
       async accept(code) {
         requireSession();
         const invite = mockInvites.get(code);
-        if (!invite || new Date(invite.expiresAt) <= new Date()) throw new ApiError(404, "Invite unavailable");
+        if (!invite || new Date(invite.expiresAt) <= new Date())
+          throw new ApiError(404, "Invite unavailable");
         const ledger = ledgerOf(invite.ledgerId);
         if (!ledger.memberIds.includes(db.me.id)) ledger.memberIds.push(db.me.id);
         mockInvites.delete(code);
