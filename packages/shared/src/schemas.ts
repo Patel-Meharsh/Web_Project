@@ -70,7 +70,7 @@ export const createEntryInput = z
 export const updateGroupInput = z.object({
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().max(200).nullable(),
-  monthlyBudgetMinor: z.string().regex(/^\\d+$/).nullable(),
+  monthlyBudgetMinor: z.string().regex(/^\d+$/).nullable(),
   icon: z.string().max(32).nullable(),
   color: z.string().max(32).nullable(),
 });
