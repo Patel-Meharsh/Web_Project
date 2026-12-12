@@ -42,6 +42,7 @@ export function contactRoutes({ db }: AppDeps) {
           where shared_ledger.archived_at is null
             and mine.profile_id = ${userId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
+            and theirs.invite_pending = false and p.is_placeholder = false
         )`,
         )
         .where(
@@ -80,6 +81,7 @@ export function contactRoutes({ db }: AppDeps) {
           where shared_ledger.archived_at is null
             and mine.profile_id = ${ownerId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
+            and theirs.invite_pending = false and p.is_placeholder = false
         )`,
         )
         .executeTakeFirst();
@@ -127,6 +129,7 @@ export function contactRoutes({ db }: AppDeps) {
           where shared_ledger.archived_at is null
             and mine.profile_id = ${ownerId} and theirs.profile_id = p.id
             and mine.archived_at is null and theirs.archived_at is null
+            and theirs.invite_pending = false and p.is_placeholder = false
         )`,
         )
         .executeTakeFirst();
