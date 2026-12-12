@@ -219,6 +219,8 @@ function ThreadHeader({
 }) {
   const isDesktop = useIsDesktop();
   const api = useApi();
+  const navigate = useNavigate();
+  const isGroupAdmin = ledger.members.find((member) => member.id === myId)?.role === "owner";
   const queryClient = useQueryClient();
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
@@ -303,11 +305,11 @@ function ThreadHeader({
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {ledger.kind === "category" && (
+        {ledger.kind !== "category" && (
           <Button
             variant="ghost"
             size="icon-lg"
-            aria-label="Search transactions"
+            aria-label="Search messages"
             onClick={onSearch}
             className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary focus-visible:bg-primary/15 focus-visible:text-primary active:bg-primary/20"
           >
@@ -381,6 +383,19 @@ function ThreadHeader({
               sideOffset={8}
               className="w-max min-w-[208px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-menu"
             >
+              {ledger.kind === "group" && (
+                <DropdownMenuItem onClick={() => void navigate({ to: "/l/$ledgerId/balances", params: { ledgerId: ledger.id } })} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                  <span className="size-4" /> Summary
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={onSearch} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                <SearchIcon className="size-4 shrink-0" /> Search
+              </DropdownMenuItem>
+              {ledger.kind === "group" && (
+                <DropdownMenuItem onClick={() => setGroupInfoOpen(true)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                  <InfoIcon className="size-4 shrink-0" /> Group info
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 onClick={() => void createAndShareInvite(inviteInput)}
                 className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
@@ -388,7 +403,7 @@ function ThreadHeader({
                 <Share2Icon className="size-4 shrink-0" />
                 Share invite
               </DropdownMenuItem>
-              {ledger.kind === "group" && (
+              {ledger.kind === "group" && isGroupAdmin && (
                 <DropdownMenuItem
                   onClick={() => setAddMemberOpen(true)}
                   className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
