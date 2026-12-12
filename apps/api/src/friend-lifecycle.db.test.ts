@@ -256,5 +256,20 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
 
     expect((await request("/api/ledgers/" + ledgerId, "GET", alice)).status).toBe(404);
     expect((await request("/api/ledgers/" + ledgerId, "GET", bob)).status).toBe(200);
+
+    const bobRemoved = await request("/api/ledgers/" + ledgerId + "/friend", "DELETE", bob);
+    expect(bobRemoved.status).toBe(200);
+    const reopened = await app.request("/api/ledgers", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ kind: "friend", name: "Bob", currency: "INR", memberIds: [bob] }),
+    });
+    expect(reopened.status).toBe(201);
+    const reopenedBody = (await reopened.json()) as { ledger: { id: string } };
+    expect(reopenedBody.ledger.id).toBe(ledgerId);
+    expect((await request("/api/ledgers/" + ledgerId, "GET", bob)).status).toBe(404);
+    const aliceList = await app.request("/api/ledgers", { headers: as(alice) });
+    const aliceLedgers = (await aliceList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
+    expect(aliceLedgers.ledgers.find((ledger) => ledger.id === ledgerId)?.pendingInvite).toBe(true);
   });
 });
