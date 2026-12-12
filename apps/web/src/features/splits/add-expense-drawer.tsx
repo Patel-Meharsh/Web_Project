@@ -40,19 +40,23 @@ const MODES: { value: SplitMode; label: string }[] = [
   { value: "equal", label: "Equally" },
   { value: "exact", label: "Exact" },
   { value: "shares", label: "Shares" },
+  { value: "percent", label: "%" },
 ];
 
 const formSchema = z.object({
   amount: z.string(),
   note: z.string().trim().min(1, "What was it for?").max(2000),
   paidBy: z.string(),
-  mode: z.enum(["equal", "exact", "shares"]),
+  mode: z.enum(["equal", "exact", "shares", "percent"]),
+  occurredAt: z.string().min(1),
+  categoryTag: z.string().max(40),
   participants: z.array(
     z.object({
       userId: z.string(),
       included: z.boolean(),
       exact: z.string(),
       shares: z.number().int().min(0).max(99),
+      percent: z.number().int().min(0).max(100),
     }),
   ),
 });
@@ -62,6 +66,10 @@ type FormValues = z.infer<typeof formSchema>;
 const fieldClass =
   "h-12.5 rounded-input border-none bg-surface-raised text-base dark:bg-surface-raised";
 const sectionLabel = "text-sm font-bold";
+const localDateTime = () => {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 export function AddExpenseDrawer({
   open,
@@ -92,6 +100,8 @@ export function AddExpenseDrawer({
       note: "",
       paidBy: myId,
       mode: "equal",
+      occurredAt: localDateTime(),
+      categoryTag: "",
       participants: [],
     },
   });
@@ -104,7 +114,9 @@ export function AddExpenseDrawer({
       note: "",
       paidBy: myId,
       mode: "equal",
-      participants: members.map((m) => ({ userId: m.id, included: true, exact: "", shares: 1 })),
+      occurredAt: localDateTime(),
+      categoryTag: "",
+      participants: members.map((m) => ({ userId: m.id, included: true, exact: "", shares: 1, percent: 0 })),
     });
   }, [open, members, myId, form]);
 
@@ -124,8 +136,9 @@ export function AddExpenseDrawer({
         kind: "expense",
         amount: amount.toString(),
         currency,
-        occurredAt: new Date().toISOString(),
+        occurredAt: new Date(values.occurredAt).toISOString(),
         note: values.note,
+        categoryTag: values.categoryTag.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
         shares: buildShares(values.paidBy, amount, split.owed),
         attachmentIds: attachments.map((a) => a.id),
@@ -163,6 +176,10 @@ export function AddExpenseDrawer({
         return split.remaining > 0n
           ? `${money.format(split.remaining, currency)} left to assign`
           : `${money.format(-split.remaining, currency)} over the total`;
+      case "invalid-percent":
+        return "Use whole percentages from 0 to 100";
+      case "percent-mismatch":
+        return `Percentages must total 100% (${participants.filter((p) => p.included).reduce((sum, p) => sum + p.percent, 0)}% assigned)`;
       case null:
         return `${money.format(amount ?? 0n, currency)} between ${split.owed.size}`;
     }
@@ -231,6 +248,16 @@ export function AddExpenseDrawer({
               </div>
               {amountInvalid && <FieldError>Enter a valid amount, up to 2 decimals.</FieldError>}
 
+              <div className="grid grid-cols-2 gap-2">
+                <Field>
+                  <FieldLabel htmlFor="expense-date">Date and time</FieldLabel>
+                  <Input id="expense-date" type="datetime-local" className={fieldClass} {...form.register("occurredAt")} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="expense-category-tag">Category tag (optional)</FieldLabel>
+                  <Input id="expense-category-tag" maxLength={40} placeholder="e.g. Food" className={fieldClass} {...form.register("categoryTag")} />
+                </Field>
+              </div>
               <Field data-invalid={!!form.formState.errors.note || undefined}>
                 <FieldLabel htmlFor="expense-note" className="sr-only">
                   Description
@@ -369,6 +396,21 @@ export function AddExpenseDrawer({
                               className="tabular"
                               {...form.register(`participants.${index}.exact`)}
                             />
+                          </InputGroup>
+                        )}
+                        {mode === "percent" && (
+                          <InputGroup className="w-28">
+                            <InputGroupInput
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={100}
+                              step={1}
+                              aria-label={`Percentage for ${name}`}
+                              className="tabular text-right"
+                              {...form.register(`participants.${index}.percent`, { valueAsNumber: true })}
+                            />
+                            <InputGroupAddon align="inline-end"><InputGroupText>%</InputGroupText></InputGroupAddon>
                           </InputGroup>
                         )}
                         {mode === "shares" && (
