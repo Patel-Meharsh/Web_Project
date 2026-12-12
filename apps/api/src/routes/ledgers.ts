@@ -175,7 +175,7 @@ async function ledgerDetailOf(
   return {
     id: ledger.id,
     kind: ledger.kind,
-    name: ledger.name,
+    name: ledger.kind === "friend" ? (counterpart?.name ?? ledger.name) : ledger.name,
     icon: ledger.icon,
     color: ledger.color,
     categoryType: ledger.category_type,
@@ -282,7 +282,19 @@ export function ledgerRoutes({ db }: AppDeps) {
         .select([
           "l.id",
           "l.kind",
-          "l.name",
+          sql<string>`case
+            when l.kind = 'friend' then coalesce((
+              select friend_profile.name
+              from ledger_members friend_member
+              inner join profiles friend_profile on friend_profile.id = friend_member.profile_id
+              where friend_member.ledger_id = l.id
+                and friend_member.profile_id <> m.profile_id
+                and friend_member.archived_at is null
+              order by friend_member.joined_at
+              limit 1
+            ), l.name)
+            else l.name
+          end`.as("name"),
           "l.icon",
           "l.color",
           "l.category_type",
