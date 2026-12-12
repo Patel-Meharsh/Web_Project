@@ -289,6 +289,8 @@ export const inviteOutput = z.object({
     ledgerId: z.string(),
     ledgerName: z.string(),
     ledgerKind: ledgerKind,
+    ledgerIcon: z.string().nullable(),
+    memberCount: z.number().int().nonnegative(),
     inviterName: z.string(),
     inviteeName: z.string().nullable(),
     expiresAt: timestamp,
