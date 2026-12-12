@@ -7,6 +7,7 @@ import {
   createPlaceholderInviteOutput,
   inviteOutput,
   createEntryOutput,
+  entryHistoryOutput,
   updateEntryOutput,
   entriesPage,
   ledgerBalances,
@@ -167,6 +168,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         );
         return { ...result.entry, budgetAlerts: result.budgetAlerts };
       },
+      history: async (ledgerId, entryId) =>
+        (await read(entryHistoryOutput, api.ledgers[":id"].entries[":entryId"].history.$get({ param: { id: ledgerId, entryId } }))).revisions,
       update: async (ledgerId, entryId, input) => {
         const result = await read(
           updateEntryOutput,
