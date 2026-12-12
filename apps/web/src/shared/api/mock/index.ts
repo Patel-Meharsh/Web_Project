@@ -69,7 +69,12 @@ export function createMockApi({
   const createMockInvite = async (ledgerId: string, input: { phone?: string; name?: string }) => {
     const code = crypto.randomUUID().replace(/-/g, "");
     const expiresAt = new Date(Date.now() + 14 * 86400000).toISOString();
-    mockInvites.set(code, { ledgerId, phone: input.phone ?? null, name: input.name ?? null, expiresAt });
+    mockInvites.set(code, {
+      ledgerId,
+      phone: input.phone ?? null,
+      name: input.name ?? null,
+      expiresAt,
+    });
     return { code, expiresAt, ledgerId, url: window.location.origin + "/invite/" + code };
   };
   const ledgerOf = (ledgerId: string) => {

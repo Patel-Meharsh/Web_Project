@@ -279,7 +279,6 @@ export type ContactSearchPerson = z.output<typeof contactSearchOutput>["people"]
 export type ContactPreview = z.output<typeof contactPreviewOutput>["profile"];
 export type InviteDetails = z.output<typeof inviteOutput>["invite"];
 
-
 export const createPlaceholderInviteOutput = z.object({
   ledgerId: z.string(),
   code: z.string(),
