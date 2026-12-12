@@ -169,27 +169,35 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
       const input = c.req.valid("json");
       const userId = c.get("user").id;
       const result = await db.transaction().execute(async (trx) => {
-        const created = await trx
-          .insertInto("ledgers")
-          .values({
-            kind: "friend",
-            name: input.name,
-            currency: input.currency,
-            owner_id: userId,
-          })
-          .returning("id")
-          .executeTakeFirstOrThrow();
         const inviteeId = await inviteeProfile(trx, input.phone, input.name);
         if (inviteeId === userId) {
           throw new HTTPException(400, { message: "you cannot invite your own phone number" });
         }
-        await trx
-          .insertInto("ledger_members")
-          .values([
-            { ledger_id: created.id, profile_id: userId, role: "owner" },
-            { ledger_id: created.id, profile_id: inviteeId, role: "member" },
-          ])
-          .execute();
+        const existing = await trx
+          .selectFrom("ledgers as l")
+          .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
+          .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
+          .select("l.id")
+          .where("l.kind", "=", "friend")
+          .where("l.owner_id", "=", userId)
+          .where("l.archived_at", "is", null)
+          .where("mine.profile_id", "=", userId)
+          .where("other.profile_id", "=", inviteeId)
+          .executeTakeFirst();
+        const created = existing ?? await trx
+          .insertInto("ledgers")
+          .values({ kind: "friend", name: input.name, currency: input.currency, owner_id: userId })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        if (!existing) {
+          await trx
+            .insertInto("ledger_members")
+            .values([
+              { ledger_id: created.id, profile_id: userId, role: "owner" },
+              { ledger_id: created.id, profile_id: inviteeId, role: "member" },
+            ])
+            .execute();
+        }
         const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
           byte.toString(16).padStart(2, "0"),
         ).join("");
