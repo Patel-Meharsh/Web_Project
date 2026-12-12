@@ -114,7 +114,7 @@ async function ledgerDetailOf(
         "l.category_type",
         "l.description",
         "l.monthly_budget_minor",
-        sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null), 0)::text`.as("budget_spent_minor"),
+        sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as("budget_spent_minor"),
         "l.currency",
         "l.created_at",
         "m.muted",
@@ -314,7 +314,7 @@ export function ledgerRoutes({ db }: AppDeps) {
           >`case when exists (select 1 from category_budget_history h where h.ledger_id = l.id) then (select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1) else l.monthly_budget_minor::text end`.as(
             "monthly_budget_minor",
           ),
-          sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null), 0)::text`.as("budget_spent_minor"),
+          sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as("budget_spent_minor"),
           "l.currency",
           "last.occurred_at as last_entry_at",
           "m.muted",
