@@ -457,7 +457,10 @@ export function createMockApi({
         const requested = new Set(phones.map(normalize));
         return wait(
           [...db.people.values()]
-            .filter((person) => person.id !== db.me.id && person.phone && requested.has(normalize(person.phone)))
+            .filter(
+              (person) =>
+                person.id !== db.me.id && person.phone && requested.has(normalize(person.phone)),
+            )
             .map((person) => ({
               id: person.id,
               name: person.name,
