@@ -267,7 +267,12 @@ export function ledgerRoutes({ db }: AppDeps) {
               ])
               .whereRef("e.ledger_id", "=", "l.id")
               .where("e.deleted_at", "is", null)
-              .where((eb) => eb.or([eb("m.cleared_at", "is", null), eb("e.created_at", ">", sql.ref("m.cleared_at"))]))
+              .where((eb) =>
+                eb.or([
+                  eb("m.cleared_at", "is", null),
+                  eb("e.created_at", ">", sql.ref("m.cleared_at")),
+                ]),
+              )
               .orderBy("e.occurred_at", "desc")
               .orderBy("e.seq", "desc")
               .limit(1)
