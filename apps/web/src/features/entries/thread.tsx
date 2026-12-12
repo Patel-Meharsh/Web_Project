@@ -375,432 +375,432 @@ function ThreadHeader({
             <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
           </span>
         ))}
-      </div>
-    )}
-  </header>
-);
+        </div>
+      )}
+    </header>
+  );
 }
 
 function ThreadSkeleton() {
-return (
-  <div className="flex flex-1 flex-col justify-end gap-3 bg-thread p-4" aria-busy>
-    {[48, 64, 40, 56, 52].map((w, i) => (
-      <Skeleton
-        key={i}
-        className={i % 2 ? "h-14 self-end rounded-bubble" : "h-14 rounded-bubble"}
-        style={{ width: `${w}%` }}
-      />
-    ))}
-  </div>
-);
+  return (
+    <div className="flex flex-1 flex-col justify-end gap-3 bg-thread p-4" aria-busy>
+      {[48, 64, 40, 56, 52].map((w, i) => (
+        <Skeleton
+          key={i}
+          className={i % 2 ? "h-14 self-end rounded-bubble" : "h-14 rounded-bubble"}
+          style={{ width: `${w}%` }}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function Thread({ ledgerId }: { ledgerId: string }) {
-const myId = useMyId();
-const api = useApi();
-const queryClient = useQueryClient();
-const ledger = useLedger(ledgerId);
-const entries = useEntries(ledgerId);
-const createEntry = useCreateEntry(ledgerId);
-const updateEntry = useUpdateEntry(ledgerId);
-const deleteEntry = useDeleteEntry(ledgerId);
-const clearEntries = useClearEntries(ledgerId);
-const archiveCategory = useArchiveCategory();
-const restoreCategory = useRestoreCategory();
-const navigate = useNavigate();
-const pending = usePendingEntryIds(ledgerId);
-const upload = useUploadAttachment(ledgerId);
-const markRead = useMarkRead();
-const virtuoso = useRef<VirtuosoHandle>(null);
-const [expenseOpen, setExpenseOpen] = useState(false);
-const [showJumpToLatest, setShowJumpToLatest] = useState(false);
-const [categoryEditOpen, setCategoryEditOpen] = useState(false);
-const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
-const [editAmount, setEditAmount] = useState("");
-const [editNote, setEditNote] = useState("");
-const [editOccurredAt, setEditOccurredAt] = useState("");
-const [searchOpen, setSearchOpen] = useState(false);
-const [searchQuery, setSearchQuery] = useState("");
-
-const { mutate: markReadMutate } = markRead;
-useEffect(() => {
-  markReadMutate(ledgerId);
-}, [ledgerId, markReadMutate]);
-
-const rows = useMemo(() => {
-  const all = entries.data ?? [];
-  if (!searchQuery.trim()) return buildThreadRows(all);
-  const query = searchQuery.trim().toLocaleLowerCase();
-  const filtered = all.filter((entry) => {
-    const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
-    const amountMatch =
-      entry.amount > 0n &&
-      (money
-        .toNumber(entry.amount, ledger.data?.currency ?? "INR")
-        .toLocaleString("en-IN")
-        .includes(query) ||
-        money
+  const myId = useMyId();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const ledger = useLedger(ledgerId);
+  const entries = useEntries(ledgerId);
+  const createEntry = useCreateEntry(ledgerId);
+  const updateEntry = useUpdateEntry(ledgerId);
+  const deleteEntry = useDeleteEntry(ledgerId);
+  const clearEntries = useClearEntries(ledgerId);
+  const archiveCategory = useArchiveCategory();
+  const restoreCategory = useRestoreCategory();
+  const navigate = useNavigate();
+  const pending = usePendingEntryIds(ledgerId);
+  const upload = useUploadAttachment(ledgerId);
+  const markRead = useMarkRead();
+  const virtuoso = useRef<VirtuosoHandle>(null);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [categoryEditOpen, setCategoryEditOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editOccurredAt, setEditOccurredAt] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  const { mutate: markReadMutate } = markRead;
+  useEffect(() => {
+    markReadMutate(ledgerId);
+  }, [ledgerId, markReadMutate]);
+  
+  const rows = useMemo(() => {
+    const all = entries.data ?? [];
+    if (!searchQuery.trim()) return buildThreadRows(all);
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const filtered = all.filter((entry) => {
+      const noteMatch = (entry.note ?? "").toLocaleLowerCase().includes(query);
+      const amountMatch =
+        entry.amount > 0n &&
+        (money
           .toNumber(entry.amount, ledger.data?.currency ?? "INR")
-          .toString()
-          .includes(query));
-    return noteMatch || amountMatch;
-  });
-  return buildThreadRows(filtered);
-}, [entries.data, searchQuery, ledger.data?.currency]);
-
-const send = (input: CreateEntryInput, attachments: Attachment[]) => {
-  haptic("light");
-  createEntry.mutate({ input, attachments, createdBy: myId });
-  requestAnimationFrame(() =>
-    virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
-  );
-};
-
-if (ledger.isError) {
-  const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
+          .toLocaleString("en-IN")
+          .includes(query) ||
+          money
+            .toNumber(entry.amount, ledger.data?.currency ?? "INR")
+            .toString()
+            .includes(query));
+      return noteMatch || amountMatch;
+    });
+    return buildThreadRows(filtered);
+  }, [entries.data, searchQuery, ledger.data?.currency]);
+  
+  const send = (input: CreateEntryInput, attachments: Attachment[]) => {
+    haptic("light");
+    createEntry.mutate({ input, attachments, createdBy: myId });
+    requestAnimationFrame(() =>
+      virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
+    );
+  };
+  
+  if (ledger.isError) {
+    const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
+    return (
+      <ErrorState
+        title={notFound ? "Ledger not found" : "Couldn't load this ledger"}
+        description={
+          notFound
+            ? "It may have been deleted, or you're not a member."
+            : "Check your connection and try again."
+        }
+        onRetry={notFound ? undefined : () => void ledger.refetch()}
+      />
+    );
+  }
+  
+  if (!ledger.data) return <ThreadSkeleton />;
+  
+  const layout = ledger.data.kind === "category" ? "transactions" : "chat";
+  
   return (
-    <ErrorState
-      title={notFound ? "Ledger not found" : "Couldn't load this ledger"}
-      description={
-        notFound
-          ? "It may have been deleted, or you're not a member."
-          : "Check your connection and try again."
-      }
-      onRetry={notFound ? undefined : () => void ledger.refetch()}
-    />
-  );
-}
-
-if (!ledger.data) return <ThreadSkeleton />;
-
-const layout = ledger.data.kind === "category" ? "transactions" : "chat";
-
-return (
-  <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
-    <ThreadHeader
-      ledger={ledger.data}
-      myId={myId}
-      onSearch={async () => {
-        if (!searchOpen) {
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
+      <ThreadHeader
+        ledger={ledger.data}
+        myId={myId}
+        onSearch={async () => {
+          if (!searchOpen) {
+            let page = entries;
+            while (page.hasNextPage && !page.isFetchingNextPage) {
+              page = await page.fetchNextPage();
+              if (page.isFetchNextPageError) break;
+            }
+          }
+          setSearchOpen((open) => !open);
+          setSearchQuery("");
+        }}
+        onClearConversation={async () => {
+          if (
+            !window.confirm(
+              "Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.",
+            )
+          )
+            return;
+          try {
+            await api.entries.clearChat(ledgerId);
+            await Promise.all([entries.refetch(), ledger.refetch()]);
+            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+            toast.success("Conversation cleared for you");
+          } catch (error) {
+            toast.error(
+              error instanceof Error ? error.message : "Could not clear conversation",
+            );
+          }
+        }}
+        onRemoveFriend={async () => {
+          if (
+            !window.confirm(
+              "Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.",
+            )
+          )
+            return;
+          try {
+            await api.ledgers.removeFriend(ledgerId);
+            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+            toast.success("Friend removed. Shared history was preserved.");
+            void navigate({ to: "/splitshare" });
+          } catch (error) {
+            toast.error(
+              error instanceof Error ? error.message : "Could not remove friend",
+            );
+          }
+        }}
+        onClearTransactions={async () => {
           let page = entries;
           while (page.hasNextPage && !page.isFetchingNextPage) {
             page = await page.fetchNextPage();
-            if (page.isFetchNextPageError) break;
+            if (page.isFetchNextPageError) {
+              toast.error("Could not load all transactions");
+              return;
+            }
           }
-        }
-        setSearchOpen((open) => !open);
-        setSearchQuery("");
-      }}
-      onClearConversation={async () => {
-        if (
-          !window.confirm(
-            "Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.",
-          )
-        )
-          return;
-        try {
-          await api.entries.clearChat(ledgerId);
-          await Promise.all([entries.refetch(), ledger.refetch()]);
-          await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
-          toast.success("Conversation cleared for you");
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : "Could not clear conversation",
-          );
-        }
-      }}
-      onRemoveFriend={async () => {
-        if (
-          !window.confirm(
-            "Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.",
-          )
-        )
-          return;
-        try {
-          await api.ledgers.removeFriend(ledgerId);
-          await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
-          toast.success("Friend removed. Shared history was preserved.");
-          void navigate({ to: "/splitshare" });
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : "Could not remove friend",
-          );
-        }
-      }}
-      onClearTransactions={async () => {
-        let page = entries;
-        while (page.hasNextPage && !page.isFetchingNextPage) {
-          page = await page.fetchNextPage();
-          if (page.isFetchNextPageError) {
-            toast.error("Could not load all transactions");
+          const count = page.data?.length ?? 0;
+          if (!count) {
+            toast.info("There are no transactions to clear");
             return;
           }
-        }
-        const count = page.data?.length ?? 0;
-        if (!count) {
-          toast.info("There are no transactions to clear");
-          return;
-        }
-        if (
-          !window.confirm(
-            `Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`,
+          if (
+            !window.confirm(
+              `Clear all ${count} transactions in ${ledger.data?.name}? You can undo for 5 seconds.`,
+            )
           )
-        )
-          return;
-        clearEntries.mutate();
-      }}
-      onEditCategory={() => setCategoryEditOpen(true)}
-      onDeleteCategory={async () => {
-        if (
-          !window.confirm(
-            "Delete this category? Transactions will be kept. You can undo for 5 seconds.",
+            return;
+          clearEntries.mutate();
+        }}
+        onEditCategory={() => setCategoryEditOpen(true)}
+        onDeleteCategory={async () => {
+          if (
+            !window.confirm(
+              "Delete this category? Transactions will be kept. You can undo for 5 seconds.",
+            )
           )
-        )
-          return;
-        try {
-          const result = await archiveCategory.mutateAsync(ledgerId);
-          toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", {
-            duration: 5000,
-            action: {
-              label: "Undo",
-              onClick: () => {
-                void restoreCategory.mutateAsync(ledgerId);
+            return;
+          try {
+            const result = await archiveCategory.mutateAsync(ledgerId);
+            toast.success(result.name + " deleted · " + result.entryCount + " transactions kept", {
+              duration: 5000,
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  void restoreCategory.mutateAsync(ledgerId);
+                },
               },
-            },
-          });
-          void navigate({ to: "/" });
-        } catch (error) {
-          toast.error(error instanceof Error ? error.message : "Could not delete category");
-        }
-      }}
-    />
-    {searchOpen && (
-      <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2">
-        <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-        <Input
-          autoFocus
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search notes or amounts…"
-          aria-label="Search transactions"
-          className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
-        />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Close search"
-          onClick={() => {
-            setSearchOpen(false);
-            setSearchQuery("");
+            });
+            void navigate({ to: "/" });
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not delete category");
+          }
+        }}
+      />
+      {searchOpen && (
+        <div className="flex items-center gap-2 border-b border-border/70 bg-surface px-4 py-2">
+          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+          <Input
+            autoFocus
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search notes or amounts…"
+            aria-label="Search transactions"
+            className="h-9 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close search"
+            onClick={() => {
+              setSearchOpen(false);
+              setSearchQuery("");
+            }}
+          >
+            <XIcon className="size-4" />
+          </Button>
+        </div>
+      )}
+  
+      <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
+        {entries.isPending ? (
+          <ThreadSkeleton />
+        ) : entries.isError ? (
+          <ErrorState
+            title="Couldn't load messages"
+            description="Your ledger is safe. Check your connection and try again."
+            onRetry={() => void entries.refetch()}
+          />
+        ) : rows.length === 0 ? (
+          <Empty className="flex-1">
+            <EmptyHeader>
+              <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
+              <EmptyDescription>
+                {ledger.data.kind === "category"
+                  ? searchQuery.trim()
+                    ? "Try another note or amount."
+                    : "Add money in or out below."
+                  : "Add an expense to start splitting."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <Virtuoso
+            ref={virtuoso}
+            className="flex-1 overscroll-contain"
+            data={rows}
+            firstItemIndex={FIRST_INDEX - rows.length}
+            initialTopMostItemIndex={{ index: "LAST", align: "end" }}
+            alignToBottom
+            followOutput={(atBottom) => (atBottom ? "smooth" : false)}
+            atBottomStateChange={(atBottom) => setShowJumpToLatest(!atBottom)}
+            increaseViewportBy={{ top: 600, bottom: 200 }}
+            startReached={() => {
+              if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
+            }}
+            computeItemKey={(_, row) => row.id}
+            components={{
+              Header: () =>
+                entries.isFetchingNextPage ? (
+                  <div className="flex justify-center py-3">
+                    <Spinner />
+                  </div>
+                ) : (
+                  <div className="h-3" />
+                ),
+              Footer: () => <div className="h-3" />,
+            }}
+            itemContent={(_, row) =>
+              row.type === "date" ? (
+                <Marker className="justify-center px-4 pt-4 pb-1">
+                  <MarkerContent className="rounded-lg bg-background/90 px-3 py-1 text-xs font-medium shadow-xs">
+                    {formatDateDivider(row.date)}
+                  </MarkerContent>
+                </Marker>
+              ) : (
+                <EntryBubble
+                  entry={row.entry}
+                  myId={myId}
+                  members={ledger.data.members}
+                  layout={layout}
+                  firstOfRun={row.firstOfRun}
+                  pending={pending.has(row.entry.id)}
+                  onEdit={
+                    layout === "transactions" && row.entry.createdBy === myId
+                      ? (entry) => {
+                          setEditingEntry(entry);
+                          setEditAmount(
+                            money.toNumber(entry.amount, ledger.data.currency).toString(),
+                          );
+                          setEditNote(entry.note ?? "");
+                          setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
+                        }
+                      : undefined
+                  }
+                  onDelete={
+                    layout === "transactions"
+                      ? (entry) => {
+                          if (
+                            window.confirm("Delete this transaction? You can undo for 5 seconds.")
+                          )
+                            deleteEntry.mutate(entry.id);
+                        }
+                      : undefined
+                  }
+                  onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
+                />
+              )
+            }
+          />
+          )}
+          {showJumpToLatest && rows.length > 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-lg"
+              aria-label="Jump to latest entry"
+              className="absolute right-4 bottom-4 z-10 rounded-full shadow-menu"
+              onClick={() =>
+                virtuoso.current?.scrollToIndex({ index: "LAST", align: "end", behavior: "smooth" })
+              }
+            >
+              <ArrowDownIcon aria-hidden />
+            </Button>
+          )}
+        </div>
+  
+        <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
+        {ledger.data.kind === "category" && (
+          <NewLedgerDialog
+            open={categoryEditOpen}
+            onOpenChange={setCategoryEditOpen}
+            scope="money"
+            ledger={ledger.data}
+          />
+        )}
+        <Dialog
+          open={!!editingEntry}
+          onOpenChange={(open) => {
+            if (!open) setEditingEntry(null);
           }}
         >
-          <XIcon className="size-4" />
-        </Button>
-      </div>
-    )}
-
-    <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
-      {entries.isPending ? (
-        <ThreadSkeleton />
-      ) : entries.isError ? (
-        <ErrorState
-          title="Couldn't load messages"
-          description="Your ledger is safe. Check your connection and try again."
-          onRetry={() => void entries.refetch()}
-        />
-      ) : rows.length === 0 ? (
-        <Empty className="flex-1">
-          <EmptyHeader>
-            <EmptyTitle>{searchQuery.trim() ? "No results" : "No entries yet"}</EmptyTitle>
-            <EmptyDescription>
-              {ledger.data.kind === "category"
-                ? searchQuery.trim()
-                  ? "Try another note or amount."
-                  : "Add money in or out below."
-                : "Add an expense to start splitting."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <Virtuoso
-          ref={virtuoso}
-          className="flex-1 overscroll-contain"
-          data={rows}
-          firstItemIndex={FIRST_INDEX - rows.length}
-          initialTopMostItemIndex={{ index: "LAST", align: "end" }}
-          alignToBottom
-          followOutput={(atBottom) => (atBottom ? "smooth" : false)}
-          atBottomStateChange={(atBottom) => setShowJumpToLatest(!atBottom)}
-          increaseViewportBy={{ top: 600, bottom: 200 }}
-          startReached={() => {
-            if (entries.hasNextPage && !entries.isFetchingNextPage) void entries.fetchNextPage();
-          }}
-          computeItemKey={(_, row) => row.id}
-          components={{
-            Header: () =>
-              entries.isFetchingNextPage ? (
-                <div className="flex justify-center py-3">
-                  <Spinner />
-                </div>
-              ) : (
-                <div className="h-3" />
-              ),
-            Footer: () => <div className="h-3" />,
-          }}
-          itemContent={(_, row) =>
-            row.type === "date" ? (
-              <Marker className="justify-center px-4 pt-4 pb-1">
-                <MarkerContent className="rounded-lg bg-background/90 px-3 py-1 text-xs font-medium shadow-xs">
-                  {formatDateDivider(row.date)}
-                </MarkerContent>
-              </Marker>
-            ) : (
-              <EntryBubble
-                entry={row.entry}
-                myId={myId}
-                members={ledger.data.members}
-                layout={layout}
-                firstOfRun={row.firstOfRun}
-                pending={pending.has(row.entry.id)}
-                onEdit={
-                  layout === "transactions" && row.entry.createdBy === myId
-                    ? (entry) => {
-                        setEditingEntry(entry);
-                        setEditAmount(
-                          money.toNumber(entry.amount, ledger.data.currency).toString(),
-                        );
-                        setEditNote(entry.note ?? "");
-                        setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
-                      }
-                    : undefined
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit transaction</DialogTitle>
+              <DialogDescription>
+                Update the amount, note or date. The previous version is retained in edit history.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Amount (₹)
+                <Input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={editAmount}
+                  onChange={(event) => setEditAmount(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Note
+                <Input
+                  value={editNote}
+                  maxLength={2000}
+                  onChange={(event) => setEditNote(event.target.value)}
+                  placeholder="Add a note"
+                />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Date and time
+                <Input
+                  type="datetime-local"
+                  value={editOccurredAt}
+                  onChange={(event) => setEditOccurredAt(event.target.value)}
+                />
+              </label>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingEntry(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={
+                  !editingEntry ||
+                  !Number.isFinite(Number(editAmount)) ||
+                  Number(editAmount) <= 0 ||
+                  updateEntry.isPending
                 }
-                onDelete={
-                  layout === "transactions"
-                    ? (entry) => {
-                        if (
-                          window.confirm("Delete this transaction? You can undo for 5 seconds.")
-                        )
-                          deleteEntry.mutate(entry.id);
-                      }
-                    : undefined
-                }
-                onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
-              />
-            )
-          }
-        />
-        )}
-        {showJumpToLatest && rows.length > 0 && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon-lg"
-            aria-label="Jump to latest entry"
-            className="absolute right-4 bottom-4 z-10 rounded-full shadow-menu"
-            onClick={() =>
-              virtuoso.current?.scrollToIndex({ index: "LAST", align: "end", behavior: "smooth" })
-            }
-          >
-            <ArrowDownIcon aria-hidden />
-          </Button>
-        )}
-      </div>
-
-      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
-      {ledger.data.kind === "category" && (
-        <NewLedgerDialog
-          open={categoryEditOpen}
-          onOpenChange={setCategoryEditOpen}
-          scope="money"
-          ledger={ledger.data}
-        />
-      )}
-      <Dialog
-        open={!!editingEntry}
-        onOpenChange={(open) => {
-          if (!open) setEditingEntry(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit transaction</DialogTitle>
-            <DialogDescription>
-              Update the amount, note or date. The previous version is retained in edit history.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <label className="grid gap-1.5 text-sm font-medium">
-              Amount (₹)
-              <Input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={editAmount}
-                onChange={(event) => setEditAmount(event.target.value)}
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Note
-              <Input
-                value={editNote}
-                maxLength={2000}
-                onChange={(event) => setEditNote(event.target.value)}
-                placeholder="Add a note"
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Date and time
-              <Input
-                type="datetime-local"
-                value={editOccurredAt}
-                onChange={(event) => setEditOccurredAt(event.target.value)}
-              />
-            </label>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingEntry(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !editingEntry ||
-                !Number.isFinite(Number(editAmount)) ||
-                Number(editAmount) <= 0 ||
-                updateEntry.isPending
-              }
-              onClick={() => {
-                if (!editingEntry) return;
-                updateEntry.mutate(
-                  {
-                    entryId: editingEntry.id,
-                    input: {
-                      amount: String(Math.round(Number(editAmount) * 100)),
-                      note: editNote.trim() || null,
-                      occurredAt: new Date(editOccurredAt).toISOString(),
+                onClick={() => {
+                  if (!editingEntry) return;
+                  updateEntry.mutate(
+                    {
+                      entryId: editingEntry.id,
+                      input: {
+                        amount: String(Math.round(Number(editAmount) * 100)),
+                        note: editNote.trim() || null,
+                        occurredAt: new Date(editOccurredAt).toISOString(),
+                      },
                     },
-                  },
-                  { onSuccess: () => setEditingEntry(null) },
-                );
-              }}
-            >
-              Save changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {ledger.data.kind !== "category" && (
-        <AddExpenseDrawer
-          open={expenseOpen}
-          onOpenChange={setExpenseOpen}
-          ledgerId={ledgerId}
-          currency={ledger.data.currency}
-          members={ledger.data.members}
-          myId={myId}
-          onUpload={upload.mutateAsync}
-          onSubmit={send}
-        />
-      )}
-    </section>
-  );
+                    { onSuccess: () => setEditingEntry(null) },
+                  );
+                }}
+              >
+                Save changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+  
+        {ledger.data.kind !== "category" && (
+          <AddExpenseDrawer
+            open={expenseOpen}
+            onOpenChange={setExpenseOpen}
+            ledgerId={ledgerId}
+            currency={ledger.data.currency}
+            members={ledger.data.members}
+            myId={myId}
+            onUpload={upload.mutateAsync}
+            onSubmit={send}
+          />
+        )}
+      </section>
+    );
 }
