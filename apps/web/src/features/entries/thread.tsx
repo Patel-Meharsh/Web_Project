@@ -520,6 +520,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [categoryEditOpen, setCategoryEditOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Entry | null>(null);
   const [detailEntry, setDetailEntry] = useState<Entry | null>(null);
   const [historyEntry, setHistoryEntry] = useState<Entry | null>(null);
   const [editAmount, setEditAmount] = useState("");
@@ -768,10 +769,15 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                     (row.entry.kind === "expense" && (row.entry.createdBy === myId || ledger.data.members.some((member) => member.id === myId && member.role === "owner"))) ||
                     (layout === "transactions" && row.entry.createdBy === myId)
                       ? (entry) => {
-                          setEditingEntry(entry);
-                          setEditAmount(money.toNumber(entry.amount, ledger.data.currency).toString());
-                          setEditNote(entry.note ?? "");
-                          setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
+                          if (entry.kind === "expense" && ledger.data.kind !== "category") {
+                            setEditingExpense(entry);
+                            setExpenseOpen(true);
+                          } else {
+                            setEditingEntry(entry);
+                            setEditAmount(money.toNumber(entry.amount, ledger.data.currency).toString());
+                            setEditNote(entry.note ?? "");
+                            setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
+                          }
                         }
                       : undefined
                   }
@@ -810,7 +816,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
         )}
       </div>
 
-      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
+      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => { setEditingExpense(null); setExpenseOpen(true); }} />
       {ledger.data.kind === "category" && (
         <NewLedgerDialog
           open={categoryEditOpen}
