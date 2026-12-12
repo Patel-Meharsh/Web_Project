@@ -263,7 +263,7 @@ function Home() {
     const netAmount = inflow - outflow - savings;
     if (reportFormat === "csv") {
       const quote = (value: string) => {
-        const safeValue = /^[=+@\\-\\t\\r]/.test(value) ? "'" + value : value;
+        const safeValue = /^[=+@\\-]/.test(value) ? "'" + value : value;
         return '"' + safeValue.replaceAll('"', '""') + '"';
       };
       const cleanNote = (value: string) =>
