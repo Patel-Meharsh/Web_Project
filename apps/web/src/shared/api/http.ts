@@ -14,6 +14,7 @@ import {
   ledgerList,
   settleUp,
   updateCategoryInput,
+  updateGroupInput,
   uploadUrlInput,
   uploadUrlOutput,
   profileOutput,
@@ -126,6 +127,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
             api.ledgers[":id"].$patch({ param: { id }, json: updateCategoryInput.parse(input) }),
           )
         ).ledger,
+      updateGroup: async (id, input) =>
+        (await read(ledgerDetailOutput, api.ledgers[":id"].group.$patch({ param: { id }, json: updateGroupInput.parse(input) }))).ledger,
       archiveCategory: async (id) => {
         const response = await api.ledgers[":id"].$delete({ param: { id } });
         if (!response.ok) throw await failure(response);
