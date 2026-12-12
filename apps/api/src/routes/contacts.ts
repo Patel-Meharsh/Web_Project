@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contactSearchQuery } from "@cashflow/shared";
+import { contactMatchInput, contactSearchQuery } from "@cashflow/shared";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { sql } from "kysely";
@@ -7,6 +7,8 @@ import type { AppDeps, AppEnv } from "../context";
 import { validate } from "../http";
 
 const profileParam = z.object({ profileId: z.string().min(1) });
+
+const phoneKey = (phone: string) => phone.replace(/\D/g, "");
 
 function maskPhone(phone: string | null) {
   if (!phone) return null;
@@ -62,6 +64,34 @@ export function contactRoutes({ db }: AppDeps) {
           ...person,
           phone: person.isContact ? person.phone : maskPhone(person.phone),
         })),
+      });
+    })
+    .post("/match", validate("json", contactMatchInput), async (c) => {
+      const userId = c.get("user").id;
+      const phones = [...new Set(c.req.valid("json").phones.map(phoneKey).filter((phone) => phone.length >= 7))];
+      if (phones.length === 0) return c.json({ people: [] });
+
+      const rows = await db
+        .selectFrom("profiles as p")
+        .innerJoin("user as u", "u.id", "p.id")
+        .select([
+          "p.id",
+          "p.name",
+          "p.avatar_url as avatarUrl",
+          sql<string | null>`coalesce(p.phone, u."phoneNumber")`.as("phone"),
+        ])
+        .where("p.id", "!=", userId)
+        .where("p.is_placeholder", "=", false)
+        .where(
+          sql<boolean>`regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g') = any(${phones}::text[])`,
+        )
+        .orderBy(
+          sql`array_position(${phones}::text[], regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g'))`,
+        )
+        .execute();
+
+      return c.json({
+        people: rows.map((person) => ({ ...person, isContact: true })),
       });
     })
     .post("/:profileId", validate("param", profileParam), async (c) => {
