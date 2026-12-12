@@ -362,6 +362,21 @@ export function ledgerRoutes({ db }: AppDeps) {
             .execute();
           if (found.length !== others.length) badRequest("unknown member");
         }
+        if (input.kind === "friend") {
+          const existing = await trx
+            .selectFrom("ledgers as l")
+            .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
+            .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
+            .select("l.id")
+            .where("l.kind", "=", "friend")
+            .where("l.archived_at", "is", null)
+            .where("mine.profile_id", "=", userId)
+            .where("mine.archived_at", "is", null)
+            .where("other.profile_id", "=", others[0]!)
+            .where("other.archived_at", "is", null)
+            .executeTakeFirst();
+          if (existing) return ledgerDetailOf(trx, existing.id, userId);
+        }
         if (input.kind === "category") {
           const duplicate = await trx
             .selectFrom("ledgers")
