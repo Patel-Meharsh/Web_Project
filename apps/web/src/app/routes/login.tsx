@@ -4,11 +4,14 @@ import { z } from "zod";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().startsWith("/").optional() }),
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, search }) => {
     const session = await context.queryClient.ensureQueryData(sessionQueryOptions(context.api));
     if (session) {
       const profile = await context.api.profile.get();
-      throw redirect({ to: profile.onboardingComplete ? "/" : "/onboarding" });
+      if (profile.onboardingComplete) {
+        throw redirect({ to: (search.redirect ?? "/") as never });
+      }
+      throw redirect({ to: "/onboarding", search: { redirect: search.redirect } });
     }
   },
   component: LoginRoute,
