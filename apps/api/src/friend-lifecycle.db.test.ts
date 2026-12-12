@@ -35,7 +35,12 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .execute();
     await db
       .insertInto("profiles")
-      .values([alice, bob, charlie, dave].map((id) => ({ id, name: id })))
+      .values(
+        [alice, bob, charlie, dave].map((id) => ({
+          id,
+          name: id === alice ? "Meharsh" : id === bob ? "Meet" : id,
+        })),
+      )
       .execute();
 
     const response = await app.request("/api/ledgers", {
@@ -84,6 +89,24 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)])
       .execute();
     await db.destroy();
+  });
+
+  it("shows the other participant as the friend ledger name for each account", async () => {
+    const aliceDetail = await app.request("/api/ledgers/" + ledgerId, { headers: as(alice) });
+    const bobDetail = await app.request("/api/ledgers/" + ledgerId, { headers: as(bob) });
+    expect(((await aliceDetail.json()) as { ledger: { name: string } }).ledger.name).toBe("Meet");
+    expect(((await bobDetail.json()) as { ledger: { name: string } }).ledger.name).toBe("Meharsh");
+
+    const aliceList = await app.request("/api/ledgers", { headers: as(alice) });
+    const bobList = await app.request("/api/ledgers", { headers: as(bob) });
+    const aliceLedgers = (await aliceList.json()) as {
+      ledgers: Array<{ id: string; name: string }>;
+    };
+    const bobLedgers = (await bobList.json()) as {
+      ledgers: Array<{ id: string; name: string }>;
+    };
+    expect(aliceLedgers.ledgers.find((item) => item.id === ledgerId)?.name).toBe("Meet");
+    expect(bobLedgers.ledgers.find((item) => item.id === ledgerId)?.name).toBe("Meharsh");
   });
 
   it("matches a selected Indian contact using its local phone format", async () => {
