@@ -52,6 +52,7 @@ export interface ApiClient {
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;
     archiveCategory(ledgerId: string): Promise<{ name: string; entryCount: number }>;
     restoreCategory(ledgerId: string): Promise<void>;
+    removeFriend(ledgerId: string): Promise<void>;
     markRead(ledgerId: string): Promise<void>;
     balances(ledgerId: string): Promise<LedgerBalances>;
   };
@@ -65,6 +66,7 @@ export interface ApiClient {
     restore(ledgerId: string, entryId: string): Promise<void>;
     clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
     restoreClear(ledgerId: string, deletedAt: string): Promise<number>;
+    clearChat(ledgerId: string): Promise<void>;
   };
   contacts: {
     search(query: string): Promise<ContactSearchPerson[]>;
