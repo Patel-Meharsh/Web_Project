@@ -12,6 +12,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { Spinner } from "@/shared/ui/spinner";
+import { PersonAvatar } from "@/shared/ui/person-avatar";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { useApi, type LedgerDetail } from "@/shared/api";
 import type { ContactSearchPerson } from "@cashflow/shared";
@@ -397,7 +398,7 @@ export function NewLedgerDialog({
                     <div className="flex flex-wrap gap-2">
                       {selectedMembers.map((member) => (
                         <button key={member.id} type="button" onClick={() => setSelectedMembers((current) => current.filter((item) => item.id !== member.id))} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs text-primary" aria-label={"Remove " + member.name}>
-                          {member.name} ×
+                          <span className="flex items-center gap-2"><PersonAvatar name={member.name} className="size-6" />{member.name} ×</span>
                         </button>
                       ))}
                     </div>
