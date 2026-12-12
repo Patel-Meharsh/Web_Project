@@ -375,6 +375,8 @@ export function EntryBubble({
   onEdit,
   onDelete,
   onManageRepeat,
+  onDetails,
+  onHistory,
 }: {
   entry: Entry;
   myId: string;
@@ -385,6 +387,8 @@ export function EntryBubble({
   onEdit?: (entry: Entry) => void;
   onDelete?: (entry: Entry) => void;
   onManageRepeat?: (ruleId: string) => void;
+  onDetails?: (entry: Entry) => void;
+  onHistory?: (entry: Entry) => void;
 }) {
   if (entry.kind === "system") {
     return (
