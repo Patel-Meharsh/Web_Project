@@ -301,16 +301,24 @@ function ThreadHeader({
                           try {
                             await share({ text: message, url: invite.url });
                           } catch (error) {
-                            if (error instanceof Error && error.name === "AbortError") return;
-                            await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
+                            if (error instanceof Error && error.name === "AbortError") {
+                              return;
+                            }
+                            await navigator.clipboard.writeText(
+                              `${message}\\n${invite.url}`,
+                            );
                             toast.success("Invite link copied");
                           }
                         } else {
-                          await navigator.clipboard.writeText(`${message}\\n${invite.url}`);
+                          await navigator.clipboard.writeText(
+                            `${message}\\n${invite.url}`,
+                          );
                           toast.success("Invite link copied");
                         }
                       })
-                      .catch(() => toast.error("Could not create or copy an invite link"));
+                      .catch(() =>
+                        toast.error("Could not create or copy an invite link"),
+                      );
                   }}
                 >
                   Share invite link
@@ -520,7 +528,9 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
             toast.success("Friend removed. Shared history was preserved.");
             void navigate({ to: "/splitshare" });
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not remove friend");
+            toast.error(
+              error instanceof Error ? error.message : "Could not remove friend",
+            );
           }
         }}
         onClearTransactions={async () => {
