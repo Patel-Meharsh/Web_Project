@@ -12,7 +12,9 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Spinner } from "@/shared/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import type { LedgerDetail } from "@/shared/api";
+import { useApi, type LedgerDetail } from "@/shared/api";
+import type { ContactSearchPerson } from "@cashflow/shared";
+import { useQuery } from "@tanstack/react-query";
 import { categoryType, ledgerKind, money } from "@cashflow/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
@@ -108,6 +110,14 @@ export function NewLedgerDialog({
   ledger?: LedgerDetail;
 }) {
   const navigate = useNavigate();
+  const api = useApi();
+  const [memberSearch, setMemberSearch] = useState("");
+  const [selectedMembers, setSelectedMembers] = useState<ContactSearchPerson[]>([]);
+  const memberResults = useQuery({
+    queryKey: ["contacts", "group-create", memberSearch.trim()],
+    queryFn: () => api.contacts.search(memberSearch.trim()),
+    enabled: open && scope === "splitshare" && memberSearch.trim().length >= 2,
+  });
   const createLedger = useCreateLedger();
   const updateCategory = useUpdateCategory();
   const archiveCategory = useArchiveCategory();
@@ -189,11 +199,14 @@ export function NewLedgerDialog({
               ? String(Math.round(Number(values.budget) * 100))
               : undefined,
           currency: "INR",
+          memberIds: values.kind === "group" ? selectedMembers.map((member) => member.id) : [],
         });
         toast.success(`${created.name} created`);
         void navigate({ to: "/l/$ledgerId", params: { ledgerId: created.id } });
       }
       form.reset();
+      setSelectedMembers([]);
+      setMemberSearch("");
       onOpenChange(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't save category");
