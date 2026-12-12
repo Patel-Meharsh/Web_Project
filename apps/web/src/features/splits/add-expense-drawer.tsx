@@ -32,6 +32,8 @@ import { Spinner } from "@/shared/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { FileTextIcon, ImageIcon, MinusIcon, PaperclipIcon, PlusIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useApi } from "@/shared/api";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { buildMultiPayerShares, buildShares, computeSplit, type SplitMode } from "./split-logic";
@@ -92,9 +94,12 @@ export function AddExpenseDrawer({
   onSubmit: (input: CreateEntryInput, attachments: AttachmentData[]) => void;
 }) {
   const isDesktop = useIsDesktop();
+  const api = useApi();
+  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get(), enabled: open });
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [uploading, setUploading] = useState(false);
   const [multiPayer, setMultiPayer] = useState(false);
+  const [upiId, setUpiId] = useState("");
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -126,15 +131,15 @@ export function AddExpenseDrawer({
     });
   }, [open, members, myId, form]);
 
-  const [amountText, mode, participants] = useWatch({
+  const [amountText, mode, participants, paidBy, payers] = useWatch({
     control: form.control,
-    name: ["amount", "mode", "participants"],
+    name: ["amount", "mode", "participants", "paidBy", "payers"],
   });
   const amount = money.parse(amountText, currency);
   const split = computeSplit(amount, mode, participants, currency);
   const amountInvalid = amountText.trim() !== "" && (amount === null || amount <= 0n);
 
-  const submit = form.handleSubmit((values) => {
+  const submit = form.handleSubmit(async (values) => {
     if (split.problem || amount === null) return;
     let shares = buildShares(values.paidBy, amount, split.owed);
     if (multiPayer) {
@@ -149,6 +154,21 @@ export function AddExpenseDrawer({
         return;
       }
       shares = buildMultiPayerShares(new Map(allocations.map((payer) => [payer.userId, payer.amount!])), split.owed);
+    }
+    if (upiId.trim() && !profile.data?.upiId && (multiPayer ? values.payers.some((payer) => payer.userId === myId) : values.paidBy === myId)) {
+      try {
+        const saved = await api.profile.update({
+          name: profile.data?.name ?? "",
+          defaultCurrency: profile.data?.defaultCurrency ?? "INR",
+          consentAccepted: true,
+          upiId: upiId.trim(),
+        });
+        // Keep the just-saved UPI ID available to settle-up screens.
+        profile.refetch();
+      } catch {
+        form.setError("root", { type: "manual", message: "Could not save your UPI ID. You can add it later in Account." });
+        return;
+      }
     }
     onSubmit(
       {
@@ -166,6 +186,7 @@ export function AddExpenseDrawer({
       attachments,
     );
     setAttachments([]);
+    setUpiId("");
     onOpenChange(false);
   });
 
@@ -263,6 +284,17 @@ export function AddExpenseDrawer({
                 </Field>
               </div>
               {amountInvalid && <FieldError>Enter a valid amount, up to 2 decimals.</FieldError>}
+              {((multiPayer && payers.some((payer) => payer.userId === myId)) || (!multiPayer && paidBy === myId)) && !profile.data?.upiId && (
+                <Field>
+                  <FieldLabel htmlFor="expense-payer-upi">Your UPI ID (optional)</FieldLabel>
+                  <InputGroup className="h-11">
+                    <InputGroupInput id="expense-payer-upi" value={upiId} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" autoComplete="off" />
+                  </InputGroup>
+                  <p className="text-xs text-muted-foreground">Saved to your profile for future settle-ups.</p>
+                </Field>
+              )}
+              {form.formState.errors.root?.message && <FieldError>{form.formState.errors.root.message}</FieldError>}
+
               <div className="flex justify-end">
                 <Button type="button" variant="ghost" size="sm" onClick={() => {
                   if (!multiPayer) {
