@@ -716,9 +716,9 @@ export function ledgerRoutes({ db }: AppDeps) {
     .delete("/:id/members/:memberId", validate("param", groupMemberParam), async (c) => {
       const { id, memberId } = c.req.valid("param");
       const userId = c.get("user").id;
-      await db.transaction().execute(async (trx) => {
+      const systemEntryId = await db.transaction().execute(async (trx) => {
         const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", id).executeTakeFirstOrThrow();
+        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
         if (ledger.kind !== "group") throw new HTTPException(400, { message: "members can only be removed from groups" });
         if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can remove members" });
         const target = await trx.selectFrom("ledger_members").select(["role"])
@@ -733,7 +733,19 @@ export function ledgerRoutes({ db }: AppDeps) {
           if (admins.length <= 1) throw new HTTPException(409, { message: "promote another admin before removing the last admin" });
         }
         await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", memberId).execute();
+        const [actorProfile, targetProfile] = await Promise.all([
+          trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow(),
+          trx.selectFrom("profiles").select("name").where("id", "=", memberId).executeTakeFirstOrThrow(),
+        ]);
+        const entry = await trx.insertInto("entries").values({
+          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
+          note: actorProfile.name + " removed " + targetProfile.name + " from the group",
+          created_by: userId, idempotency_key: crypto.randomUUID(),
+        }).returning("id").executeTakeFirstOrThrow();
+        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+        return entry.id;
       });
+      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue member removal notification failed", err));
       return c.json({ removed: true }, 200);
     })
     .post("/:id/leave", validate("param", ledgerParam), async (c) => {
