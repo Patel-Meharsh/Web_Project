@@ -97,7 +97,13 @@ export function FindPeopleDialog({
         try {
           await navigator.share({ title: "Cashflow invitation", text: message, url: invite.url });
         } catch (error) {
-          if (error instanceof Error && error.name === "AbortError") return;
+          if (error instanceof Error && error.name === "AbortError") {
+            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+            onOpenChange(false);
+            toast.info("Saved under Pending invitations. You can share the link later from this chat.");
+            void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
+            return;
+          }
           await navigator.clipboard.writeText(message);
           toast.success("Invite link copied");
         }
