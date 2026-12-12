@@ -270,7 +270,7 @@ export function ledgerRoutes({ db }: AppDeps) {
               .where((eb) =>
                 eb.or([
                   eb("m.cleared_at", "is", null),
-                  eb("e.created_at", ">", sql.ref("m.cleared_at")),
+                  eb("e.created_at", ">", eb.ref("m.cleared_at")),
                 ]),
               )
               .orderBy("e.occurred_at", "desc")
@@ -611,10 +611,7 @@ export function ledgerRoutes({ db }: AppDeps) {
             message: "only a friend conversation can be removed",
           });
         }
-        await trx
-          .deleteFrom("invites")
-          .where("ledger_id", "=", id)
-          .execute();
+        await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
         await trx
           .updateTable("ledger_members")
           .set({ archived_at: new Date() })
