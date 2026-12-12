@@ -91,7 +91,8 @@ export function BalancesScreen({ ledgerId }: { ledgerId: string }) {
       cu: currency,
       tn: ledger.data?.name ?? "Cashflow",
     });
-    if (payee.phone) params.set("pa", `${payee.phone.replace(/\D/g, "")}@upi`);
+    if (payee.upiId) params.set("pa", payee.upiId);
+    else if (payee.phone) params.set("pa", `${payee.phone.replace(/\D/g, "")}@upi`);
     void openUpi(`upi://pay?${params}`);
   };
 
