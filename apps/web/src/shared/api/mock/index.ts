@@ -124,6 +124,7 @@ export function createMockApi({
       monthlyBudgetMinor: ledger.monthlyBudgetMinor ?? null,
       currency: ledger.currency,
       muted: false,
+      pendingInvite: false,
       lastEntryAt: last?.createdAt ?? null,
       unreadCount: ledger.unreadCount,
       myBalance: myBalance(ledger),
@@ -145,7 +146,11 @@ export function createMockApi({
       muted: false,
       myBalance: myBalance(ledger),
       createdAt: new Date(0).toISOString(),
-      members: ledger.memberIds.map((id) => db.people.get(id)!),
+      members: ledger.memberIds.map((id) => ({
+        ...db.people.get(id)!,
+        isPlaceholder: false,
+        invitePending: false,
+      })),
     });
 
   const lastActivity = (ledger: MockLedger) => entriesOf(ledger.id).at(-1)?.occurredAt ?? "";
