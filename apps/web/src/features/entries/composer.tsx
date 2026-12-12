@@ -371,7 +371,7 @@ function TransactionComposer({
   );
 }
 
-/** Groups and friends: a message line above the full-width Add expense button. */
+/** Groups and friends: a compact Add expense action beside the message field. */
 function ChatComposer({
   ledger,
   onSend,
@@ -427,7 +427,12 @@ function ChatComposer({
           onChange={(event) => setNote(event.target.value)}
         />
         {note.trim() && (
-          <Button type="submit" size="icon-lg" className="size-11 shrink-0 rounded-full" aria-label="Send">
+          <Button
+            type="submit"
+            size="icon-lg"
+            className="size-11 shrink-0 rounded-full"
+            aria-label="Send"
+          >
             <SendHorizontalIcon />
           </Button>
         )}
