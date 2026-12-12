@@ -19,7 +19,7 @@ import type { ContactSearchPerson } from "@cashflow/shared";
 import { useQuery } from "@tanstack/react-query";
 import { categoryType, ledgerKind, money } from "@cashflow/shared";
 import { useNavigate } from "@tanstack/react-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -149,6 +149,8 @@ export function NewLedgerDialog({
         : "",
     },
   });
+  const selectedCurrency = useWatch({ control: form.control, name: "currency" });
+  const selectedIcon = useWatch({ control: form.control, name: "icon" });
   useEffect(() => {
     if (open && !ledger) {
       setSelectedMembers([]);
@@ -490,7 +492,7 @@ export function NewLedgerDialog({
                       key={item.label}
                       type="button"
                       aria-label={"Choose " + item.label}
-                      aria-pressed={form.watch("icon") === item.emoji}
+                      aria-pressed={selectedIcon === item.emoji}
                       onClick={() => form.setValue("icon", item.emoji)}
                       className="rounded-lg p-2 text-xl aria-pressed:bg-accent"
                     >
@@ -534,7 +536,7 @@ export function NewLedgerDialog({
                 <Field data-invalid={!!form.formState.errors.budget}>
                   <FieldLabel htmlFor="category-budget">
                     {scope === "splitshare"
-                      ? "Monthly group budget (" + form.watch("currency") + ")"
+                      ? "Monthly group budget (" + selectedCurrency + ")"
                       : "Monthly budget (₹)"}
                   </FieldLabel>
                   <Input
