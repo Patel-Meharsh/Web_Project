@@ -258,11 +258,6 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           ).join("");
           const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
           await trx
-            .deleteFrom("invites")
-            .where("ledger_id", "=", id)
-            .where("created_by", "=", userId)
-            .execute();
-          await trx
             .insertInto("invites")
             .values({
               ledger_id: id,

@@ -292,6 +292,22 @@ function ThreadHeader({
                 <DropdownMenuItem
                   onClick={() => {
                     void api.invites
+                      .create(ledger.id)
+                      .then((invite) => {
+                        const subject = encodeURIComponent(`Join "${ledger.name}" on Cashflow`);
+                        const body = encodeURIComponent(
+                          `You've been invited to join "${ledger.name}" on Cashflow. Open this link: ${invite.url}`,
+                        );
+                        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                      })
+                      .catch(() => toast.error("Could not prepare the email invite"));
+                  }}
+                >
+                  Email invite link
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    void api.invites
                       .revoke(ledger.id)
                       .then(() => toast.success("Your invite links were revoked"))
                       .catch(() => toast.error("Could not revoke invite links"));
