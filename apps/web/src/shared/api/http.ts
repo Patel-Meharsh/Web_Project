@@ -135,6 +135,10 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         const response = await api.ledgers[":id"].restore.$post({ param: { id } });
         if (!response.ok) throw await failure(response);
       },
+      async removeFriend(id) {
+        const response = await api.ledgers[":id"].friend.$delete({ param: { id } });
+        if (!response.ok) throw await failure(response);
+      },
       async markRead(id) {
         const response = await api.ledgers[":id"].read.$post({ param: { id } });
         if (!response.ok) throw await failure(response);
@@ -195,6 +199,10 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         });
         if (!response.ok) throw await failure(response);
         return ((await response.json()) as { restoredCount: number }).restoredCount;
+      },
+      async clearChat(ledgerId) {
+        const response = await api.ledgers[":id"]["clear-chat"].$post({ param: { id: ledgerId } });
+        if (!response.ok) throw await failure(response);
       },
     },
     contacts: {
