@@ -193,6 +193,16 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       body: JSON.stringify({ phone: "+919800000066", name: "Eve" }),
     });
     expect(inviteResponse.status).toBe(201);
+    const groupInvite = (await inviteResponse.json()) as { code: string };
+    const unauthorizedRevoke = await request(
+      "/api/invites/ledgers/" + group.ledger.id,
+      "DELETE",
+      charlie,
+    );
+    expect(unauthorizedRevoke.status).toBe(404);
+    expect(
+      (await app.request("/api/invites/" + groupInvite.code, { headers: as(alice) })).status,
+    ).toBe(200);
     const detailResponse = await app.request("/api/ledgers/" + group.ledger.id, { headers: as(alice) });
     const detail = (await detailResponse.json()) as {
       ledger: { members: Array<{ id: string; isPlaceholder: boolean; invitePending: boolean }> };
