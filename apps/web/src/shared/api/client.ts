@@ -18,6 +18,8 @@ import type {
   ContactSearchPerson,
   ContactPreview,
   CreateInviteInput,
+  CreatePlaceholderFriendInput,
+  CreatePlaceholderInvite,
   InviteDetails,
   RecurringRule,
 } from "@cashflow/shared";
@@ -74,6 +76,7 @@ export interface ApiClient {
       ledgerId: string,
       input?: CreateInviteInput,
     ): Promise<{ code: string; expiresAt: string; ledgerId: string; url: string }>;
+    createFriend(input: CreatePlaceholderFriendInput): Promise<CreatePlaceholderInvite>;
     get(code: string): Promise<InviteDetails>;
     accept(code: string): Promise<{ accepted: boolean; ledgerId: string }>;
     revoke(ledgerId: string): Promise<void>;

@@ -278,3 +278,12 @@ export const inviteOutput = z.object({
 export type ContactSearchPerson = z.output<typeof contactSearchOutput>["people"][number];
 export type ContactPreview = z.output<typeof contactPreviewOutput>["profile"];
 export type InviteDetails = z.output<typeof inviteOutput>["invite"];
+
+
+export const createPlaceholderInviteOutput = z.object({
+  ledgerId: z.string(),
+  code: z.string(),
+  expiresAt: timestamp,
+  url: z.string().url(),
+});
+export type CreatePlaceholderInvite = z.output<typeof createPlaceholderInviteOutput>;

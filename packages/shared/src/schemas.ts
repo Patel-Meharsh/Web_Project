@@ -164,3 +164,11 @@ export const createInviteInput = z
   });
 
 export type CreateInviteInput = z.input<typeof createInviteInput>;
+
+
+export const createPlaceholderFriendInput = z.object({
+  name: z.string().trim().min(1).max(60),
+  phone: z.string().trim().min(7).max(24),
+  currency: currencyCode,
+});
+export type CreatePlaceholderFriendInput = z.input<typeof createPlaceholderFriendInput>;

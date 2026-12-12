@@ -4,6 +4,7 @@ import {
   contactSearchOutput,
   contactPreviewOutput,
   createInviteOutput,
+  createPlaceholderInviteOutput,
   inviteOutput,
   createEntryOutput,
   updateEntryOutput,
@@ -217,6 +218,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
           createInviteOutput,
           api.invites.ledgers[":id"].$post({ param: { id: ledgerId }, json: input }),
         ),
+      createFriend: async (input) =>
+        read(createPlaceholderInviteOutput, api.invites.friend.$post({ json: input })),
       get: async (code) =>
         (await read(inviteOutput, api.invites[":code"].$get({ param: { code } }))).invite,
       accept: async (code) =>

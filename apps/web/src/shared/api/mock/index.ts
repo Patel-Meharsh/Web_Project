@@ -66,6 +66,12 @@ export function createMockApi({
     if (!session) throw new ApiError(401, "Not signed in");
   };
 
+  const createMockInvite = async (ledgerId: string, input: { phone?: string; name?: string }) => {
+    const code = crypto.randomUUID().replace(/-/g, "");
+    const expiresAt = new Date(Date.now() + 14 * 86400000).toISOString();
+    mockInvites.set(code, { ledgerId, phone: input.phone ?? null, name: input.name ?? null, expiresAt });
+    return { code, expiresAt, ledgerId, url: window.location.origin + "/invite/" + code };
+  };
   const ledgerOf = (ledgerId: string) => {
     const ledger = db.ledgers.get(ledgerId);
     if (!ledger) throw new ApiError(404, `Ledger ${ledgerId} not found`);
@@ -453,6 +459,26 @@ export function createMockApi({
       },
     },
     invites: {
+      async createFriend(input) {
+        requireSession();
+        const ledger: MockLedger = {
+          id: crypto.randomUUID(),
+          kind: "friend",
+          name: input.name,
+          icon: null,
+          color: null,
+          categoryType: null,
+          description: null,
+          monthlyBudgetMinor: null,
+          currency: input.currency,
+          memberIds: [db.me.id],
+          unreadCount: 0,
+        };
+        db.ledgers.set(ledger.id, ledger);
+        db.entries.set(ledger.id, []);
+        const invite = await createMockInvite(ledger.id, { phone: input.phone, name: input.name });
+        return { ...invite, ledgerId: ledger.id };
+      },
       async create(ledgerId, input = {}) {
         requireSession();
         const ledger = ledgerOf(ledgerId);

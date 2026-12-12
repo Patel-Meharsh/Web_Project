@@ -63,7 +63,7 @@ export function FindPeopleDialog({
       await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
       onOpenChange(false);
       toast.success("Friend chat created");
-      void navigate({ to: "/l/$ledgerId", params: { ledgerId: ledger.id } });
+      void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't start a friend chat");
     } finally {
@@ -86,13 +86,12 @@ export function FindPeopleDialog({
     if (phone.replace(/\D/g, "").length < 7 || !inviteName.trim()) return;
     setBusy(true);
     try {
-      const ledger = await api.ledgers.create({
-        kind: "friend",
+      const invite = await api.invites.createFriend({
+        phone,
         name: inviteName.trim(),
         currency: profile.data?.defaultCurrency ?? "INR",
-        memberIds: [],
       });
-      const invite = await api.invites.create(ledger.id, { phone, name: inviteName.trim() });
+      const ledgerId = invite.ledgerId;
       const message = `Join me on Cashflow — I've started a shared ledger called ${inviteName.trim()}. Open this invite: ${invite.url}`;
       if (navigator.share) {
         try {

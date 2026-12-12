@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createInviteInput } from "@cashflow/shared";
+import { createInviteInput, createPlaceholderFriendInput } from "@cashflow/shared";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppDeps, AppEnv } from "../context";
@@ -10,6 +10,51 @@ const phoneKey = (value: string) => value.replace(/\D/g, "");
 
 export function inviteRoutes({ db, webOrigin }: AppDeps) {
   return new Hono<AppEnv>()
+    .post("/friend", validate("json", createPlaceholderFriendInput), async (c) => {
+      const input = c.req.valid("json");
+      const userId = c.get("user").id;
+      const result = await db.transaction().execute(async (trx) => {
+        const created = await trx
+          .insertInto("ledgers")
+          .values({
+            kind: "friend",
+            name: input.name,
+            currency: input.currency,
+            owner_id: userId,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .insertInto("ledger_members")
+          .values({ ledger_id: created.id, profile_id: userId, role: "owner" })
+          .execute();
+        const code = Array.from(
+          crypto.getRandomValues(new Uint8Array(24)),
+          (byte) => byte.toString(16).padStart(2, "0"),
+        ).join("");
+        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+        await trx.insertInto("invites").values({
+          ledger_id: created.id,
+          code,
+          created_by: userId,
+          expires_at: expiresAt,
+          invitee_phone: phoneKey(input.phone),
+          invitee_name: input.name,
+        }).execute();
+        await trx.deleteFrom("contacts").where("owner_id", "=", userId).where("phone", "=", phoneKey(input.phone)).execute();
+        await trx.insertInto("contacts").values({
+          owner_id: userId,
+          profile_id: null,
+          phone: phoneKey(input.phone),
+          display_name: input.name,
+        }).execute();
+        return { ledgerId: created.id, code, expiresAt: expiresAt.toISOString() };
+      });
+      return c.json({
+        ...result,
+        url: webOrigin.replace(/\/$/, "") + "/invite/" + result.code,
+      }, 201);
+    })
     .post(
       "/ledgers/:id",
       validate("param", ledgerParam),
