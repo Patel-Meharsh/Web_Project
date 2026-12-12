@@ -426,7 +426,23 @@ describe.skipIf(!url)("entries against Postgres", () => {
       ),
     );
     expect(preserved.entries).toHaveLength(1);
+
+    const reconnected = await parseResponse(
+      client.api.ledgers.$post(
+        { json: { kind: "friend", name: "Bob", currency: "INR", memberIds: [bob] } },
+        { headers: as(alice) },
+      ),
+    );
+    expect(reconnected.ledger.id).toBe(ledger.id);
+    const aliceAfterReconnect = await parseResponse(
+      client.api.ledgers[":id"].entries.$get(
+        { param: { id: ledger.id }, query: {} },
+        { headers: as(alice) },
+      ),
+    );
+    expect(aliceAfterReconnect.entries).toHaveLength(0);
   });
+
   it("refuses upload URLs for ledgers the caller is not in", async () => {
     const res = await client.api.attachments["upload-url"].$post(
       { json: { ledgerId, fileName: "x.pdf", mime: "application/pdf", size: 10 } },
