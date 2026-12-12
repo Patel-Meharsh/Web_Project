@@ -68,6 +68,7 @@ export const member = z.object({
   avatarUrl: z.string().nullable(),
   isPlaceholder: z.boolean().default(false),
   invitePending: z.boolean().default(false),
+  role: z.enum(["owner", "member"]).default("member"),
 });
 
 export const attachment = z.object({
