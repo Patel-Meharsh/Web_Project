@@ -146,6 +146,7 @@ async function ledgerDetailOf(
         end`.as("phone"),
       ])
       .where("m.ledger_id", "=", ledgerId)
+      .where("m.archived_at", "is", null)
       .orderBy("m.joined_at")
       .execute(),
   ]);
