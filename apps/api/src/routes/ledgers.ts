@@ -2,6 +2,7 @@ import {
   createLedgerInput,
   ledgerListQuery,
   updateCategoryInput,
+  updateGroupInput,
   money,
   type ledgerBalances,
   type ledgerDetail,
@@ -668,6 +669,46 @@ export function ledgerRoutes({ db }: AppDeps) {
       });
       return c.json({ removed: true }, 200);
     })
+    .patch(
+      "/:id/group",
+      validate("param", ledgerParam),
+      validate("json", updateGroupInput),
+      async (c) => {
+        const { id } = c.req.valid("param");
+        const input = c.req.valid("json");
+        const userId = c.get("user").id;
+        const result = await db.transaction().execute(async (trx) => {
+          const membership = await requireMember(trx, id, userId);
+          const group = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirst();
+          if (!group || group.kind !== "group") throw new HTTPException(404, { message: "group not found" });
+          if (membership.role !== "owner") throw new HTTPException(403, { message: "only group admins can edit group details" });
+          await trx.updateTable("ledgers").set({
+            name: input.name,
+            description: input.description,
+            monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
+            icon: input.icon,
+            color: input.color,
+          }).where("id", "=", id).execute();
+          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: group.currency,
+            occurred_at: new Date(),
+            note: actor.name + " updated group details",
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+          return { ledger: await ledgerDetailOf(trx, id, userId), systemEntryId: systemEntry.id };
+        });
+        await jobs.notifyMembers({ ledgerId: id, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue group update notification failed", err));
+        return c.json({ ledger: result.ledger }, 200);
+      },
+    )
+
     .get("/:id", validate("param", ledgerParam), async (c) => {
       const { id } = c.req.valid("param");
       const userId = c.get("user").id;
