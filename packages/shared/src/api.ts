@@ -222,15 +222,16 @@ export type ActivityPage = z.output<typeof activityPage>;
 export type UploadUrlInput = z.input<typeof uploadUrlInput>;
 export type UploadUrlOutput = z.output<typeof uploadUrlOutput>;
 
-
 export const contactSearchOutput = z.object({
-  people: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    avatarUrl: z.string().nullable(),
-    phone: z.string().nullable(),
-    isContact: z.boolean(),
-  })),
+  people: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      avatarUrl: z.string().nullable(),
+      phone: z.string().nullable(),
+      isContact: z.boolean(),
+    }),
+  ),
 });
 
 export const contactPreviewOutput = z.object({

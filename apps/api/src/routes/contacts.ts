@@ -34,16 +34,20 @@ export function contactRoutes({ db }: AppDeps) {
           sql<boolean>`saved.id is not null`.as("isContact"),
         ])
         .where("p.id", "!=", userId)
-        .where(sql<boolean>`exists (
+        .where(
+          sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${userId} and theirs.profile_id = p.id
-        )`)
-        .where(sql<boolean>`(
+        )`,
+        )
+        .where(
+          sql<boolean>`(
           p.name ilike ${"%" + needle + "%"}
           or coalesce(p.phone, u."phoneNumber", '') ilike ${"%" + needle + "%"}
           or (${digits.length >= 7} and regexp_replace(coalesce(p.phone, u."phoneNumber", ''), '[^0-9]', '', 'g') like ${"%" + digits + "%"})
-        )`)
+        )`,
+        )
         .orderBy(sql`(saved.id is not null) desc`)
         .orderBy("p.name")
         .limit(30)
@@ -65,21 +69,30 @@ export function contactRoutes({ db }: AppDeps) {
         .innerJoin("user as u", "u.id", "p.id")
         .select(["p.name", sql<string | null>`coalesce(p.phone, u."phoneNumber")`.as("phone")])
         .where("p.id", "=", profileId)
-        .where(sql<boolean>`exists (
+        .where(
+          sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
-        )`)
+        )`,
+        )
         .executeTakeFirst();
       if (!person) throw new HTTPException(404, { message: "person not found" });
       await db.transaction().execute(async (trx) => {
-        await trx.deleteFrom("contacts").where("owner_id", "=", ownerId).where("profile_id", "=", profileId).execute();
-        await trx.insertInto("contacts").values({
-          owner_id: ownerId,
-          profile_id: profileId,
-          phone: person.phone,
-          display_name: person.name,
-        }).execute();
+        await trx
+          .deleteFrom("contacts")
+          .where("owner_id", "=", ownerId)
+          .where("profile_id", "=", profileId)
+          .execute();
+        await trx
+          .insertInto("contacts")
+          .values({
+            owner_id: ownerId,
+            profile_id: profileId,
+            phone: person.phone,
+            display_name: person.name,
+          })
+          .execute();
       });
       return c.json({ saved: true }, 200);
     })
@@ -100,11 +113,13 @@ export function contactRoutes({ db }: AppDeps) {
           sql<boolean>`saved.id is not null`.as("isContact"),
         ])
         .where("p.id", "=", profileId)
-        .where(sql<boolean>`exists (
+        .where(
+          sql<boolean>`exists (
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
-        )`)
+        )`,
+        )
         .executeTakeFirst();
       if (!person) throw new HTTPException(404, { message: "person not found" });
       const sharedGroups = await db

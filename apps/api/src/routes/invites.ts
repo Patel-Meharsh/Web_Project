@@ -65,10 +65,13 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           }
           return { code, expiresAt: expiresAt.toISOString(), ledgerId: id };
         });
-        return c.json({
-          ...invite,
-          url: webOrigin.replace(/\/$/, "") + "/invite/" + invite.code,
-        }, 201);
+        return c.json(
+          {
+            ...invite,
+            url: webOrigin.replace(/\/$/, "") + "/invite/" + invite.code,
+          },
+          201,
+        );
       },
     )
     .get("/:code", validate("param", codeParam), async (c) => {
@@ -99,7 +102,9 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         .where("id", "=", c.get("user").id)
         .executeTakeFirst();
       if (invite.inviteePhone && phoneKey(phone?.phoneNumber ?? "") !== invite.inviteePhone) {
-        throw new HTTPException(403, { message: "this invite was sent to a different phone number" });
+        throw new HTTPException(403, {
+          message: "this invite was sent to a different phone number",
+        });
       }
       return c.json({
         invite: {

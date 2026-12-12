@@ -149,7 +149,6 @@ export const profileOutput = z.object({
 export type ProfileUpdateInput = z.input<typeof profileUpdateInput>;
 export type ProfileOutput = z.output<typeof profileOutput>;
 
-
 export const contactSearchQuery = z.object({
   q: z.string().trim().min(2).max(100),
 });

@@ -451,7 +451,11 @@ export function NewLedgerDialog({
               )}
               <Button type="submit" disabled={busy || !form.formState.isValid}>
                 {busy && <Spinner data-icon="inline-start" />}
-                {ledger ? "Save changes" : scope === "splitshare" ? "Create group" : "Create category"}
+                {ledger
+                  ? "Save changes"
+                  : scope === "splitshare"
+                    ? "Create group"
+                    : "Create category"}
               </Button>
             </DialogFooter>
           </form>

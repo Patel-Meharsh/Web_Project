@@ -70,7 +70,10 @@ export interface ApiClient {
     save(profileId: string): Promise<void>;
   };
   invites: {
-    create(ledgerId: string, input?: CreateInviteInput): Promise<{ code: string; expiresAt: string; ledgerId: string; url: string }>;
+    create(
+      ledgerId: string,
+      input?: CreateInviteInput,
+    ): Promise<{ code: string; expiresAt: string; ledgerId: string; url: string }>;
     get(code: string): Promise<InviteDetails>;
     accept(code: string): Promise<{ accepted: boolean; ledgerId: string }>;
     revoke(ledgerId: string): Promise<void>;

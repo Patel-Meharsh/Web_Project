@@ -279,9 +279,15 @@ export function ChatList({
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button onClick={() => (scope === "splitshare" ? setFindPeopleOpen(true) : setNewOpen(true))}>
+            <Button
+              onClick={() => (scope === "splitshare" ? setFindPeopleOpen(true) : setNewOpen(true))}
+            >
               <PlusIcon data-icon="inline-start" />
-              {scope === "money" ? "+ Category" : scope === "splitshare" ? "Find people" : "New ledger"}
+              {scope === "money"
+                ? "+ Category"
+                : scope === "splitshare"
+                  ? "Find people"
+                  : "New ledger"}
             </Button>
           </EmptyContent>
         </Empty>
@@ -354,7 +360,9 @@ export function ChatList({
         scope={scope}
       />
       <NewLedgerDialog open={newOpen} onOpenChange={setNewOpen} scope={scope} />
-      {scope === "splitshare" && <FindPeopleDialog open={findPeopleOpen} onOpenChange={setFindPeopleOpen} />}
+      {scope === "splitshare" && (
+        <FindPeopleDialog open={findPeopleOpen} onOpenChange={setFindPeopleOpen} />
+      )}
     </section>
   );
 }
