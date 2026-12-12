@@ -190,11 +190,18 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .where("other.profile_id", "=", inviteeId)
           .where("other.archived_at", "is", null)
           .executeTakeFirst();
-        const created = existing ?? await trx
-          .insertInto("ledgers")
-          .values({ kind: "friend", name: input.name, currency: input.currency, owner_id: userId })
-          .returning("id")
-          .executeTakeFirstOrThrow();
+        const created =
+          existing ??
+          (await trx
+            .insertInto("ledgers")
+            .values({
+              kind: "friend",
+              name: input.name,
+              currency: input.currency,
+              owner_id: userId,
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow());
         if (existing?.mineArchivedAt) {
           await trx
             .updateTable("ledger_members")
@@ -208,7 +215,12 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             .insertInto("ledger_members")
             .values([
               { ledger_id: created.id, profile_id: userId, role: "owner" },
-              { ledger_id: created.id, profile_id: inviteeId, role: "member", invite_pending: true },
+              {
+                ledger_id: created.id,
+                profile_id: inviteeId,
+                role: "member",
+                invite_pending: true,
+              },
             ])
             .execute();
         }
@@ -298,8 +310,18 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             }
             await trx
               .insertInto("ledger_members")
-              .values({ ledger_id: id, profile_id: inviteeId, role: "member", invite_pending: true })
-              .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null, invite_pending: true }))
+              .values({
+                ledger_id: id,
+                profile_id: inviteeId,
+                role: "member",
+                invite_pending: true,
+              })
+              .onConflict((oc) =>
+                oc.columns(["ledger_id", "profile_id"]).doUpdateSet({
+                  archived_at: null,
+                  invite_pending: true,
+                }),
+              )
               .execute();
             await trx
               .deleteFrom("contacts")
@@ -395,7 +417,12 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         await trx
           .insertInto("ledger_members")
           .values({ ledger_id: invite.ledger_id, profile_id: userId })
-          .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null, invite_pending: false }))
+          .onConflict((oc) =>
+            oc.columns(["ledger_id", "profile_id"]).doUpdateSet({
+              archived_at: null,
+              invite_pending: false,
+            }),
+          )
           .execute();
         if (invite.invitee_phone) {
           await mergePhonePlaceholders(trx, invite.invitee_phone, userId);
