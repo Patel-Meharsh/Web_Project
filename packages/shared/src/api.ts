@@ -149,7 +149,11 @@ export const ledgerList = z.object({ ledgers: z.array(ledgerListItem) });
 
 export const ledgerDetail = ledgerListItem
   .omit({ lastEntry: true, lastEntryAt: true, unreadCount: true })
-  .extend({ createdAt: timestamp, members: z.array(member) });
+  .extend({
+    createdAt: timestamp,
+    members: z.array(member),
+    sharedGroups: z.array(z.object({ id: z.string(), name: z.string(), amount: minorAmount })).default([]),
+  });
 
 export const ledgerDetailOutput = z.object({ ledger: ledgerDetail });
 
