@@ -151,6 +151,9 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
           .where("profile_id", "=", userId)
           .returning("cleared_at")
           .executeTakeFirstOrThrow();
+        if (!updated.cleared_at) {
+          throw new HTTPException(500, { message: "conversation clear timestamp was not saved" });
+        }
         return updated.cleared_at;
       });
       return c.json({ cleared: true, clearedAt: clearedAt.toISOString() }, 200);
