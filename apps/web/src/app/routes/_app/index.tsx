@@ -135,7 +135,7 @@ function Home() {
             : "Custom range";
 
   const categoryTotals = (type: BreakdownType) => {
-    const rows = categories
+    const rows: { id: string; name: string; icon: string | null; total: bigint }[] = categories
       .map((ledger) => {
         const total = periodEntries.reduce((sum, row) => {
           if (row.ledger.id !== ledger.id) return sum;
@@ -147,7 +147,7 @@ function Home() {
                 : ledger.categoryType === "savings" || row.entry.kind === "saving";
           return kindMatches ? sum + row.entry.amount : sum;
         }, 0n);
-        return { ...ledger, total };
+        return { id: ledger.id, name: ledger.name, icon: ledger.icon, total };
       })
       .filter((row) => row.total > 0n)
       .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : 0));
@@ -161,15 +161,7 @@ function Home() {
     const other = rows.slice(8).reduce((sum, row) => sum + row.total, 0n);
     return [
       ...visible,
-      {
-        id: "other",
-        name: "Other",
-        icon: null,
-        total: other,
-        kind: "category" as const,
-        currency,
-        categoryType: type,
-      },
+      { id: "other", name: "Other", icon: null, total: other },
     ];
   };
   const breakdown = categoryTotals(breakdownType);
@@ -218,9 +210,11 @@ function Home() {
       outflow: rows.reduce(
         (sum, row) =>
           sum +
-          (row.entry.kind === "outflow" && row.ledger.categoryType !== "savings"
+          (row.entry.kind === "outflow" && row.ledger.kind === "category" && row.ledger.categoryType !== "savings"
             ? row.entry.amount
-            : 0n),
+            : row.entry.kind === "expense" && row.ledger.kind !== "category"
+              ? row.entry.shares.find((share) => share.userId === myId)?.owed ?? 0n
+              : 0n),
         0n,
       ),
     };
@@ -252,7 +246,7 @@ function Home() {
 
   const downloadReport = () => {
     if (!reportFrom || !reportTo || reportFrom > reportTo) return;
-    const rows = reportRows.map(({ ledger, entry }) => ({
+    const rows = reportRows.map(({ entry, amountMinor, reportCategory, reportType, reportCategoryType }) => ({
       date: new Date(entry.occurredAt).toLocaleString("en-IN"),
       category: reportCategory,
       note: entry.note ?? "",
