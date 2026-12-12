@@ -649,6 +649,8 @@ export function createMockApi({
           ledgerId: invite.ledgerId,
           ledgerName: ledger.name,
           ledgerKind: ledger.kind,
+          ledgerIcon: ledger.icon,
+          memberCount: ledger.memberIds.length,
           inviterName: db.me.name,
           inviteeName: invite.name,
           expiresAt: invite.expiresAt,
