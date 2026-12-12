@@ -1,5 +1,6 @@
 import {
   createEntryInput,
+  deletedEntriesOutput,
   money,
   entryHistoryOutput,
   updateEntryInput,
@@ -512,6 +513,26 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         return c.json({ restoredCount: count }, 200);
       },
     )
+    .get("/:id/deleted-expenses", validate("param", ledgerParam), async (c) => {
+      const { id: ledgerId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const rows = await db.transaction().execute(async (trx) => {
+        const membership = await requireMember(trx, ledgerId, userId);
+        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", ledgerId).executeTakeFirstOrThrow();
+        if (ledger.kind !== "group" || membership.role !== "owner") {
+          throw new HTTPException(403, { message: "only group admins can view deleted expenses" });
+        }
+        return trx.selectFrom("entries").selectAll()
+          .where("ledger_id", "=", ledgerId)
+          .where("kind", "=", "expense")
+          .where("deleted_at", ">=", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
+          .orderBy("deleted_at", "desc")
+          .limit(100)
+          .execute();
+      });
+      const entries = await serializeEntries(db, rows);
+      return c.json({ entries } satisfies z.input<typeof deletedEntriesOutput>, 200);
+    })
     .get("/:id/entries/:entryId/history", validate("param", entryParam), async (c) => {
       const { id: ledgerId, entryId } = c.req.valid("param");
       const userId = c.get("user").id;
