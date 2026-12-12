@@ -404,6 +404,18 @@ export function createMockApi({
         db.entries.set(ledger.id, [...list, entry]);
         return wait({ ...entry, budgetAlerts: [] });
       },
+      async history(ledgerId, entryId) {
+        requireSession();
+        ledgerOf(ledgerId);
+        return wait(entryRevisions.get(ledgerId + ":" + entryId) ?? []);
+      },
+      async deleted(ledgerId) {
+        requireSession();
+        ledgerOf(ledgerId);
+        return wait([...deletedEntries.entries()]
+          .filter(([key]) => key.startsWith(ledgerId + ":"))
+          .map(([key, value]) => ({ ...value.entry, deletedAt: value.deletedAt })));
+      },
       async update(ledgerId, entryId, input) {
         requireSession();
         const data = updateEntryInput.parse(input);
@@ -412,11 +424,28 @@ export function createMockApi({
         const index = list.findIndex((entry) => entry.id === entryId);
         if (index < 0) throw new ApiError(404, "Transaction not found");
         const current = list[index]!;
+        const revisionKey = ledgerId + ":" + entryId;
+        const revisions = entryRevisions.get(revisionKey) ?? [];
+        revisions.unshift({
+          version: current.version,
+          editedBy: db.me.id,
+          editedByName: db.me.name,
+          editedAt: new Date().toISOString(),
+          snapshot: {
+            amount_minor: current.amount.toString(),
+            note: current.note,
+            occurred_at: current.occurredAt,
+            shares: current.shares,
+          },
+        });
+        entryRevisions.set(revisionKey, revisions);
         const updated = overWire(entrySchema, {
           ...current,
           amount: data.amount,
           note: data.note,
           occurredAt: data.occurredAt ?? current.occurredAt,
+          categoryTag: data.categoryTag ?? current.categoryTag,
+          shares: data.shares ?? current.shares,
           version: current.version + 1,
         });
         const next = [...list];
@@ -443,8 +472,9 @@ export function createMockApi({
         ledgerOf(ledgerId);
         const key = `${ledgerId}:${entryId}`;
         const deleted = deletedEntries.get(key);
-        if (!deleted || Date.now() - new Date(deleted.deletedAt).getTime() > 5000)
-          throw new ApiError(410, "Undo period has expired");
+        const shared = ledgerOf(ledgerId).kind !== "category";
+        if (!deleted || Date.now() - new Date(deleted.deletedAt).getTime() > (shared ? 30 * 86400000 : 5000))
+          throw new ApiError(410, "Restore period has expired");
         db.entries.set(
           ledgerId,
           [...entriesOf(ledgerId), deleted.entry].sort((a, b) => Number(a.seq) - Number(b.seq)),
