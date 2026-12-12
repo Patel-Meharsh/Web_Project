@@ -1,12 +1,173 @@
 import { z } from "zod";
 import { createInviteInput, createPlaceholderFriendInput } from "@cashflow/shared";
 import { Hono } from "hono";
+import { sql, type Kysely } from "kysely";
 import { HTTPException } from "hono/http-exception";
 import type { AppDeps, AppEnv } from "../context";
+import type { DB } from "../db/types";
 import { ledgerParam, requireMember, validate } from "../http";
 
 const codeParam = z.object({ code: z.string().min(12).max(100) });
 const phoneKey = (value: string) => value.replace(/\D/g, "");
+async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
+  const phone = phoneKey(rawPhone);
+  const existingUser = await trx
+    .selectFrom("user")
+    .select(["id", "name"])
+    .where(
+      sql<boolean>`regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g') = ${phone}`,
+    )
+    .executeTakeFirst();
+
+  if (existingUser) {
+    const profile = await trx
+      .selectFrom("profiles")
+      .select("id")
+      .where("id", "=", existingUser.id)
+      .executeTakeFirst();
+    if (!profile) {
+      await trx
+        .insertInto("profiles")
+        .values({ id: existingUser.id, name: existingUser.name, phone, is_placeholder: false })
+        .execute();
+    }
+    return existingUser.id;
+  }
+
+  const placeholder = await trx
+    .selectFrom("profiles")
+    .select("id")
+    .where("phone", "=", phone)
+    .where("is_placeholder", "=", true)
+    .executeTakeFirst();
+  if (placeholder) return placeholder.id;
+
+  const id = `placeholder_${crypto.randomUUID()}`;
+  const now = new Date();
+  await trx
+    .insertInto("user")
+    .values({
+      id,
+      name,
+      email: `${id}@placeholder.cashflow.invalid`,
+      emailVerified: false,
+      image: null,
+      phoneNumber: null,
+      phoneNumberVerified: false,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .execute();
+  await trx
+    .insertInto("profiles")
+    .values({ id, name, phone, is_placeholder: true })
+    .execute();
+  return id;
+}
+
+async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, userId: string) {
+  const placeholders = await trx
+    .selectFrom("profiles")
+    .select("id")
+    .where("phone", "=", phone)
+    .where("is_placeholder", "=", true)
+    .where("id", "!=", userId)
+    .execute();
+
+  for (const placeholder of placeholders) {
+    const oldShares = await trx
+      .selectFrom("entry_shares")
+      .select(["entry_id", "paid_minor", "owed_minor"])
+      .where("profile_id", "=", placeholder.id)
+      .execute();
+
+    for (const share of oldShares) {
+      const existing = await trx
+        .selectFrom("entry_shares")
+        .select(["paid_minor", "owed_minor"])
+        .where("entry_id", "=", share.entry_id)
+        .where("profile_id", "=", userId)
+        .executeTakeFirst();
+      if (existing) {
+        await trx
+          .updateTable("entry_shares")
+          .set({
+            paid_minor: sql<string>`${existing.paid_minor}::bigint + ${share.paid_minor}::bigint`,
+            owed_minor: sql<string>`${existing.owed_minor}::bigint + ${share.owed_minor}::bigint`,
+          })
+          .where("entry_id", "=", share.entry_id)
+          .where("profile_id", "=", userId)
+          .execute();
+        await trx
+          .deleteFrom("entry_shares")
+          .where("entry_id", "=", share.entry_id)
+          .where("profile_id", "=", placeholder.id)
+          .execute();
+      } else {
+        await trx
+          .updateTable("entry_shares")
+          .set({ profile_id: userId })
+          .where("entry_id", "=", share.entry_id)
+          .where("profile_id", "=", placeholder.id)
+          .execute();
+      }
+    }
+
+    const memberships = await trx
+      .selectFrom("ledger_members")
+      .select("ledger_id")
+      .where("profile_id", "=", placeholder.id)
+      .execute();
+    for (const membership of memberships) {
+      const alreadyMember = await trx
+        .selectFrom("ledger_members")
+        .select("ledger_id")
+        .where("ledger_id", "=", membership.ledger_id)
+        .where("profile_id", "=", userId)
+        .executeTakeFirst();
+      if (alreadyMember) {
+        await trx
+          .deleteFrom("ledger_members")
+          .where("ledger_id", "=", membership.ledger_id)
+          .where("profile_id", "=", placeholder.id)
+          .execute();
+      } else {
+        await trx
+          .updateTable("ledger_members")
+          .set({ profile_id: userId })
+          .where("ledger_id", "=", membership.ledger_id)
+          .where("profile_id", "=", placeholder.id)
+          .execute();
+      }
+    }
+
+    const contactRows = await trx
+      .selectFrom("contacts")
+      .select(["id", "owner_id"])
+      .where("profile_id", "=", placeholder.id)
+      .execute();
+    for (const contact of contactRows) {
+      const duplicate = await trx
+        .selectFrom("contacts")
+        .select("id")
+        .where("owner_id", "=", contact.owner_id)
+        .where("profile_id", "=", userId)
+        .executeTakeFirst();
+      if (duplicate) {
+        await trx.deleteFrom("contacts").where("id", "=", contact.id).execute();
+      } else {
+        await trx
+          .updateTable("contacts")
+          .set({ profile_id: userId })
+          .where("id", "=", contact.id)
+          .execute();
+      }
+    }
+
+    await trx.deleteFrom("user").where("id", "=", placeholder.id).execute();
+  }
+}
+
 
 export function inviteRoutes({ db, webOrigin }: AppDeps) {
   return new Hono<AppEnv>()
@@ -24,9 +185,16 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           })
           .returning("id")
           .executeTakeFirstOrThrow();
+        const inviteeId = await inviteeProfile(trx, input.phone, input.name);
+        if (inviteeId === userId) {
+          throw new HTTPException(400, { message: "you cannot invite your own phone number" });
+        }
         await trx
           .insertInto("ledger_members")
-          .values({ ledger_id: created.id, profile_id: userId, role: "owner" })
+          .values([
+            { ledger_id: created.id, profile_id: userId, role: "owner" },
+            { ledger_id: created.id, profile_id: inviteeId, role: "member" },
+          ])
           .execute();
         const code = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) =>
           byte.toString(16).padStart(2, "0"),
@@ -52,7 +220,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .insertInto("contacts")
           .values({
             owner_id: userId,
-            profile_id: null,
+            profile_id: inviteeId,
             phone: phoneKey(input.phone),
             display_name: input.name,
           })
@@ -106,6 +274,15 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             })
             .execute();
           if (input.phone && input.name) {
+            const inviteeId = await inviteeProfile(trx, input.phone, input.name);
+            if (inviteeId === userId) {
+              throw new HTTPException(400, { message: "you cannot invite your own phone number" });
+            }
+            await trx
+              .insertInto("ledger_members")
+              .values({ ledger_id: id, profile_id: inviteeId, role: "member" })
+              .onConflict((oc) => oc.doNothing())
+              .execute();
             await trx
               .deleteFrom("contacts")
               .where("owner_id", "=", userId)
@@ -115,7 +292,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
               .insertInto("contacts")
               .values({
                 owner_id: userId,
-                profile_id: null,
+                profile_id: inviteeId,
                 phone: phoneKey(input.phone),
                 display_name: input.name,
               })
@@ -203,18 +380,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .onConflict((oc) => oc.doNothing())
           .execute();
         if (invite.invitee_phone) {
-          await trx
-            .deleteFrom("contacts")
-            .where("owner_id", "=", invite.created_by)
-            .where("profile_id", "=", userId)
-            .execute();
-          await trx
-            .updateTable("contacts")
-            .set({ profile_id: userId })
-            .where("owner_id", "=", invite.created_by)
-            .where("phone", "=", invite.invitee_phone)
-            .where("profile_id", "is", null)
-            .execute();
+          await mergePhonePlaceholders(trx, invite.invitee_phone, userId);
         }
         await trx.deleteFrom("invites").where("id", "=", invite.id).execute();
         return invite.ledger_id;

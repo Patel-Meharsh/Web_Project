@@ -164,6 +164,7 @@ export interface Profiles {
   id: string;
   name: string;
   phone: string | null;
+  is_placeholder: Generated<boolean>;
 }
 
 export interface PushTokens {
