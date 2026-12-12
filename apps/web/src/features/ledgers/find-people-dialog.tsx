@@ -84,7 +84,9 @@ export function FindPeopleDialog({
             toast.success(`${person.name} added and invite shared`);
           } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {
-              toast.info("The member is saved as pending. You can share an invite later from the group chat.");
+              toast.info(
+                "The member is saved as pending. You can share an invite later from the group chat.",
+              );
               return;
             }
             await navigator.clipboard.writeText(`${message}\n${invite.url}`);
@@ -144,7 +146,9 @@ export function FindPeopleDialog({
             toast.success(`${inviteName.trim()} added and invite shared`);
           } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {
-              toast.info("Added as a pending member. You can share the invitation later from the group chat.");
+              toast.info(
+                "Added as a pending member. You can share the invitation later from the group chat.",
+              );
               onOpenChange(false);
               return;
             } else {
@@ -173,7 +177,9 @@ export function FindPeopleDialog({
           if (error instanceof Error && error.name === "AbortError") {
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
             onOpenChange(false);
-            toast.info("Saved under Pending invitations. You can share the link later from this chat.");
+            toast.info(
+              "Saved under Pending invitations. You can share the link later from this chat.",
+            );
             void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
             return;
           }
@@ -196,9 +202,12 @@ export function FindPeopleDialog({
   const digits = search.replace(/\D/g, "");
   const displayedPeople = [
     ...nativeMatches,
-    ...(people.data ?? []).filter((person) => !nativeMatches.some((match) => match.id === person.id)),
+    ...(people.data ?? []).filter(
+      (person) => !nativeMatches.some((match) => match.id === person.id),
+    ),
   ];
-  const showInvite = digits.length >= 7 && nativeMatches.length === 0 && displayedPeople.length === 0;
+  const showInvite =
+    digits.length >= 7 && nativeMatches.length === 0 && displayedPeople.length === 0;
 
   return (
     <Dialog
@@ -215,7 +224,9 @@ export function FindPeopleDialog({
     >
       <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl border-border/80 bg-card/98 p-5 shadow-2xl sm:max-w-xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>{groupId ? `Add people to ${groupName ?? "group"}` : "Find people"}</DialogTitle>
+          <DialogTitle>
+            {groupId ? `Add people to ${groupName ?? "group"}` : "Find people"}
+          </DialogTitle>
           <DialogDescription>
             Search by name or phone among people you already share a ledger with. On mobile, choose
             contacts explicitly; only selected phone numbers are sent for matching.
@@ -325,7 +336,11 @@ export function FindPeopleDialog({
               </Button>
             )}
             <Button size="sm" disabled={busy} onClick={() => void startFriendChat(person)}>
-              {groupId ? <UserRoundPlusIcon className="size-4" /> : <MessageCircleIcon className="size-4" />}
+              {groupId ? (
+                <UserRoundPlusIcon className="size-4" />
+              ) : (
+                <MessageCircleIcon className="size-4" />
+              )}
               {groupId ? "Add" : "Chat"}
             </Button>
           </div>
@@ -368,7 +383,9 @@ export function FindPeopleDialog({
         {showInvite && (
           <section className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
             <div>
-              <p className="font-semibold">{groupId ? "Add a group member" : "Invite to Cashflow"}</p>
+              <p className="font-semibold">
+                {groupId ? "Add a group member" : "Invite to Cashflow"}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {groupId
                   ? `Add this person to ${groupName ?? "the group"} now. They can be assigned expenses while their invitation is pending. The link expires in 14 days.`
@@ -386,7 +403,8 @@ export function FindPeopleDialog({
               disabled={busy || !inviteName.trim()}
               onClick={() => void inviteByPhone()}
             >
-              <UserRoundPlusIcon className="size-4" /> {groupId ? "Add and invite" : "Create invite link"}
+              <UserRoundPlusIcon className="size-4" />{" "}
+              {groupId ? "Add and invite" : "Create invite link"}
             </Button>
           </section>
         )}

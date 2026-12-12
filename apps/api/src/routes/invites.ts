@@ -19,7 +19,8 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const existingUser = await trx
     .selectFrom("user")
     .select(["id", "name"])
-    .where(sql<boolean>`case
+    .where(
+      sql<boolean>`case
       when length(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g')) = 12
         and left(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 2) = '91'
         then right(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 10)
@@ -27,7 +28,8 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
         and left(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 1) = '0'
         then right(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 10)
       else regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g')
-    end = ${phone}`)
+    end = ${phone}`,
+    )
     .executeTakeFirst();
 
   if (existingUser) {
@@ -48,7 +50,9 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const placeholder = await trx
     .selectFrom("profiles")
     .select("id")
-    .where(sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`)
+    .where(
+      sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`,
+    )
     .where("is_placeholder", "=", true)
     .executeTakeFirst();
   if (placeholder) return placeholder.id;
@@ -77,7 +81,9 @@ export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, use
   const placeholders = await trx
     .selectFrom("profiles")
     .select("id")
-    .where(sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`)
+    .where(
+      sql<boolean>`case when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 12 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 2) = '91' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) when length(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) = 11 and left(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 1) = '0' then right(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), 10) else regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') end = ${phone}`,
+    )
     .where("is_placeholder", "=", true)
     .where("id", "!=", userId)
     .execute();
@@ -201,7 +207,11 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .selectFrom("ledgers as l")
           .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
           .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
-          .select(["l.id", "mine.archived_at as mineArchivedAt", "other.archived_at as otherArchivedAt"])
+          .select([
+            "l.id",
+            "mine.archived_at as mineArchivedAt",
+            "other.archived_at as otherArchivedAt",
+          ])
           .where("l.kind", "=", "friend")
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)

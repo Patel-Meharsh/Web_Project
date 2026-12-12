@@ -309,7 +309,8 @@ export function ChatList({
               <div className="px-5 pb-2 pt-3">
                 <p className="text-xs font-semibold text-muted-foreground">Pending invitations</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  These friend chats are waiting for the other person to join. You can share an invitation anytime.
+                  These friend chats are waiting for the other person to join. You can share an
+                  invitation anytime.
                 </p>
               </div>
               {pendingFriendLedgers.map((ledger) => (

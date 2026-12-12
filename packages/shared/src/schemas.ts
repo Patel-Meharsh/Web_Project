@@ -155,7 +155,14 @@ export const contactSearchQuery = z.object({
 
 export const contactMatchInput = z.object({
   phones: z
-    .array(z.string().trim().min(7).max(24).refine((phone) => phone.replace(/\D/g, "").length >= 7))
+    .array(
+      z
+        .string()
+        .trim()
+        .min(7)
+        .max(24)
+        .refine((phone) => phone.replace(/\D/g, "").length >= 7),
+    )
     .min(1)
     .max(20),
 });

@@ -1,5 +1,11 @@
 import { useMyId } from "@/features/auth";
-import { balanceTone, FindPeopleDialog, LedgerAvatar, useLedger, useMarkRead } from "@/features/ledgers";
+import {
+  balanceTone,
+  FindPeopleDialog,
+  LedgerAvatar,
+  useLedger,
+  useMarkRead,
+} from "@/features/ledgers";
 import { NewLedgerDialog, useArchiveCategory, useRestoreCategory } from "@/features/ledgers";
 import { AddExpenseDrawer } from "@/features/splits";
 import { ApiError, useApi, type Attachment, type Entry, type LedgerDetail } from "@/shared/api";
@@ -211,7 +217,9 @@ function ThreadHeader({
         return;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
-          toast.info("The member is saved as pending. You can share an invite later from this chat.");
+          toast.info(
+            "The member is saved as pending. You can share an invite later from this chat.",
+          );
           return;
         }
       }
@@ -220,7 +228,9 @@ function ThreadHeader({
       await navigator.clipboard.writeText(`${message}\n${url}`);
       toast.success("Invite link copied");
     } catch {
-      toast.error("The member is saved as pending, but the invite link could not be copied. Try sharing again.");
+      toast.error(
+        "The member is saved as pending, but the invite link could not be copied. Try sharing again.",
+      );
     }
   };
   const createAndShareInvite = async (input: { phone?: string; name?: string } = {}) => {
@@ -335,7 +345,9 @@ function ThreadHeader({
                 </DropdownMenuItem>
               )}
               {ledger.members
-                .filter((member) => member.id !== myId && (member.isPlaceholder || member.invitePending))
+                .filter(
+                  (member) => member.id !== myId && (member.isPlaceholder || member.invitePending),
+                )
                 .map((member) => (
                   <DropdownMenuItem
                     key={member.id}
@@ -397,31 +409,31 @@ function ThreadHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-    </div>
-    <BalanceStrip ledger={ledger} />
-    {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
-        <span className="text-xs font-medium text-muted-foreground">
-          Group expenses with this friend
-        </span>
-        {ledger.sharedGroups.map((group) => (
-          <span
-            key={group.id}
-            className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"
-          >
-            <span>{group.name}</span>
-            <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
+      </div>
+      <BalanceStrip ledger={ledger} />
+      {ledger.kind === "friend" && ledger.sharedGroups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-surface px-4 py-2 sm:px-5">
+          <span className="text-xs font-medium text-muted-foreground">
+            Group expenses with this friend
           </span>
-        ))}
+          {ledger.sharedGroups.map((group) => (
+            <span
+              key={group.id}
+              className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs"
+            >
+              <span>{group.name}</span>
+              <Money amount={group.amount} currency={ledger.currency} className="font-semibold" />
+            </span>
+          ))}
         </div>
       )}
       <FindPeopleDialog
-      open={addMemberOpen}
-      onOpenChange={setAddMemberOpen}
-      groupId={ledger.id}
-      groupName={ledger.name}
-    />
-  </header>
+        open={addMemberOpen}
+        onOpenChange={setAddMemberOpen}
+        groupId={ledger.id}
+        groupName={ledger.name}
+      />
+    </header>
   );
 }
 
@@ -465,12 +477,12 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [editOccurredAt, setEditOccurredAt] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   const { mutate: markReadMutate } = markRead;
   useEffect(() => {
     markReadMutate(ledgerId);
   }, [ledgerId, markReadMutate]);
-  
+
   const rows = useMemo(() => {
     const all = entries.data ?? [];
     if (!searchQuery.trim()) return buildThreadRows(all);
@@ -491,7 +503,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
     });
     return buildThreadRows(filtered);
   }, [entries.data, searchQuery, ledger.data?.currency]);
-  
+
   const send = (input: CreateEntryInput, attachments: Attachment[]) => {
     haptic("light");
     createEntry.mutate({ input, attachments, createdBy: myId });
@@ -499,7 +511,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       virtuoso.current?.scrollToIndex({ index: "LAST", behavior: "smooth" }),
     );
   };
-  
+
   if (ledger.isError) {
     const notFound = ledger.error instanceof ApiError && ledger.error.status === 404;
     return (
@@ -514,11 +526,11 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       />
     );
   }
-  
+
   if (!ledger.data) return <ThreadSkeleton />;
-  
+
   const layout = ledger.data.kind === "category" ? "transactions" : "chat";
-  
+
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={ledger.data.name}>
       <ThreadHeader
@@ -548,9 +560,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
             toast.success("Conversation cleared for you");
           } catch (error) {
-            toast.error(
-              error instanceof Error ? error.message : "Could not clear conversation",
-            );
+            toast.error(error instanceof Error ? error.message : "Could not clear conversation");
           }
         }}
         onRemoveFriend={async () => {
@@ -566,9 +576,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
             toast.success("Friend removed. Shared history was preserved.");
             void navigate({ to: "/splitshare" });
           } catch (error) {
-            toast.error(
-              error instanceof Error ? error.message : "Could not remove friend",
-            );
+            toast.error(error instanceof Error ? error.message : "Could not remove friend");
           }
         }}
         onClearTransactions={async () => {
@@ -642,7 +650,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
           </Button>
         </div>
       )}
-  
+
       <div className="relative flex min-h-0 flex-1 flex-col bg-thread">
         {entries.isPending ? (
           <ThreadSkeleton />
@@ -733,118 +741,118 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
               )
             }
           />
-          )}
-          {showJumpToLatest && rows.length > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-lg"
-              aria-label="Jump to latest entry"
-              className="absolute right-4 bottom-4 z-10 rounded-full shadow-menu"
-              onClick={() =>
-                virtuoso.current?.scrollToIndex({ index: "LAST", align: "end", behavior: "smooth" })
-              }
-            >
-              <ArrowDownIcon aria-hidden />
+        )}
+        {showJumpToLatest && rows.length > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-lg"
+            aria-label="Jump to latest entry"
+            className="absolute right-4 bottom-4 z-10 rounded-full shadow-menu"
+            onClick={() =>
+              virtuoso.current?.scrollToIndex({ index: "LAST", align: "end", behavior: "smooth" })
+            }
+          >
+            <ArrowDownIcon aria-hidden />
+          </Button>
+        )}
+      </div>
+
+      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
+      {ledger.data.kind === "category" && (
+        <NewLedgerDialog
+          open={categoryEditOpen}
+          onOpenChange={setCategoryEditOpen}
+          scope="money"
+          ledger={ledger.data}
+        />
+      )}
+      <Dialog
+        open={!!editingEntry}
+        onOpenChange={(open) => {
+          if (!open) setEditingEntry(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit transaction</DialogTitle>
+            <DialogDescription>
+              Update the amount, note or date. The previous version is retained in edit history.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <label className="grid gap-1.5 text-sm font-medium">
+              Amount (₹)
+              <Input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={editAmount}
+                onChange={(event) => setEditAmount(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Note
+              <Input
+                value={editNote}
+                maxLength={2000}
+                onChange={(event) => setEditNote(event.target.value)}
+                placeholder="Add a note"
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Date and time
+              <Input
+                type="datetime-local"
+                value={editOccurredAt}
+                onChange={(event) => setEditOccurredAt(event.target.value)}
+              />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingEntry(null)}>
+              Cancel
             </Button>
-          )}
-        </div>
-  
-        <Composer ledger={ledger.data} onSend={send} onAddExpense={() => setExpenseOpen(true)} />
-        {ledger.data.kind === "category" && (
-          <NewLedgerDialog
-            open={categoryEditOpen}
-            onOpenChange={setCategoryEditOpen}
-            scope="money"
-            ledger={ledger.data}
-          />
-        )}
-        <Dialog
-          open={!!editingEntry}
-          onOpenChange={(open) => {
-            if (!open) setEditingEntry(null);
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Edit transaction</DialogTitle>
-              <DialogDescription>
-                Update the amount, note or date. The previous version is retained in edit history.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-3">
-              <label className="grid gap-1.5 text-sm font-medium">
-                Amount (₹)
-                <Input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={editAmount}
-                  onChange={(event) => setEditAmount(event.target.value)}
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Note
-                <Input
-                  value={editNote}
-                  maxLength={2000}
-                  onChange={(event) => setEditNote(event.target.value)}
-                  placeholder="Add a note"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Date and time
-                <Input
-                  type="datetime-local"
-                  value={editOccurredAt}
-                  onChange={(event) => setEditOccurredAt(event.target.value)}
-                />
-              </label>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditingEntry(null)}>
-                Cancel
-              </Button>
-              <Button
-                disabled={
-                  !editingEntry ||
-                  !Number.isFinite(Number(editAmount)) ||
-                  Number(editAmount) <= 0 ||
-                  updateEntry.isPending
-                }
-                onClick={() => {
-                  if (!editingEntry) return;
-                  updateEntry.mutate(
-                    {
-                      entryId: editingEntry.id,
-                      input: {
-                        amount: String(Math.round(Number(editAmount) * 100)),
-                        note: editNote.trim() || null,
-                        occurredAt: new Date(editOccurredAt).toISOString(),
-                      },
+            <Button
+              disabled={
+                !editingEntry ||
+                !Number.isFinite(Number(editAmount)) ||
+                Number(editAmount) <= 0 ||
+                updateEntry.isPending
+              }
+              onClick={() => {
+                if (!editingEntry) return;
+                updateEntry.mutate(
+                  {
+                    entryId: editingEntry.id,
+                    input: {
+                      amount: String(Math.round(Number(editAmount) * 100)),
+                      note: editNote.trim() || null,
+                      occurredAt: new Date(editOccurredAt).toISOString(),
                     },
-                    { onSuccess: () => setEditingEntry(null) },
-                  );
-                }}
-              >
-                Save changes
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-  
-        {ledger.data.kind !== "category" && (
-          <AddExpenseDrawer
-            open={expenseOpen}
-            onOpenChange={setExpenseOpen}
-            ledgerId={ledgerId}
-            currency={ledger.data.currency}
-            members={ledger.data.members}
-            myId={myId}
-            onUpload={upload.mutateAsync}
-            onSubmit={send}
-          />
-        )}
-      </section>
-    );
+                  },
+                  { onSuccess: () => setEditingEntry(null) },
+                );
+              }}
+            >
+              Save changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {ledger.data.kind !== "category" && (
+        <AddExpenseDrawer
+          open={expenseOpen}
+          onOpenChange={setExpenseOpen}
+          ledgerId={ledgerId}
+          currency={ledger.data.currency}
+          members={ledger.data.members}
+          myId={myId}
+          onUpload={upload.mutateAsync}
+          onSubmit={send}
+        />
+      )}
+    </section>
+  );
 }

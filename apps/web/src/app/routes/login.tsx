@@ -4,7 +4,10 @@ import { z } from "zod";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
-    redirect: z.string().refine((value) => value.startsWith("/") && !value.startsWith("//")).optional(),
+    redirect: z
+      .string()
+      .refine((value) => value.startsWith("/") && !value.startsWith("//"))
+      .optional(),
   }),
   beforeLoad: async ({ context, search }) => {
     const session = await context.queryClient.ensureQueryData(sessionQueryOptions(context.api));

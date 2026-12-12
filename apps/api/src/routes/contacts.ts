@@ -73,7 +73,14 @@ export function contactRoutes({ db }: AppDeps) {
     })
     .post("/match", validate("json", contactMatchInput), async (c) => {
       const userId = c.get("user").id;
-      const phones = [...new Set(c.req.valid("json").phones.map(phoneKey).filter((phone) => phone.length >= 7))];
+      const phones = [
+        ...new Set(
+          c.req
+            .valid("json")
+            .phones.map(phoneKey)
+            .filter((phone) => phone.length >= 7),
+        ),
+      ];
       if (phones.length === 0) return c.json({ people: [] });
 
       const rows = await db

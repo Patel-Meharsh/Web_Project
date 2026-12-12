@@ -79,7 +79,10 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .where("phone", "in", ["9800000099", "9800000077", "9800000066"])
       .where("is_placeholder", "=", true)
       .execute();
-    await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)]).execute();
+    await db
+      .deleteFrom("user")
+      .where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)])
+      .execute();
     await db.destroy();
   });
 
@@ -91,7 +94,13 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     });
     expect(response.status).toBe(200);
     const result = (await response.json()) as {
-      people: Array<{ id: string; name: string; avatarUrl: string | null; phone: string | null; isContact: boolean }>;
+      people: Array<{
+        id: string;
+        name: string;
+        avatarUrl: string | null;
+        phone: string | null;
+        isContact: boolean;
+      }>;
     };
     expect(result.people).toContainEqual({
       id: bob,
@@ -115,7 +124,9 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       headers: as(alice),
     });
     expect(revoked.status).toBe(200);
-    expect((await app.request("/api/invites/" + invite.code, { headers: as(alice) })).status).toBe(404);
+    expect((await app.request("/api/invites/" + invite.code, { headers: as(alice) })).status).toBe(
+      404,
+    );
 
     const freshInviteResponse = await app.request("/api/invites/ledgers/" + invite.ledgerId, {
       method: "POST",
@@ -125,8 +136,12 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     expect(freshInviteResponse.status).toBe(201);
     const freshInvite = (await freshInviteResponse.json()) as { code: string };
     const pendingList = await app.request("/api/ledgers", { headers: as(alice) });
-    const pendingBody = (await pendingList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
-    expect(pendingBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(true);
+    const pendingBody = (await pendingList.json()) as {
+      ledgers: Array<{ id: string; pendingInvite: boolean }>;
+    };
+    expect(pendingBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(
+      true,
+    );
 
     await db
       .updateTable("user")
@@ -154,22 +169,34 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .where("is_placeholder", "=", true)
       .execute();
     expect(remainingPlaceholders).toHaveLength(0);
-    expect((await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(charlie) })).status).toBe(200);
+    expect(
+      (await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(charlie) })).status,
+    ).toBe(200);
     const refreshedList = await app.request("/api/ledgers", { headers: as(alice) });
-    const refreshedBody = (await refreshedList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
-    expect(refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(false);
-    expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(200);
+    const refreshedBody = (await refreshedList.json()) as {
+      ledgers: Array<{ id: string; pendingInvite: boolean }>;
+    };
+    expect(
+      refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite,
+    ).toBe(false);
+    expect(
+      (await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status,
+    ).toBe(200);
     await db
       .updateTable("invites")
       .set({ expires_at: new Date(Date.now() - 1000) })
       .where("code", "=", freshInvite.code)
       .execute();
-    expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(404);
     expect(
-      (await app.request("/api/invites/" + freshInvite.code + "/accept", {
-        method: "POST",
-        headers: as(charlie),
-      })).status,
+      (await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status,
+    ).toBe(404);
+    expect(
+      (
+        await app.request("/api/invites/" + freshInvite.code + "/accept", {
+          method: "POST",
+          headers: as(charlie),
+        })
+      ).status,
     ).toBe(404);
   });
 
@@ -203,7 +230,9 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     expect(
       (await app.request("/api/invites/" + groupInvite.code, { headers: as(alice) })).status,
     ).toBe(200);
-    const detailResponse = await app.request("/api/ledgers/" + group.ledger.id, { headers: as(alice) });
+    const detailResponse = await app.request("/api/ledgers/" + group.ledger.id, {
+      headers: as(alice),
+    });
     const detail = (await detailResponse.json()) as {
       ledger: { members: Array<{ id: string; isPlaceholder: boolean; invitePending: boolean }> };
     };
@@ -255,8 +284,12 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       headers: as(dave),
     });
     expect(accepted.status).toBe(200);
-    expect((await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(dave) })).status).toBe(200);
-    expect((await app.request("/api/invites/" + invite.code, { headers: as(dave) })).status).toBe(404);
+    expect(
+      (await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(dave) })).status,
+    ).toBe(200);
+    expect((await app.request("/api/invites/" + invite.code, { headers: as(dave) })).status).toBe(
+      404,
+    );
     const member = await db
       .selectFrom("ledger_members")
       .select(["profile_id", "invite_pending", "archived_at"])
@@ -332,7 +365,9 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     expect(reopenedBody.ledger.id).toBe(ledgerId);
     expect((await request("/api/ledgers/" + ledgerId, "GET", bob)).status).toBe(404);
     const aliceList = await app.request("/api/ledgers", { headers: as(alice) });
-    const aliceLedgers = (await aliceList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
+    const aliceLedgers = (await aliceList.json()) as {
+      ledgers: Array<{ id: string; pendingInvite: boolean }>;
+    };
     expect(aliceLedgers.ledgers.find((ledger) => ledger.id === ledgerId)?.pendingInvite).toBe(true);
   });
 });
