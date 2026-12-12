@@ -2,6 +2,7 @@ import { profileOutput, profileUpdateInput } from "@cashflow/shared";
 import { Hono } from "hono";
 import type { AppDeps, AppEnv } from "../context";
 import { validate } from "../http";
+import { mergePhonePlaceholders } from "./invites";
 
 const DEFAULT_CATEGORIES = [
   { name: "Salary", type: "inflow" as const, icon: "💰", color: "green" },
@@ -67,6 +68,13 @@ export function profileRoutes({ db }: AppDeps) {
           .execute();
 
         await trx.updateTable("user").set({ name: input.name }).where("id", "=", userId).execute();
+        const account = await trx
+          .selectFrom("user")
+          .select("phoneNumber")
+          .where("id", "=", userId)
+          .executeTakeFirst();
+        const phone = account?.phoneNumber?.replace(/\\D/g, "") ?? "";
+        if (phone.length >= 7) await mergePhonePlaceholders(trx, phone, userId);
 
         if (!current.onboarding_completed) {
           for (const category of DEFAULT_CATEGORIES) {
