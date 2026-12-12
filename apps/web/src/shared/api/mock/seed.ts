@@ -29,6 +29,8 @@ const person = (id: string, name: string, phone: string): Member => ({
   name,
   phone,
   avatarUrl: null,
+  isPlaceholder: false,
+  invitePending: false,
 });
 
 const ME = person("u_me", "Aarav Shah", "+919800000001");
