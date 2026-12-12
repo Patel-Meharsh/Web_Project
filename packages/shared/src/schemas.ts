@@ -162,7 +162,7 @@ export const profileOutput = z.object({
     onboardingComplete: z.boolean(),
     consentAt: z.iso.datetime({ offset: true }).nullable(),
     phoneNumber: z.string().nullable(),
-    upiId: z.string().nullable(),
+    upiId: z.string().nullable().default(null),
   }),
 });
 
