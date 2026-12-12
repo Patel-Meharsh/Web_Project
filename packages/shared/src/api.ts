@@ -66,6 +66,8 @@ export const member = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   avatarUrl: z.string().nullable(),
+  isPlaceholder: z.boolean().default(false),
+  invitePending: z.boolean().default(false),
 });
 
 export const attachment = z.object({
