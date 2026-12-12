@@ -36,7 +36,8 @@ export async function requireMember(trx: Kysely<DB>, ledgerId: string, userId: s
   const member = await trx
     .selectFrom("ledger_members")
     .innerJoin("ledgers", "ledgers.id", "ledger_members.ledger_id")
-    .select(["ledger_members.role", "ledger_members.last_read_at"])
+    .select(["ledger_members.role", "ledger_members.last_read_at", "ledger_members.cleared_at"])
+    .where("ledger_members.archived_at", "is", null)
     .where("ledger_members.ledger_id", "=", ledgerId)
     .where("ledger_members.profile_id", "=", userId)
     .where("ledgers.archived_at", "is", null)
