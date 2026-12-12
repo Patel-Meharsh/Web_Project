@@ -4,6 +4,13 @@ import type { AppDeps, AppEnv } from "../context";
 import { validate } from "../http";
 import { mergePhonePlaceholders } from "./invites";
 
+const normalizePhone = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+};
+
 const DEFAULT_CATEGORIES = [
   { name: "Salary", type: "inflow" as const, icon: "💰", color: "green" },
   { name: "Food & Drinks", type: "outflow" as const, icon: "🍽️", color: "orange" },
@@ -73,7 +80,7 @@ export function profileRoutes({ db }: AppDeps) {
           .select("phoneNumber")
           .where("id", "=", userId)
           .executeTakeFirst();
-        const phone = account?.phoneNumber?.replace(/\D/g, "") ?? "";
+        const phone = account?.phoneNumber ? normalizePhone(account.phoneNumber) : "";
         if (phone.length >= 7) await mergePhonePlaceholders(trx, phone, userId);
 
         if (!current.onboarding_completed) {
