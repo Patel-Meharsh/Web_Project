@@ -188,7 +188,7 @@ export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, use
   }
 }
 
-export function inviteRoutes({ db, webOrigin }: AppDeps) {
+export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
   return new Hono<AppEnv>()
     .post("/friend", validate("json", createPlaceholderFriendInput), async (c) => {
       const input = c.req.valid("json");
@@ -414,6 +414,8 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           "l.id as ledgerId",
           "l.name as ledgerName",
           "l.kind as ledgerKind",
+          "l.icon as ledgerIcon",
+          sql<number>`(select count(*)::int from ledger_members lm where lm.ledger_id = l.id and lm.archived_at is null)`.as("memberCount"),
           "p.name as inviterName",
         ])
         .where("i.code", "=", code)
@@ -438,6 +440,8 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           ledgerId: invite.ledgerId,
           ledgerName: invite.ledgerName,
           ledgerKind: invite.ledgerKind,
+          ledgerIcon: invite.ledgerIcon,
+          memberCount: invite.memberCount,
           inviterName: invite.inviterName,
           inviteeName: invite.inviteeName,
           expiresAt: invite.expiresAt.toISOString(),
