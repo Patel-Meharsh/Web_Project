@@ -201,7 +201,7 @@ export function useDeleteEntry(ledgerId: string) {
     onSuccess: (_result, entryId) => {
       const ledger = queryClient.getQueryData<LedgerDetail>(queryKeys.ledger(ledgerId));
       if (ledger?.kind === "group" || ledger?.kind === "friend") {
-        toast.success("Expense deleted. Group admins can restore it for 30 days from Group info.");
+        toast.success("Expense deleted. A ledger admin can restore it for 30 days from Recently deleted or Group info.");
         return;
       }
       toast.success("Transaction deleted", {
