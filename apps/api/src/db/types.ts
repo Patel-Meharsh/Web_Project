@@ -100,6 +100,8 @@ export interface EntryShares {
 }
 
 export interface Invites {
+  invitee_name: string | null;
+  invitee_phone: string | null;
   code: string;
   created_at: Generated<Timestamp>;
   created_by: string;

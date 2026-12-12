@@ -4,6 +4,8 @@ import { HTTPException } from "hono/http-exception";
 import type { AppDeps, AppEnv } from "./context";
 import { requireUser } from "./http";
 import { activityRoutes } from "./routes/activity";
+import { contactRoutes } from "./routes/contacts";
+import { inviteRoutes } from "./routes/invites";
 import { attachmentRoutes } from "./routes/attachments";
 import { entryRoutes } from "./routes/entries";
 import { ledgerRoutes } from "./routes/ledgers";
@@ -20,6 +22,8 @@ export function createApp(deps: AppDeps) {
     .use("/ledgers/*", authed)
     .use("/attachments/*", authed)
     .use("/activity/*", authed)
+    .use("/contacts/*", authed)
+    .use("/invites/*", authed)
     .use("/profile/*", authed)
     .use("/recurring", authed)
     .use("/recurring/*", authed)
@@ -27,6 +31,8 @@ export function createApp(deps: AppDeps) {
     .route("/ledgers", entryRoutes(deps))
     .route("/attachments", attachmentRoutes(deps))
     .route("/activity", activityRoutes(deps))
+    .route("/contacts", contactRoutes(deps))
+    .route("/invites", inviteRoutes(deps))
     .route("/profile", profileRoutes(deps))
     .route("/recurring", recurringRoutes(deps));
 

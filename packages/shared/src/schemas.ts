@@ -148,3 +148,20 @@ export const profileOutput = z.object({
 
 export type ProfileUpdateInput = z.input<typeof profileUpdateInput>;
 export type ProfileOutput = z.output<typeof profileOutput>;
+
+
+export const contactSearchQuery = z.object({
+  q: z.string().trim().min(2).max(100),
+});
+
+export const createInviteInput = z
+  .object({
+    phone: z.string().trim().min(7).max(24).optional(),
+    name: z.string().trim().min(1).max(60).optional(),
+  })
+  .refine((value) => !value.phone || !!value.name, {
+    path: ["name"],
+    message: "Add a name for this person",
+  });
+
+export type CreateInviteInput = z.input<typeof createInviteInput>;

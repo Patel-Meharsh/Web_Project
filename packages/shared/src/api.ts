@@ -7,6 +7,7 @@ import {
   minorAmount,
   MAX_ATTACHMENT_SIZE_BYTES,
   recurringSchedule,
+  createInviteInput,
 } from "./schemas";
 
 /*
@@ -220,3 +221,48 @@ export type ActivityItem = z.output<typeof activityItem>;
 export type ActivityPage = z.output<typeof activityPage>;
 export type UploadUrlInput = z.input<typeof uploadUrlInput>;
 export type UploadUrlOutput = z.output<typeof uploadUrlOutput>;
+
+
+export const contactSearchOutput = z.object({
+  people: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    avatarUrl: z.string().nullable(),
+    phone: z.string().nullable(),
+    isContact: z.boolean(),
+  })),
+});
+
+export const contactPreviewOutput = z.object({
+  profile: z.object({
+    id: z.string(),
+    name: z.string(),
+    avatarUrl: z.string().nullable(),
+    phone: z.string().nullable(),
+    isContact: z.boolean(),
+    sharedGroups: z.array(z.object({ id: z.string(), name: z.string() })),
+  }),
+});
+
+export const createInviteOutput = z.object({
+  code: z.string(),
+  expiresAt: timestamp,
+  ledgerId: z.string(),
+  url: z.string().url(),
+});
+
+export const inviteOutput = z.object({
+  invite: z.object({
+    code: z.string(),
+    ledgerId: z.string(),
+    ledgerName: z.string(),
+    ledgerKind: ledgerKind,
+    inviterName: z.string(),
+    inviteeName: z.string().nullable(),
+    expiresAt: timestamp,
+  }),
+});
+
+export type ContactSearchPerson = z.output<typeof contactSearchOutput>["people"][number];
+export type ContactPreview = z.output<typeof contactPreviewOutput>["profile"];
+export type InviteDetails = z.output<typeof inviteOutput>["invite"];

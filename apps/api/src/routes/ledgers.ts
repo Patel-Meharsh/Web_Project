@@ -249,8 +249,8 @@ export function ledgerRoutes({ db }: AppDeps) {
       if (input.kind === "category" && others.length > 0) {
         badRequest("category ledgers are personal and take no members");
       }
-      if (input.kind === "friend" && others.length !== 1) {
-        badRequest("friend ledgers need exactly one other member");
+      if (input.kind === "friend" && others.length > 1) {
+        badRequest("friend ledgers can have only one other member");
       }
 
       const ledger = await db.transaction().execute(async (trx) => {
