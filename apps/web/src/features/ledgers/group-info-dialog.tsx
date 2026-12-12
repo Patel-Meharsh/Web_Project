@@ -33,6 +33,11 @@ export function GroupInfoDialog({
   const [description, setDescription] = useState(ledger.description ?? "");
   const [budget, setBudget] = useState(ledger.monthlyBudgetMinor ? money.toNumber(ledger.monthlyBudgetMinor, ledger.currency).toString() : "");
   const [icon, setIcon] = useState(ledger.icon ?? "");
+  const deleted = useQuery({
+    queryKey: ["ledger", ledger.id, "deleted-expenses"],
+    queryFn: () => api.entries.deleted(ledger.id),
+    enabled: open && isAdmin,
+  });
   const balances = useQuery({
     queryKey: ["ledger", ledger.id, "balances"],
     queryFn: () => api.ledgers.balances(ledger.id),
@@ -51,6 +56,8 @@ export function GroupInfoDialog({
     queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id] }),
     queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
     queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "balances"] }),
+    queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "entries"] }),
+    queryClient.invalidateQueries({ queryKey: ["ledger", ledger.id, "deleted-expenses"] }),
   ]);
 
   const save = async () => {
@@ -195,6 +202,32 @@ export function GroupInfoDialog({
               );
             })}
           </section>
+          {isAdmin && (
+            <section className="grid gap-2 border-t border-border/70 pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">Recently deleted expenses</h3>
+                <span className="text-xs text-muted-foreground">Restorable for 30 days</span>
+              </div>
+              {deleted.isPending ? <p className="text-xs text-muted-foreground">Loading deleted expenses…</p> : deleted.data?.length ? deleted.data.map((entry) => (
+                <div key={entry.id} className="flex items-center gap-3 rounded-xl border border-border/70 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{entry.note || "Shared expense"}</p>
+                    <p className="text-xs text-muted-foreground">{entry.deletedAt ? new Date(entry.deletedAt).toLocaleDateString("en-IN") : ""}</p>
+                  </div>
+                  <Money amount={entry.amount} currency={entry.currency} />
+                  <Button type="button" size="sm" variant="outline" onClick={async () => {
+                    try {
+                      await api.entries.restore(ledger.id, entry.id);
+                      await refresh();
+                      toast.success("Expense restored");
+                    } catch (error) {
+                      toast.error(error instanceof Error ? error.message : "Could not restore expense");
+                    }
+                  }}>Restore</Button>
+                </div>
+              )) : <p className="text-xs text-muted-foreground">No recently deleted expenses.</p>}
+            </section>
+          )}
           <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
             {!isAdmin && <Button type="button" variant="outline" className="text-destructive" onClick={() => void leave()}>Leave group</Button>}
             {isAdmin && <>
