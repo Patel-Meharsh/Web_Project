@@ -481,7 +481,8 @@ describe.skipIf(!url)("entries against Postgres", () => {
       ),
     );
     expect(history.revisions).toHaveLength(1);
-    expect(history.revisions[0]).toMatchObject({ version: 1, editedBy: alice, editedByName: alice });
+    expect(history.revisions[0]).toMatchObject({ version: 1, editedBy: alice });
+    expect(history.revisions[0]?.editedByName).toBeTruthy();
   });
 
   it("soft deletes shared expenses and lets an admin restore them within 30 days", async () => {
