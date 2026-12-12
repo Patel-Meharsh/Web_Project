@@ -69,7 +69,9 @@ export function ChatList({
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const pendingFriendLedgers =
     scope === "splitshare" && (filter === "all" || filter === "friend")
-      ? (ledgers.data ?? []).filter((ledger: LedgerListItem) => ledger.kind === "friend" && ledger.pendingInvite)
+      ? (ledgers.data ?? []).filter(
+          (ledger: LedgerListItem) => ledger.kind === "friend" && ledger.pendingInvite,
+        )
       : [];
   const visible =
     scope === "money"
@@ -79,8 +81,10 @@ export function ChatList({
             (ledger.categoryType === filter || (!ledger.categoryType && filter === "outflow")),
         )
       : scope === "splitshare"
-        ? ledgers.data?.filter((ledger: LedgerListItem) =>
-            !ledger.pendingInvite && (filter === "all" ? ledger.kind !== "category" : ledger.kind === filter),
+        ? ledgers.data?.filter(
+            (ledger: LedgerListItem) =>
+              !ledger.pendingInvite &&
+              (filter === "all" ? ledger.kind !== "category" : ledger.kind === filter),
           )
         : filter === "all"
           ? ledgers.data
@@ -298,10 +302,15 @@ export function ChatList({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           {pendingFriendLedgers.length > 0 && (
-            <section className="shrink-0 border-b border-border/70 pb-2" aria-label="Pending invitations">
+            <section
+              className="shrink-0 border-b border-border/70 pb-2"
+              aria-label="Pending invitations"
+            >
               <div className="px-5 pb-2 pt-3">
                 <p className="text-xs font-semibold text-muted-foreground">Pending invitations</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">These people are saved as placeholders until they join Cashflow.</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  These people are saved as placeholders until they join Cashflow.
+                </p>
               </div>
               {pendingFriendLedgers.map((ledger) => (
                 <LedgerRow key={ledger.id} ledger={ledger} myId={myId} active={ledger.id === ledgerId} showBudget={false} />
