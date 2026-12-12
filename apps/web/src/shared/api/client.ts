@@ -54,6 +54,11 @@ export interface ApiClient {
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;
     updateGroup(ledgerId: string, input: UpdateGroupInput): Promise<LedgerDetail>;
+    setMemberRole(ledgerId: string, memberId: string, role: "owner" | "member"): Promise<void>;
+    removeGroupMember(ledgerId: string, memberId: string): Promise<void>;
+    leaveGroup(ledgerId: string): Promise<void>;
+    deleteGroup(ledgerId: string): Promise<void>;
+    clearGroup(ledgerId: string, confirmBalanceLoss: boolean): Promise<void>;
     archiveCategory(ledgerId: string): Promise<{ name: string; entryCount: number }>;
     restoreCategory(ledgerId: string): Promise<void>;
     removeFriend(ledgerId: string): Promise<void>;
