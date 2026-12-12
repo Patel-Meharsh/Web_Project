@@ -36,6 +36,7 @@ describe("routing and auth", () => {
     ["POST", "/api/attachments/upload-url"],
     ["GET", `/api/ledgers/${ledgerId}`],
     ["GET", "/api/activity"],
+    ["POST", "/api/contacts/match"],
     ["GET", "/api/recurring"],
     ["POST", "/api/recurring"],
     ["GET", `/api/attachments/${ledgerId}/file`],
@@ -178,6 +179,16 @@ describe("other inputs", () => {
       mime: "application/x-msdownload",
       size: 10,
     });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects contact matching without selected phone numbers", async () => {
+    const res = await post("/api/contacts/match", { phones: [] });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects contact match values that are not phone numbers", async () => {
+    const res = await post("/api/contacts/match", { phones: ["123"] });
     expect(res.status).toBe(400);
   });
 
