@@ -143,7 +143,7 @@ export function NewLedgerDialog({
   useEffect(() => {
     form.reset({
       name: ledger?.name ?? "",
-      kind: ledger?.kind ?? (scope === "splitshare" ? "friend" : "category"),
+      kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
       categoryType: ledger?.categoryType ?? "outflow",
       icon: ledger?.icon ?? "",
       color: ledger?.color ?? COLORS[0],
