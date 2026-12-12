@@ -48,7 +48,14 @@ export function BalancesScreen({ ledgerId }: { ledgerId: string }) {
 
   const members = ledger.data?.members ?? [];
   const person = (id: string): Member =>
-    members.find((m) => m.id === id) ?? { id, name: "Former member", phone: null, avatarUrl: null, isPlaceholder: false, invitePending: false };
+    members.find((m) => m.id === id) ?? {
+      id,
+      name: "Former member",
+      phone: null,
+      avatarUrl: null,
+      isPlaceholder: false,
+      invitePending: false,
+    };
   const nameOf = (id: string) => (id === myId ? "You" : person(id).name);
   const currency = ledger.data?.currency ?? "INR";
   const mine = balances.data?.balances.find((b) => b.userId === myId)?.balance ?? 0n;
