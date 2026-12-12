@@ -342,12 +342,12 @@ export function AddExpenseDrawer({
                 <div className="grid gap-2 rounded-xl border border-border/70 p-3">
                   {payerFields.fields.map((payer, index) => (
                     <div key={payer.id} className="grid grid-cols-[minmax(0,1fr)_minmax(96px,0.7fr)_auto] items-center gap-2">
-                      <NativeSelect className="min-w-0" {...form.register("payers." + index + ".userId")}>
+                      <NativeSelect className="min-w-0" {...form.register(`payers.${index}.userId`)}>
                         {members.map((member) => <NativeSelectOption key={member.id} value={member.id}>{member.name}</NativeSelectOption>)}
                       </NativeSelect>
                       <InputGroup className="h-11 min-w-0">
                         <InputGroupAddon><InputGroupText>{currency}</InputGroupText></InputGroupAddon>
-                        <InputGroupInput inputMode="decimal" placeholder="Paid" {...form.register("payers." + index + ".amount")} />
+                        <InputGroupInput inputMode="decimal" placeholder="Paid" {...form.register(`payers.${index}.amount`)} />
                       </InputGroup>
                       {payerFields.fields.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove payer" onClick={() => payerFields.remove(index)}><XIcon className="size-4" /></Button>}
                     </div>
