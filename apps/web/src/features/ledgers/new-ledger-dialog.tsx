@@ -377,6 +377,39 @@ export function NewLedgerDialog({
                   )}
                 />
               )}
+              {scope === "splitshare" && (
+                <Field>
+                  <FieldLabel>Members</FieldLabel>
+                  <Input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search people by name" autoComplete="off" />
+                  {selectedMembers.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedMembers.map((member) => (
+                        <button key={member.id} type="button" onClick={() => setSelectedMembers((current) => current.filter((item) => item.id !== member.id))} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs text-primary" aria-label={"Remove " + member.name}>
+                          {member.name} ×
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {memberSearch.trim().length >= 2 && (
+                    <div className="max-h-40 overflow-y-auto rounded-xl border border-border/70 bg-surface p-1">
+                      {memberResults.isFetching ? (
+                        <p className="p-3 text-xs text-muted-foreground">Searching…</p>
+                      ) : (memberResults.data ?? []).filter((person) => !selectedMembers.some((member) => member.id === person.id)).length ? (
+                        (memberResults.data ?? []).filter((person) => !selectedMembers.some((member) => member.id === person.id)).map((person) => (
+                          <button key={person.id} type="button" onClick={() => setSelectedMembers((current) => [...current, person])} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-raised">
+                            <span className="grid size-8 place-items-center rounded-full bg-muted text-xs font-semibold">{person.name.slice(0, 1).toUpperCase()}</span>
+                            <span className="min-w-0 flex-1 truncate">{person.name}</span>
+                            <span className="text-xs text-muted-foreground">Add</span>
+                          </button>
+                        ))
+                      ) : (
+                        <p className="p-3 text-xs text-muted-foreground">No matching people. You can invite members after creating the group.</p>
+                      )}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">Select at least one other member to start a group.</p>
+                </Field>
+              )}
               <Field data-invalid={!!form.formState.errors.name}>
                 <FieldLabel htmlFor="ledger-name">Name</FieldLabel>
                 <Input
