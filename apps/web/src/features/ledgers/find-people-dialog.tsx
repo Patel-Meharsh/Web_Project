@@ -208,19 +208,24 @@ export function FindPeopleDialog({
         {search.trim().length >= 2 &&
           !people.isFetching &&
           (people.data?.length ?? 0) === 0 &&
+          nativeMatches.length === 0 &&
           !showInvite && (
             <p className="py-5 text-center text-sm text-muted-foreground">
               No people found in your shared ledgers.
             </p>
           )}
-        {(people.data ?? []).map((person) => (
+        {displayedPeople.map((person) => (
           <div
             key={person.id}
             className="flex items-center gap-3 rounded-xl border border-border/70 p-3"
           >
             <button
               type="button"
-              onClick={() => setSelectedId(person.id)}
+              onClick={() => {
+                if (!nativeMatches.some((match) => match.id === person.id)) {
+                  setSelectedId(person.id);
+                }
+              }}
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
               {person.avatarUrl ? (
@@ -235,16 +240,21 @@ export function FindPeopleDialog({
                 <span className="block truncate text-xs text-muted-foreground">
                   {person.phone ?? "Phone number hidden"}
                 </span>
+                {nativeMatches.some((match) => match.id === person.id) && (
+                  <span className="mt-0.5 block text-xs font-medium text-primary">On Cashflow</span>
+                )}
               </span>
             </button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void saveContact(person)}
-            >
-              {person.isContact ? <CheckIcon className="size-4" /> : "Save"}
-            </Button>
+            {!nativeMatches.some((match) => match.id === person.id) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void saveContact(person)}
+              >
+                {person.isContact ? <CheckIcon className="size-4" /> : "Save"}
+              </Button>
+            )}
             <Button size="sm" disabled={busy} onClick={() => void startFriendChat(person)}>
               <MessageCircleIcon className="size-4" /> Chat
             </Button>
