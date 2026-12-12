@@ -68,7 +68,7 @@ export function ChatList({
   const [findPeopleOpen, setFindPeopleOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>(scope === "money" ? "outflow" : "all");
   const pendingFriendLedgers =
-    scope === "splitshare"
+    scope === "splitshare" && (filter === "all" || filter === "friend")
       ? (ledgers.data ?? []).filter((ledger: LedgerListItem) => ledger.kind === "friend" && ledger.pendingInvite)
       : [];
   const visible =
