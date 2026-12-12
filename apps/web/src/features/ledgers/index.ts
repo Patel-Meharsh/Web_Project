@@ -1,3 +1,4 @@
+export { GroupInfoDialog } from "./group-info-dialog";
 export { BalanceLabel } from "./balance-label";
 export { balanceTone } from "./balance-tone";
 export { ChatList } from "./chat-list";
