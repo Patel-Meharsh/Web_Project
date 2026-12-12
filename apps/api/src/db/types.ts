@@ -131,6 +131,8 @@ export interface LedgerBalances {
 }
 
 export interface LedgerMembers {
+  archived_at: Timestamp | null;
+  cleared_at: Timestamp | null;
   joined_at: Generated<Timestamp>;
   last_read_at: Generated<Timestamp>;
   ledger_id: string;
