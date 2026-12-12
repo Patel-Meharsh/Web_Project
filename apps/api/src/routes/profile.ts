@@ -123,6 +123,7 @@ export function profileRoutes({ db }: AppDeps) {
           "p.avatar_url",
           "p.onboarding_completed",
           "p.consent_at",
+          "p.upi_id",
           "u.phoneNumber",
         ])
         .where("p.id", "=", userId)
@@ -137,6 +138,7 @@ export function profileRoutes({ db }: AppDeps) {
             onboardingComplete: profile.onboarding_completed,
             consentAt: profile.consent_at?.toISOString() ?? null,
             phoneNumber: profile.phoneNumber,
+            upiId: profile.upi_id,
           },
         }),
       );
