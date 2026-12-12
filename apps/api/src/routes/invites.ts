@@ -19,7 +19,15 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   const existingUser = await trx
     .selectFrom("user")
     .select(["id", "name"])
-    .where(sql<boolean>`regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g') = ${phone}`)
+    .where(sql<boolean>`case
+      when length(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g')) = 12
+        and left(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 2) = '91'
+        then right(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 10)
+      when length(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g')) = 11
+        and left(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 1) = '0'
+        then right(regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g'), 10)
+      else regexp_replace(coalesce("phoneNumber", ''), '[^0-9]', '', 'g')
+    end = ${phone}`)
     .executeTakeFirst();
 
   if (existingUser) {
