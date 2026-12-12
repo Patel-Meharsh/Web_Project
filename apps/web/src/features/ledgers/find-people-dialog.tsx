@@ -131,6 +131,32 @@ export function FindPeopleDialog({
     if (phone.replace(/\D/g, "").length < 7 || !inviteName.trim()) return;
     setBusy(true);
     try {
+      if (groupId) {
+        const invite = await api.invites.create(groupId, { phone, name: inviteName.trim() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ledger", groupId] }),
+          queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+        ]);
+        const message = `Join "${groupName ?? "this group"}" on Cashflow`;
+        if (canShare()) {
+          try {
+            await share({ text: message, url: invite.url });
+          } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") {
+              toast.info("Added as a pending member. You can share the invitation later from the group chat.");
+            } else {
+              await navigator.clipboard.writeText(`${message}\n${invite.url}`);
+              toast.success("Invite link copied");
+            }
+          }
+        } else {
+          await navigator.clipboard.writeText(`${message}\n${invite.url}`);
+          toast.success("Invite link copied");
+        }
+        onOpenChange(false);
+        toast.success(`${inviteName.trim()} added as a pending member`);
+        return;
+      }
       const invite = await api.invites.createFriend({
         phone,
         name: inviteName.trim(),
@@ -145,9 +171,7 @@ export function FindPeopleDialog({
           if (error instanceof Error && error.name === "AbortError") {
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
             onOpenChange(false);
-            toast.info(
-              "Saved under Pending invitations. You can share the link later from this chat.",
-            );
+            toast.info("Saved under Pending invitations. You can share the link later from this chat.");
             void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
             return;
           }
@@ -162,12 +186,11 @@ export function FindPeopleDialog({
       onOpenChange(false);
       void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't create invite");
+      toast.error(error instanceof Error ? error.message : "Could not create invite");
     } finally {
       setBusy(false);
     }
   };
-
   const digits = search.replace(/\D/g, "");
   const displayedPeople = [
     ...nativeMatches,
