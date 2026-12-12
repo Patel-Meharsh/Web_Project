@@ -39,6 +39,7 @@ export function contactRoutes({ db }: AppDeps) {
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${userId} and theirs.profile_id = p.id
+            and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
         .where(
@@ -74,6 +75,7 @@ export function contactRoutes({ db }: AppDeps) {
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
+            and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
         .executeTakeFirst();
@@ -118,6 +120,7 @@ export function contactRoutes({ db }: AppDeps) {
           select 1 from ledger_members mine
           join ledger_members theirs on theirs.ledger_id = mine.ledger_id
           where mine.profile_id = ${ownerId} and theirs.profile_id = p.id
+            and mine.archived_at is null and theirs.archived_at is null
         )`,
         )
         .executeTakeFirst();
