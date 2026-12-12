@@ -316,12 +316,15 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         const input = c.req.valid("json");
         const userId = c.get("user").id;
         const invite = await db.transaction().execute(async (trx) => {
-          await requireMember(trx, id, userId);
+          const membership = await requireMember(trx, id, userId);
           const ledger = await trx
             .selectFrom("ledgers")
             .select(["id", "kind"])
             .where("id", "=", id)
             .executeTakeFirstOrThrow();
+          if (ledger.kind === "group" && membership.role !== "owner") {
+            throw new HTTPException(403, { message: "only group admins can add members" });
+          }
           if (ledger.kind === "category") {
             throw new HTTPException(400, { message: "personal ledgers cannot be invited to" });
           }
