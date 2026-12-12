@@ -1,4 +1,5 @@
 import { useApi } from "@/shared/api";
+import { canPickContacts, pickContacts } from "@/shared/bridge";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -139,7 +140,8 @@ export function FindPeopleDialog({
         <DialogHeader>
           <DialogTitle>Find people</DialogTitle>
           <DialogDescription>
-            Search by name or phone among people you already share a ledger with.
+            Search by name or phone among people you already share a ledger with. On mobile, choose
+            contacts explicitly; only selected phone numbers are sent for matching.
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -155,6 +157,35 @@ export function FindPeopleDialog({
             autoComplete="off"
           />
         </div>
+        {canPickContacts() && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={async () => {
+              try {
+                const contacts = await pickContacts();
+                const selected = contacts.find((contact) =>
+                  contact.phoneNumbers.some((phone) => phone.replace(/\\D/g, "").length >= 7),
+                );
+                const phone = selected?.phoneNumbers.find(
+                  (value) => value.replace(/\\D/g, "").length >= 7,
+                );
+                if (!selected || !phone) {
+                  toast.info("No selected contact has a usable phone number");
+                  return;
+                }
+                setInviteName(selected.name);
+                setSelectedId(null);
+                setSearch(phone);
+              } catch {
+                toast.error("Couldn't access contacts. You can search by name or phone instead.");
+              }
+            }}
+          >
+            <UserRoundPlusIcon className="size-4" /> Choose from contacts
+          </Button>
+        )}
         {people.isFetching && (
           <p className="py-5 text-center text-sm text-muted-foreground">Searching…</p>
         )}
