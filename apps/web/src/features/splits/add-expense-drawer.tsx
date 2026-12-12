@@ -300,7 +300,7 @@ export function AddExpenseDrawer({
                   </FieldLabel>
                   <InputGroup className={fieldClass}>
                     <InputGroupAddon>
-                      <InputGroupText className="text-base text-foreground">₹</InputGroupText>
+                      <InputGroupText className="text-base text-foreground">{currency === "INR" ? "₹" : currency}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       id="expense-amount"
@@ -522,7 +522,7 @@ export function AddExpenseDrawer({
                         {mode === "exact" && (
                           <InputGroup className="w-32">
                             <InputGroupAddon>
-                              <InputGroupText>₹</InputGroupText>
+                              <InputGroupText>{currency === "INR" ? "₹" : currency}</InputGroupText>
                             </InputGroupAddon>
                             <InputGroupInput
                               inputMode="decimal"
