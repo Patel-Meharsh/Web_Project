@@ -35,7 +35,6 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   Trash2Icon,
-  FileTextIcon,
   HistoryIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
