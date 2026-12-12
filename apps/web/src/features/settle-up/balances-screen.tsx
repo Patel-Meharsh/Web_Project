@@ -55,6 +55,7 @@ export function BalancesScreen({ ledgerId }: { ledgerId: string }) {
       avatarUrl: null,
       isPlaceholder: false,
       invitePending: false,
+      role: "member",
     };
   const nameOf = (id: string) => (id === myId ? "You" : person(id).name);
   const currency = ledger.data?.currency ?? "INR";
