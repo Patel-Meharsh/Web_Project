@@ -387,15 +387,24 @@ export function ledgerRoutes({ db }: AppDeps) {
             .selectFrom("ledgers as l")
             .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
             .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
-            .select("l.id")
+            .select(["l.id", "mine.archived_at as mineArchivedAt"])
             .where("l.kind", "=", "friend")
             .where("l.archived_at", "is", null)
             .where("mine.profile_id", "=", userId)
-            .where("mine.archived_at", "is", null)
             .where("other.profile_id", "=", others[0]!)
             .where("other.archived_at", "is", null)
             .executeTakeFirst();
-          if (existing) return ledgerDetailOf(trx, existing.id, userId);
+          if (existing) {
+            if (existing.mineArchivedAt) {
+              await trx
+                .updateTable("ledger_members")
+                .set({ archived_at: null, cleared_at: new Date(), invite_pending: false })
+                .where("ledger_id", "=", existing.id)
+                .where("profile_id", "=", userId)
+                .execute();
+            }
+            return ledgerDetailOf(trx, existing.id, userId);
+          }
         }
         if (input.kind === "category") {
           const duplicate = await trx
