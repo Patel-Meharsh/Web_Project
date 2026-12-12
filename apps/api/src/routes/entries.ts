@@ -92,7 +92,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             })()
           : null;
         const page = await db.transaction().execute(async (trx) => {
-          await requireMember(trx, id, c.get("user").id);
+          const membership = await requireMember(trx, id, c.get("user").id);
           let query = trx
             .selectFrom("entries")
             .selectAll()
@@ -101,6 +101,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             .orderBy("occurred_at", "desc")
             .orderBy("seq", "desc")
             .limit(limit + 1);
+          if (membership.cleared_at) query = query.where("created_at", ">", membership.cleared_at);
           if (cursor) {
             query = query.where((eb) =>
               eb.or([
@@ -126,6 +127,18 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       },
     )
 
+    .post("/:id/clear-chat", validate("param", ledgerParam), async (c) => {
+      const { id } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const clearedAt = new Date();
+      await db.transaction().execute(async (trx) => {
+        await requireMember(trx, id, userId);
+        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", id).executeTakeFirst();
+        if (!ledger || ledger.kind !== "friend") throw new HTTPException(400, { message: "only friend conversations can be cleared here" });
+        await trx.updateTable("ledger_members").set({ cleared_at: clearedAt, last_read_at: clearedAt }).where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
+      });
+      return c.json({ cleared: true, clearedAt: clearedAt.toISOString() }, 200);
+    })
     .post(
       "/:id/entries",
       validate("param", ledgerParam),
