@@ -249,7 +249,12 @@ function ThreadHeader({
   const subtitle =
     ledger.kind === "category"
       ? "Personal category"
-      : ledger.members.map((m) => m.name.split(" ")[0]).join(", ");
+      : ledger.kind === "friend"
+        ? "Friend"
+        : ledger.members
+            .filter((member) => member.id !== myId)
+            .map((member) => member.name.split(" ")[0])
+            .join(", ");
   return (
     <header className="min-w-0 bg-surface pt-safe">
       <div className="flex items-center gap-2 px-2 py-2 lg:px-4">
