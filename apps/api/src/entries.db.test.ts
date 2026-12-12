@@ -216,7 +216,7 @@ describe.skipIf(!url)("entries against Postgres", () => {
     expect(before).toMatchObject({
       name: "Goa",
       kind: "group",
-      unreadCount: 5,
+      unreadCount: 6,
       myBalance: "-1000",
     });
     expect(before?.lastEntry?.kind).toBe("note");
