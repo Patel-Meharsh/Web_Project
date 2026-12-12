@@ -335,21 +335,29 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             if (inviteeId === userId) {
               throw new HTTPException(400, { message: "you cannot invite your own phone number" });
             }
-            await trx
-              .insertInto("ledger_members")
-              .values({
-                ledger_id: id,
-                profile_id: inviteeId,
-                role: "member",
-                invite_pending: true,
-              })
-              .onConflict((oc) =>
-                oc.columns(["ledger_id", "profile_id"]).doUpdateSet({
-                  archived_at: null,
+            const existingMember = await trx
+              .selectFrom("ledger_members")
+              .select(["archived_at", "invite_pending"])
+              .where("ledger_id", "=", id)
+              .where("profile_id", "=", inviteeId)
+              .executeTakeFirst();
+            if (!existingMember || existingMember.archived_at || existingMember.invite_pending) {
+              await trx
+                .insertInto("ledger_members")
+                .values({
+                  ledger_id: id,
+                  profile_id: inviteeId,
+                  role: "member",
                   invite_pending: true,
-                }),
-              )
-              .execute();
+                })
+                .onConflict((oc) =>
+                  oc.columns(["ledger_id", "profile_id"]).doUpdateSet({
+                    archived_at: null,
+                    invite_pending: true,
+                  }),
+                )
+                .execute();
+            }
             await trx
               .deleteFrom("contacts")
               .where("owner_id", "=", userId)
