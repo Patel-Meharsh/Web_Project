@@ -277,7 +277,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
             await trx
               .insertInto("ledger_members")
               .values({ ledger_id: id, profile_id: inviteeId, role: "member" })
-              .onConflict((oc) => oc.doNothing())
+              .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null }))
               .execute();
             await trx
               .deleteFrom("contacts")
@@ -373,7 +373,7 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         await trx
           .insertInto("ledger_members")
           .values({ ledger_id: invite.ledger_id, profile_id: userId })
-          .onConflict((oc) => oc.doNothing())
+          .onConflict((oc) => oc.columns(["ledger_id", "profile_id"]).doUpdateSet({ archived_at: null }))
           .execute();
         if (invite.invitee_phone) {
           await mergePhonePlaceholders(trx, invite.invitee_phone, userId);
