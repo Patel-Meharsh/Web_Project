@@ -208,6 +208,8 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
     contacts: {
       search: async (q) =>
         (await read(contactSearchOutput, api.contacts.search.$get({ query: { q } }))).people,
+      match: async (phones) =>
+        (await read(contactSearchOutput, api.contacts.match.$post({ json: { phones } }))).people,
       get: async (profileId) =>
         (
           await read(
