@@ -149,9 +149,12 @@ export function createMockApi({
       currency: ledger.currency,
       muted: false,
       myBalance: myBalance(ledger),
+      budgetSpentMinor: money.sum(entriesOf(ledger.id).filter((entry) => entry.kind === "expense").map((entry) => entry.amount)),
       createdAt: new Date(0).toISOString(),
       members: ledger.memberIds.map((id) => ({
         ...db.people.get(id)!,
+        upiId: null,
+        role: id === db.me.id ? "owner" : memberRoles.get(ledger.id)?.get(id) ?? "member",
         isPlaceholder: false,
         invitePending: false,
       })),
