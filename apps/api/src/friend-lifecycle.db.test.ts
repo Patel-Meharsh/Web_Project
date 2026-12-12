@@ -76,7 +76,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     const placeholders = await db
       .selectFrom("profiles")
       .select("id")
-      .where("phone", "in", ["9800000099", "9800000077"])
+      .where("phone", "in", ["9800000099", "9800000077", "9800000066"])
       .where("is_placeholder", "=", true)
       .execute();
     await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)]).execute();
@@ -171,6 +171,53 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
         headers: as(charlie),
       })).status,
     ).toBe(404);
+  });
+
+  it("adds a pending placeholder to a group and allows expenses to be assigned to them", async () => {
+    const groupResponse = await app.request("/api/ledgers", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ kind: "group", name: "Trip", currency: "INR", memberIds: [bob] }),
+    });
+    expect(groupResponse.status).toBe(201);
+    const group = (await groupResponse.json()) as { ledger: { id: string } };
+    const inviteResponse = await app.request("/api/invites/ledgers/" + group.ledger.id, {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ phone: "+919800000066", name: "Eve" }),
+    });
+    expect(inviteResponse.status).toBe(201);
+    const detailResponse = await app.request("/api/ledgers/" + group.ledger.id, { headers: as(alice) });
+    const detail = (await detailResponse.json()) as {
+      ledger: { members: Array<{ id: string; isPlaceholder: boolean; invitePending: boolean }> };
+    };
+    const placeholder = detail.ledger.members.find((member) => member.isPlaceholder);
+    expect(placeholder).toMatchObject({ isPlaceholder: true, invitePending: true });
+    const entry: CreateEntryInput = {
+      ledgerId: group.ledger.id,
+      kind: "expense",
+      amount: "1000",
+      currency: "INR",
+      occurredAt: new Date().toISOString(),
+      idempotencyKey: run + "-placeholder-group",
+      shares: [
+        { userId: alice, paid: "1000", owed: "333" },
+        { userId: bob, paid: "0", owed: "333" },
+        { userId: placeholder!.id, paid: "0", owed: "334" },
+      ],
+    };
+    const expense = await app.request("/api/ledgers/" + group.ledger.id + "/entries", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify(entry),
+    });
+    expect(expense.status).toBe(201);
+    const placeholderShare = await db
+      .selectFrom("entry_shares")
+      .select("profile_id")
+      .where("profile_id", "=", placeholder!.id)
+      .executeTakeFirst();
+    expect(placeholderShare?.profile_id).toBe(placeholder!.id);
   });
 
   it("links a placeholder when the invitee accepts the shared link", async () => {
