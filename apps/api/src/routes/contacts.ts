@@ -139,7 +139,9 @@ export function contactRoutes({ db }: AppDeps) {
         .where("l.kind", "=", "group")
         .where("l.archived_at", "is", null)
         .where("mine.profile_id", "=", ownerId)
+        .where("mine.archived_at", "is", null)
         .where("theirs.profile_id", "=", profileId)
+        .where("theirs.archived_at", "is", null)
         .orderBy("l.name")
         .execute();
       return c.json({
