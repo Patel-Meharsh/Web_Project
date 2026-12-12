@@ -126,7 +126,11 @@ export function FindPeopleDialog({
   };
 
   const digits = search.replace(/\D/g, "");
-  const showInvite = digits.length >= 7 && (people.data?.length ?? 0) === 0;
+  const displayedPeople = [
+    ...nativeMatches,
+    ...(people.data ?? []).filter((person) => !nativeMatches.some((match) => match.id === person.id)),
+  ];
+  const showInvite = digits.length >= 7 && nativeMatches.length === 0 && displayedPeople.length === 0;
 
   return (
     <Dialog
