@@ -179,7 +179,6 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
           .select("l.id")
           .where("l.kind", "=", "friend")
-          .where("l.owner_id", "=", userId)
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)
           .where("other.profile_id", "=", inviteeId)
