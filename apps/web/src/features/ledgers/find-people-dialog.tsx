@@ -305,8 +305,9 @@ export function FindPeopleDialog({
             <div>
               <p className="font-semibold">Invite to Cashflow</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                This number isn't registered yet. Create a friend ledger and share a private invite
-                link. It expires in 14 days.
+                Create a friend invitation for this number. If they already use Cashflow, they can join
+                after accepting; otherwise, their placeholder will link when they sign up. The link
+                expires in 14 days.
               </p>
             </div>
             <Input
