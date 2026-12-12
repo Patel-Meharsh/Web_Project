@@ -26,6 +26,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
           name: id,
           email: id + "@test.invalid",
           emailVerified: false,
+          phoneNumber: id === bob ? "+919800000002" : null,
           updatedAt: new Date(),
         })),
       )
@@ -72,6 +73,25 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob]).execute();
     await db.deleteFrom("user").where("id", "in", [alice, bob]).execute();
     await db.destroy();
+  });
+
+  it("matches a selected Indian contact using its local phone format", async () => {
+    const response = await app.request("/api/contacts/match", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ phones: ["9800000002"] }),
+    });
+    expect(response.status).toBe(200);
+    const result = (await response.json()) as {
+      people: Array<{ id: string; name: string; avatarUrl: string | null; phone: string | null; isContact: boolean }>;
+    };
+    expect(result.people).toContainEqual({
+      id: bob,
+      name: bob,
+      avatarUrl: null,
+      phone: "+919800000002",
+      isContact: true,
+    });
   });
 
   it("reuses one friend ledger for the same pair", async () => {
