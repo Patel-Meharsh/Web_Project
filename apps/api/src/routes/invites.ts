@@ -196,12 +196,11 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
           .selectFrom("ledgers as l")
           .innerJoin("ledger_members as mine", "mine.ledger_id", "l.id")
           .innerJoin("ledger_members as other", "other.ledger_id", "l.id")
-          .select(["l.id", "mine.archived_at as mineArchivedAt"])
+          .select(["l.id", "mine.archived_at as mineArchivedAt", "other.archived_at as otherArchivedAt"])
           .where("l.kind", "=", "friend")
           .where("l.archived_at", "is", null)
           .where("mine.profile_id", "=", userId)
           .where("other.profile_id", "=", inviteeId)
-          .where("other.archived_at", "is", null)
           .executeTakeFirst();
         const created =
           existing ??
@@ -218,9 +217,17 @@ export function inviteRoutes({ db, webOrigin }: AppDeps) {
         if (existing?.mineArchivedAt) {
           await trx
             .updateTable("ledger_members")
-            .set({ archived_at: null, cleared_at: new Date() })
+            .set({ archived_at: null, cleared_at: new Date(), invite_pending: false })
             .where("ledger_id", "=", created.id)
             .where("profile_id", "=", userId)
+            .execute();
+        }
+        if (existing?.otherArchivedAt) {
+          await trx
+            .updateTable("ledger_members")
+            .set({ archived_at: null, invite_pending: true })
+            .where("ledger_id", "=", created.id)
+            .where("profile_id", "=", inviteeId)
             .execute();
         }
         if (!existing) {
