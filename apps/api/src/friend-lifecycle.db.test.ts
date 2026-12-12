@@ -12,6 +12,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
   const run = crypto.randomUUID().slice(0, 8);
   const alice = "friend-alice-" + run;
   const bob = "friend-bob-" + run;
+  const charlie = "friend-charlie-" + run;
   let ledgerId = "";
 
   const request = (path: string, method: string, user: string) =>
@@ -21,7 +22,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     await db
       .insertInto("user")
       .values(
-        [alice, bob].map((id) => ({
+        [alice, bob, charlie].map((id) => ({
           id,
           name: id,
           email: id + "@test.invalid",
@@ -33,7 +34,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       .execute();
     await db
       .insertInto("profiles")
-      .values([alice, bob].map((id) => ({ id, name: id })))
+      .values([alice, bob, charlie].map((id) => ({ id, name: id })))
       .execute();
 
     const response = await app.request("/api/ledgers", {
@@ -70,8 +71,14 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
   });
 
   afterAll(async () => {
-    await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob]).execute();
-    await db.deleteFrom("user").where("id", "in", [alice, bob]).execute();
+    await db.deleteFrom("ledgers").where("owner_id", "in", [alice, bob, charlie]).execute();
+    const placeholders = await db
+      .selectFrom("profiles")
+      .select("id")
+      .where("phone", "=", "9800000099")
+      .where("is_placeholder", "=", true)
+      .execute();
+    await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, ...placeholders.map((row) => row.id)]).execute();
     await db.destroy();
   });
 
@@ -92,6 +99,50 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
       phone: "+919800000002",
       isContact: true,
     });
+  });
+
+  it("keeps an unshared placeholder pending and links it when the person signs up", async () => {
+    const created = await app.request("/api/invites/friend", {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ name: "Meet", phone: "+919800000099", currency: "INR" }),
+    });
+    expect(created.status).toBe(201);
+    const invite = (await created.json()) as { ledgerId: string; code: string };
+    const pendingList = await app.request("/api/ledgers", { headers: as(alice) });
+    const pendingBody = (await pendingList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
+    expect(pendingBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(true);
+
+    await db
+      .updateTable("user")
+      .set({ phoneNumber: "+919800000099" })
+      .where("id", "=", charlie)
+      .execute();
+    const onboarded = await app.request("/api/profile", {
+      method: "PATCH",
+      headers: as(charlie),
+      body: JSON.stringify({ name: "Meet", defaultCurrency: "INR", consentAccepted: true }),
+    });
+    expect(onboarded.status).toBe(200);
+
+    const member = await db
+      .selectFrom("ledger_members")
+      .select(["profile_id", "invite_pending", "archived_at"])
+      .where("ledger_id", "=", invite.ledgerId)
+      .where("profile_id", "=", charlie)
+      .executeTakeFirst();
+    expect(member).toMatchObject({ profile_id: charlie, invite_pending: false, archived_at: null });
+    const remainingPlaceholders = await db
+      .selectFrom("profiles")
+      .select("id")
+      .where("phone", "=", "9800000099")
+      .where("is_placeholder", "=", true)
+      .execute();
+    expect(remainingPlaceholders).toHaveLength(0);
+    expect((await app.request("/api/ledgers/" + invite.ledgerId, { headers: as(charlie) })).status).toBe(200);
+    const refreshedList = await app.request("/api/ledgers", { headers: as(alice) });
+    const refreshedBody = (await refreshedList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
+    expect(refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(false);
   });
 
   it("reuses one friend ledger for the same pair", async () => {
