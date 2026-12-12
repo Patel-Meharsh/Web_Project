@@ -101,7 +101,9 @@ export function FindPeopleDialog({
           if (error instanceof Error && error.name === "AbortError") {
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
             onOpenChange(false);
-            toast.info("Saved under Pending invitations. You can share the link later from this chat.");
+            toast.info(
+              "Saved under Pending invitations. You can share the link later from this chat.",
+            );
             void navigate({ to: "/l/$ledgerId", params: { ledgerId } });
             return;
           }
