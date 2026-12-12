@@ -170,9 +170,11 @@ export function AddExpenseDrawer({
     }
     if (upiId.trim() && !profile.data?.upiId && (multiPayer ? values.payers.some((payer) => payer.userId === myId) : values.paidBy === myId)) {
       try {
+        const currentProfile = profile.data ?? (await profile.refetch()).data;
+        if (!currentProfile) throw new Error("Your profile is still loading. Try again.");
         await api.profile.update({
-          name: profile.data?.name ?? "",
-          defaultCurrency: profile.data?.defaultCurrency ?? "INR",
+          name: currentProfile.name,
+          defaultCurrency: currentProfile.defaultCurrency,
           consentAccepted: true,
           upiId: upiId.trim(),
         });
