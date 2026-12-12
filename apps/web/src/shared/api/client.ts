@@ -72,6 +72,7 @@ export interface ApiClient {
     ): Promise<Entry & { budgetAlerts: { threshold: 80 | 100; budget: bigint; spent: bigint }[] }>;
     update(ledgerId: string, entryId: string, input: UpdateEntryInput): Promise<Entry>;
     history(ledgerId: string, entryId: string): Promise<EntryHistory["revisions"]>;
+    deleted(ledgerId: string): Promise<Entry[]>;
     delete(ledgerId: string, entryId: string): Promise<void>;
     restore(ledgerId: string, entryId: string): Promise<void>;
     clear(ledgerId: string): Promise<{ count: number; deletedAt: string }>;
