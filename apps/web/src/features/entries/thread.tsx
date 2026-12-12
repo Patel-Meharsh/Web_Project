@@ -1206,6 +1206,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       </Dialog>
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
+          key={expenseOpen ? editingExpense?.id ?? "new" : "closed"}
           open={expenseOpen}
           onOpenChange={(open) => {
             setExpenseOpen(open);
