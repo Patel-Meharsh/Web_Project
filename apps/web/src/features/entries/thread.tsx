@@ -765,27 +765,29 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
                   onEdit={
-                    layout === "transactions" && row.entry.createdBy === myId
+                    (row.entry.kind === "expense" && (row.entry.createdBy === myId || ledger.data.members.some((member) => member.id === myId && member.role === "owner"))) ||
+                    (layout === "transactions" && row.entry.createdBy === myId)
                       ? (entry) => {
                           setEditingEntry(entry);
-                          setEditAmount(
-                            money.toNumber(entry.amount, ledger.data.currency).toString(),
-                          );
+                          setEditAmount(money.toNumber(entry.amount, ledger.data.currency).toString());
                           setEditNote(entry.note ?? "");
                           setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
                         }
                       : undefined
                   }
                   onDelete={
-                    layout === "transactions"
+                    (row.entry.kind === "expense" && (row.entry.createdBy === myId || ledger.data.members.some((member) => member.id === myId && member.role === "owner"))) ||
+                    (layout === "transactions" && ledger.data.kind === "category")
                       ? (entry) => {
-                          if (
-                            window.confirm("Delete this transaction? You can undo for 5 seconds.")
-                          )
-                            deleteEntry.mutate(entry.id);
+                          const message = entry.kind === "expense"
+                            ? "Delete this expense? Group admins can restore it for 30 days from its history."
+                            : "Delete this transaction? You can undo for 5 seconds.";
+                          if (window.confirm(message)) deleteEntry.mutate(entry.id);
                         }
                       : undefined
                   }
+                  onDetails={row.entry.kind === "expense" ? setDetailEntry : undefined}
+                  onHistory={row.entry.kind === "expense" ? setHistoryEntry : undefined}
                   onManageRepeat={(ruleId) => void navigate({ to: "/account", search: { ruleId } })}
                 />
               )
