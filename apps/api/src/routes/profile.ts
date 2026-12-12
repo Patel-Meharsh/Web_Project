@@ -73,7 +73,7 @@ export function profileRoutes({ db }: AppDeps) {
           .select("phoneNumber")
           .where("id", "=", userId)
           .executeTakeFirst();
-        const phone = account?.phoneNumber?.replace(/\\D/g, "") ?? "";
+        const phone = account?.phoneNumber?.replace(/\D/g, "") ?? "";
         if (phone.length >= 7) await mergePhonePlaceholders(trx, phone, userId);
 
         if (!current.onboarding_completed) {
