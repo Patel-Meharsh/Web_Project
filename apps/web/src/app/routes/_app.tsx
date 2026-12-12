@@ -8,7 +8,9 @@ export const Route = createFileRoute("/_app")({
     const session = await context.queryClient.ensureQueryData(sessionQueryOptions(context.api));
     if (!session) throw redirect({ to: "/login", search: { redirect: location.href } });
     const profile = await context.api.profile.get();
-    if (!profile.onboardingComplete) throw redirect({ to: "/onboarding" });
+    if (!profile.onboardingComplete) {
+      throw redirect({ to: "/onboarding", search: { redirect: location.href } });
+    }
   },
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(ledgersQueryOptions(context.api));
