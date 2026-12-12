@@ -16,6 +16,7 @@ import type {
   CreateRecurringRuleInput,
   UpdateRecurringRuleInput,
   ContactSearchPerson,
+  ContactMatchInput,
   ContactPreview,
   CreateInviteInput,
   CreatePlaceholderFriendInput,
@@ -70,6 +71,7 @@ export interface ApiClient {
   };
   contacts: {
     search(query: string): Promise<ContactSearchPerson[]>;
+    match(phones: ContactMatchInput["phones"]): Promise<ContactSearchPerson[]>;
     get(profileId: string): Promise<ContactPreview>;
     save(profileId: string): Promise<void>;
   };
