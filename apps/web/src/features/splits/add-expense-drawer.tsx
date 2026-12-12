@@ -229,22 +229,18 @@ export function AddExpenseDrawer({
             <FieldSet className="min-w-0 gap-3">
               <FieldLegend className={sectionLabel}>Expense details</FieldLegend>
               <div className="grid grid-cols-2 gap-2">
-                <Field>
-                  <FieldLabel htmlFor="expense-payer" className="sr-only">
-                    Paid by
-                  </FieldLabel>
-                  <NativeSelect
-                    id="expense-payer"
-                    className="w-full *:data-[slot=native-select]:h-12.5 *:data-[slot=native-select]:rounded-input *:data-[slot=native-select]:border-none *:data-[slot=native-select]:bg-surface-raised *:data-[slot=native-select]:pl-4 *:data-[slot=native-select]:text-base"
-                    {...form.register("paidBy")}
-                  >
-                    {members.map((m) => (
-                      <NativeSelectOption key={m.id} value={m.id}>
-                        {m.id === myId ? "Paid by you" : `Paid by ${memberName(m.id)}`}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
+                {!multiPayer && (
+                  <Field>
+                    <FieldLabel htmlFor="expense-payer" className="sr-only">Paid by</FieldLabel>
+                    <NativeSelect
+                      id="expense-payer"
+                      className="w-full *:data-[slot=native-select]:h-12.5 *:data-[slot=native-select]:rounded-input *:data-[slot=native-select]:border-none *:data-[slot=native-select]:bg-surface-raised *:data-[slot=native-select]:pl-4 *:data-[slot=native-select]:text-base"
+                      {...form.register("paidBy")}
+                    >
+                      {members.map((m) => <NativeSelectOption key={m.id} value={m.id}>{m.id === myId ? "Paid by you" : `Paid by ${memberName(m.id)}`}</NativeSelectOption>)}
+                    </NativeSelect>
+                  </Field>
+                )}
                 <Field data-invalid={amountInvalid || undefined}>
                   <FieldLabel htmlFor="expense-amount" className="sr-only">
                     Amount
@@ -267,6 +263,40 @@ export function AddExpenseDrawer({
                 </Field>
               </div>
               {amountInvalid && <FieldError>Enter a valid amount, up to 2 decimals.</FieldError>}
+              <div className="flex justify-end">
+                <Button type="button" variant="ghost" size="sm" onClick={() => {
+                  if (!multiPayer) {
+                    setMultiPayer(true);
+                    payerFields.replace([{ userId: form.getValues("paidBy"), amount: form.getValues("amount") }]);
+                  } else {
+                    setMultiPayer(false);
+                    form.setValue("paidBy", payerFields.fields[0]?.userId ?? myId);
+                  }
+                }}>{multiPayer ? "Use one payer" : "Split payment between people"}</Button>
+              </div>
+              {multiPayer && (
+                <div className="grid gap-2 rounded-xl border border-border/70 p-3">
+                  {payerFields.fields.map((payer, index) => (
+                    <div key={payer.id} className="grid grid-cols-[minmax(0,1fr)_minmax(96px,0.7fr)_auto] items-center gap-2">
+                      <NativeSelect className="min-w-0" {...form.register("payers." + index + ".userId")}>
+                        {members.map((member) => <NativeSelectOption key={member.id} value={member.id}>{member.name}</NativeSelectOption>)}
+                      </NativeSelect>
+                      <InputGroup className="h-11 min-w-0">
+                        <InputGroupAddon><InputGroupText>{currency}</InputGroupText></InputGroupAddon>
+                        <InputGroupInput inputMode="decimal" placeholder="Paid" {...form.register("payers." + index + ".amount")} />
+                      </InputGroup>
+                      {payerFields.fields.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove payer" onClick={() => payerFields.remove(index)}><XIcon className="size-4" /></Button>}
+                    </div>
+                  ))}
+                  <Button type="button" variant="outline" size="sm" onClick={() => {
+                    const used = payerFields.fields.map((payer) => form.getValues("payers").find((row) => row.userId === payer.userId)?.userId);
+                    const next = members.find((member) => !used.includes(member.id));
+                    if (next) payerFields.append({ userId: next.id, amount: "" });
+                  }} disabled={payerFields.fields.length >= members.length}>+ Add payer</Button>
+                  {form.formState.errors.payers?.message && <FieldError>{form.formState.errors.payers.message}</FieldError>}
+                  <p className="text-xs text-muted-foreground">Payer amounts must add up exactly to the expense total.</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <Field>
