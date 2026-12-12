@@ -520,7 +520,7 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const rows = await db.transaction().execute(async (trx) => {
         const membership = await requireMember(trx, ledgerId, userId);
         const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", ledgerId).executeTakeFirstOrThrow();
-        if (ledger.kind !== "group" || membership.role !== "owner") {
+        if ((ledger.kind !== "group" && ledger.kind !== "friend") || membership.role !== "owner") {
           throw new HTTPException(403, { message: "only group admins can view deleted expenses" });
         }
         return trx.selectFrom("entries").selectAll()
