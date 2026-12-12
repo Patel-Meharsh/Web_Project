@@ -76,7 +76,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     const placeholders = await db
       .selectFrom("profiles")
       .select("id")
-      .where("phone", "=", "9800000099")
+      .where("phone", "in", ["9800000099", "9800000077"])
       .where("is_placeholder", "=", true)
       .execute();
     await db.deleteFrom("user").where("id", "in", [alice, bob, charlie, dave, ...placeholders.map((row) => row.id)]).execute();
@@ -159,6 +159,18 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     const refreshedBody = (await refreshedList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
     expect(refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(false);
     expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(200);
+    await db
+      .updateTable("invites")
+      .set({ expires_at: new Date(Date.now() - 1000) })
+      .where("code", "=", freshInvite.code)
+      .execute();
+    expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(404);
+    expect(
+      (await app.request("/api/invites/" + freshInvite.code + "/accept", {
+        method: "POST",
+        headers: as(charlie),
+      })).status,
+    ).toBe(404);
   });
 
   it("links a placeholder when the invitee accepts the shared link", async () => {
