@@ -64,13 +64,8 @@ export function useUpdateGroup() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: UpdateGroupInput;
-    }) => api.ledgers.updateGroup(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateGroupInput }) =>
+      api.ledgers.updateGroup(id, input),
     onSuccess: (ledger) => {
       queryClient.setQueryData(queryKeys.ledger(ledger.id), ledger);
       void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });

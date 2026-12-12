@@ -105,9 +105,13 @@ export function AddExpenseDrawer({
     queryFn: () => api.profile.get(),
     enabled: open,
   });
-  const [attachments, setAttachments] = useState<AttachmentData[]>(() => initialEntry?.attachments ?? []);
+  const [attachments, setAttachments] = useState<AttachmentData[]>(
+    () => initialEntry?.attachments ?? [],
+  );
   const [uploading, setUploading] = useState(false);
-  const [multiPayer, setMultiPayer] = useState(() => (initialEntry?.shares.filter((share) => share.paid > 0n).length ?? 0) > 1);
+  const [multiPayer, setMultiPayer] = useState(
+    () => (initialEntry?.shares.filter((share) => share.paid > 0n).length ?? 0) > 1,
+  );
   const [upiId, setUpiId] = useState("");
   const [foreignCurrency, setForeignCurrency] = useState(false);
   const form = useForm<FormValues>({
