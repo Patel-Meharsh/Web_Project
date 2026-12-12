@@ -194,7 +194,10 @@ function ThreadHeader({
   const api = useApi();
   const invitee = ledger.members.find((member) => member.id !== myId);
   const inviteInput =
-    invitee && (invitee.isPlaceholder || invitee.invitePending) && invitee.phone
+    ledger.kind === "friend" &&
+    invitee &&
+    (invitee.isPlaceholder || invitee.invitePending) &&
+    invitee.phone
       ? { phone: invitee.phone, name: invitee.name }
       : {};
   const subtitle =
