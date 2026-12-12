@@ -145,6 +145,13 @@ export function NewLedgerDialog({
     },
   });
   useEffect(() => {
+    if (open && !ledger) {
+      setSelectedMembers([]);
+      setMemberSearch("");
+    }
+  }, [open, ledger]);
+
+  useEffect(() => {
     form.reset({
       name: ledger?.name ?? "",
       kind: ledger?.kind ?? (scope === "splitshare" ? "group" : "category"),
@@ -326,7 +333,7 @@ export function NewLedgerDialog({
               <DialogDescription>
                 {ledger
                   ? "Update this category's details. Existing transactions remain unchanged."
-                  : "Create a category to organise your personal money."}
+                  : scope === "splitshare" ? "Create a group, set a shared budget and choose its members." : "Create a category to organise your personal money."}
               </DialogDescription>
             </DialogHeader>
             <FieldGroup className="gap-4">
@@ -477,7 +484,7 @@ export function NewLedgerDialog({
               )}
               {((selectedType === "outflow" && scope === "money") || scope === "splitshare") && (
                 <Field data-invalid={!!form.formState.errors.budget}>
-                  <FieldLabel htmlFor="category-budget">{scope === "splitshare" ? "Group budget (optional)" : "Monthly budget (₹)"}</FieldLabel>
+                  <FieldLabel htmlFor="category-budget">{scope === "splitshare" ? "Monthly group budget (" + form.watch("currency") + ")" : "Monthly budget (₹)"}</FieldLabel>
                   <Input
                     id="category-budget"
                     inputMode="decimal"
@@ -488,11 +495,11 @@ export function NewLedgerDialog({
                 </Field>
               )}
               <Field data-invalid={!!form.formState.errors.description}>
-                <FieldLabel htmlFor="category-description">Description (optional)</FieldLabel>
+                <FieldLabel htmlFor="category-description">{scope === "splitshare" ? "Group description (optional)" : "Description (optional)"}</FieldLabel>
                 <Input
                   id="category-description"
                   maxLength={200}
-                  placeholder="What is this category for?"
+                  placeholder={scope === "splitshare" ? "What is this group for?" : "What is this category for?"}
                   {...form.register("description")}
                 />
                 <FieldError errors={[form.formState.errors.description]} />
