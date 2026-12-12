@@ -31,6 +31,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import { money, type CreateEntryInput } from "@cashflow/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownIcon,
   ChevronLeftIcon,
@@ -175,12 +176,16 @@ function ThreadHeader({
   onEditCategory,
   onDeleteCategory,
   onClearTransactions,
+  onClearConversation,
+  onRemoveFriend,
   onSearch,
 }: {
   ledger: LedgerDetail;
   onEditCategory: () => void;
   onDeleteCategory: () => void;
   onClearTransactions: () => void;
+  onClearConversation: () => void;
+  onRemoveFriend: () => void;
   onSearch: () => void;
 }) {
   const isDesktop = useIsDesktop();
@@ -304,6 +309,12 @@ function ThreadHeader({
                 >
                   Email invite link
                 </DropdownMenuItem>
+                {ledger.kind === "friend" && (
+                  <>
+                    <DropdownMenuItem onClick={onClearConversation}>Clear conversation</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onRemoveFriend}>Remove friend</DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuItem
                   onClick={() => {
                     void api.invites
@@ -355,6 +366,8 @@ function ThreadSkeleton() {
 
 export function Thread({ ledgerId }: { ledgerId: string }) {
   const myId = useMyId();
+  const api = useApi();
+  const queryClient = useQueryClient();
   const ledger = useLedger(ledgerId);
   const entries = useEntries(ledgerId);
   const createEntry = useCreateEntry(ledgerId);
@@ -445,6 +458,28 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
           }
           setSearchOpen((open) => !open);
           setSearchQuery("");
+        }}
+        onClearConversation={async () => {
+          if (!window.confirm("Clear your conversation? This only hides messages for you. Shared expenses and balances remain unchanged.")) return;
+          try {
+            await api.entries.clearChat(ledgerId);
+            await Promise.all([entries.refetch(), ledger.refetch()]);
+            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+            toast.success("Conversation cleared for you");
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not clear conversation");
+          }
+        }}
+        onRemoveFriend={async () => {
+          if (!window.confirm("Remove this friend? Your shared history and balances are preserved for the other member. You can start a new friend chat later.")) return;
+          try {
+            await api.ledgers.removeFriend(ledgerId);
+            await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
+            toast.success("Friend removed. Shared history was preserved.");
+            void navigate({ to: "/splitshare" });
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not remove friend");
+          }
         }}
         onClearTransactions={async () => {
           let page = entries;
