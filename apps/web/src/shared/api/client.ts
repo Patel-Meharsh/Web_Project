@@ -5,6 +5,7 @@ import type {
   UpdateEntryInput,
   CreateLedgerInput,
   UpdateCategoryInput,
+  UpdateGroupInput,
   EntriesPage,
   Entry,
   LedgerDetail,
@@ -51,6 +52,7 @@ export interface ApiClient {
     get(ledgerId: string): Promise<LedgerDetail>;
     create(input: CreateLedgerInput): Promise<LedgerDetail>;
     updateCategory(ledgerId: string, input: UpdateCategoryInput): Promise<LedgerDetail>;
+    updateGroup(ledgerId: string, input: UpdateGroupInput): Promise<LedgerDetail>;
     archiveCategory(ledgerId: string): Promise<{ name: string; entryCount: number }>;
     restoreCategory(ledgerId: string): Promise<void>;
     removeFriend(ledgerId: string): Promise<void>;
