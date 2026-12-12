@@ -578,6 +578,7 @@ function ThreadHeader({
       )}
       {ledger.kind === "group" && (
         <GroupInfoDialog
+          key={groupInfoOpen ? ledger.id + "-open" : ledger.id + "-closed"}
           open={groupInfoOpen}
           onOpenChange={setGroupInfoOpen}
           ledger={ledger}
