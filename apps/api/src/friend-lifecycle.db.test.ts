@@ -109,6 +109,20 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     });
     expect(created.status).toBe(201);
     const invite = (await created.json()) as { ledgerId: string; code: string };
+    const revoked = await app.request("/api/invites/ledgers/" + invite.ledgerId, {
+      method: "DELETE",
+      headers: as(alice),
+    });
+    expect(revoked.status).toBe(200);
+    expect((await app.request("/api/invites/" + invite.code, { headers: as(alice) })).status).toBe(404);
+
+    const freshInviteResponse = await app.request("/api/invites/ledgers/" + invite.ledgerId, {
+      method: "POST",
+      headers: as(alice),
+      body: JSON.stringify({ phone: "+919800000099", name: "Meet" }),
+    });
+    expect(freshInviteResponse.status).toBe(201);
+    const freshInvite = (await freshInviteResponse.json()) as { code: string };
     const pendingList = await app.request("/api/ledgers", { headers: as(alice) });
     const pendingBody = (await pendingList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
     expect(pendingBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(true);
@@ -143,6 +157,7 @@ describe.skipIf(!url)("friend lifecycle against Postgres", () => {
     const refreshedList = await app.request("/api/ledgers", { headers: as(alice) });
     const refreshedBody = (await refreshedList.json()) as { ledgers: Array<{ id: string; pendingInvite: boolean }> };
     expect(refreshedBody.ledgers.find((ledger) => ledger.id === invite.ledgerId)?.pendingInvite).toBe(false);
+    expect((await app.request("/api/invites/" + freshInvite.code, { headers: as(charlie) })).status).toBe(200);
   });
 
   it("reuses one friend ledger for the same pair", async () => {
