@@ -5,7 +5,7 @@ import {
   type CreateRecurringRuleInput,
   type UpdateRecurringRuleInput,
 } from "@cashflow/shared";
-import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry } from "@/shared/api";
+import { queryKeys, useApi, type Attachment, type EntriesPage, type Entry, type LedgerDetail } from "@/shared/api";
 import {
   useInfiniteQuery,
   useQuery,
@@ -199,13 +199,17 @@ export function useDeleteEntry(ledgerId: string) {
       toast.error("Could not delete transaction");
     },
     onSuccess: (_result, entryId) => {
+      const ledger = queryClient.getQueryData<LedgerDetail>(queryKeys.ledger(ledgerId));
+      if (ledger?.kind === "group" || ledger?.kind === "friend") {
+        toast.success("Expense deleted. Group admins can restore it for 30 days from Group info.");
+        return;
+      }
       toast.success("Transaction deleted", {
         duration: 5000,
         action: {
           label: "Undo",
           onClick: () => {
-            void api.entries
-              .restore(ledgerId, entryId)
+            void api.entries.restore(ledgerId, entryId)
               .then(() => {
                 void queryClient.invalidateQueries({ queryKey: key });
                 void queryClient.invalidateQueries({ queryKey: queryKeys.ledgers });
