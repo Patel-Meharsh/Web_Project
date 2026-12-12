@@ -614,7 +614,6 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const createEntry = useCreateEntry(ledgerId);
   const updateEntry = useUpdateEntry(ledgerId);
   const deleteEntry = useDeleteEntry(ledgerId);
-  const history = useEntryHistory(ledgerId, historyEntry?.id ?? null);
   const clearEntries = useClearEntries(ledgerId);
   const archiveCategory = useArchiveCategory();
   const restoreCategory = useRestoreCategory();
@@ -630,6 +629,7 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
   const [editingExpense, setEditingExpense] = useState<Entry | null>(null);
   const [detailEntry, setDetailEntry] = useState<Entry | null>(null);
   const [historyEntry, setHistoryEntry] = useState<Entry | null>(null);
+  const history = useEntryHistory(ledgerId, historyEntry?.id ?? null);
   const [editAmount, setEditAmount] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editOccurredAt, setEditOccurredAt] = useState("");
