@@ -60,7 +60,7 @@ async function inviteeProfile(trx: Kysely<DB>, rawPhone: string, name: string) {
   return id;
 }
 
-async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, userId: string) {
+export async function mergePhonePlaceholders(trx: Kysely<DB>, phone: string, userId: string) {
   const placeholders = await trx
     .selectFrom("profiles")
     .select("id")
