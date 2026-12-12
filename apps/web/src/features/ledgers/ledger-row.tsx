@@ -90,7 +90,7 @@ export function LedgerRow({
             <div className="mt-1 flex items-center gap-2 pr-2">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised">
                 <div
-                  className={cn("h-full rounded-full", ledger.budgetSpentMinor >= ledger.monthlyBudgetMinor ? "bg-destructive" : "bg-primary")}
+                  className={cn("h-full rounded-full", ledger.budgetSpentMinor > ledger.monthlyBudgetMinor ? "bg-destructive" : "bg-primary")}
                   style={{ width: Math.min(100, Number(ledger.budgetSpentMinor) / Number(ledger.monthlyBudgetMinor) * 100) + "%" }}
                 />
               </div>
