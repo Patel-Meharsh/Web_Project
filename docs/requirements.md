@@ -598,6 +598,9 @@ As a user, I find friends to add to a group or split with.
   expire after 14 days and can be revoked.
 - AC: When the invitee signs up with that number or opens the link, the placeholder becomes
   their account and they see all their groups and balances.
+- AC: A placeholder whose invite has not been shared or accepted remains in a distinct
+  Pending invitations list; the inviter can share a fresh link later from the friend chat.
+  Expired and revoked links cannot be accepted.
 
 **7.3 · Profile preview (P2)**
 
@@ -614,6 +617,10 @@ As a user, I split with one person without creating a group.
   features as groups; group expenses with that friend are summarised at the top ("₹300 from
   Goa Trip").
 - AC: "+ Friend" starts a friend ledger from Find people (7.1).
+- AC: Removing a friend archives only the caller's membership; it never deletes shared
+  entries, shares, balances or group memberships. The other member retains their history.
+- AC: Clearing a friend conversation hides messages only for the caller; it does not delete
+  entries or change balances and does not affect the other member's chat.
 
 ### Epic 8 — Splitshare groups
 
