@@ -27,6 +27,15 @@ export function useEntries(ledgerId: string) {
   });
 }
 
+export function useEntryHistory(ledgerId: string, entryId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["ledger", ledgerId, "entry", entryId, "history"],
+    queryFn: () => api.entries.history(ledgerId, entryId!),
+    enabled: Boolean(entryId),
+  });
+}
+
 type CreateVariables = { input: CreateEntryInput; attachments: Attachment[]; createdBy: string };
 
 const createKey = (ledgerId: string) => ["create-entry", ledgerId] as const;
