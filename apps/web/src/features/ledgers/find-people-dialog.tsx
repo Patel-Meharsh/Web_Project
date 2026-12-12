@@ -166,10 +166,12 @@ export function FindPeopleDialog({
               try {
                 const contacts = await pickContacts();
                 const selected = contacts.find((contact) =>
-                  contact.phoneNumbers.some((phone) => phone.replace(/\\D/g, "").length >= 7),
+                  contact.phoneNumbers.some(
+                    (phone) => phone.replace(/\D/g, "").length >= 7,
+                  ),
                 );
                 const phone = selected?.phoneNumbers.find(
-                  (value) => value.replace(/\\D/g, "").length >= 7,
+                  (value) => value.replace(/\D/g, "").length >= 7,
                 );
                 if (!selected || !phone) {
                   toast.info("No selected contact has a usable phone number");
