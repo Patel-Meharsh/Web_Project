@@ -363,40 +363,73 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const result = await db.transaction().execute(async (trx) => {
         const membership = await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", ledgerId).executeTakeFirst();
-        const current = await trx.selectFrom("entries").selectAll().where("id", "=", entryId)
-          .where("ledger_id", "=", ledgerId).where("deleted_at", "is", null).forUpdate().executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id", "currency"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirst();
+        const current = await trx
+          .selectFrom("entries")
+          .selectAll()
+          .where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId)
+          .where("deleted_at", "is", null)
+          .forUpdate()
+          .executeTakeFirst();
         if (!ledger || !current) throw new HTTPException(404, { message: "entry not found" });
         const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
         if (sharedExpense) {
           if (current.created_by !== userId && membership.role !== "owner") {
-            throw new HTTPException(403, { message: "only the expense creator or a group admin can delete it" });
+            throw new HTTPException(403, {
+              message: "only the expense creator or a group admin can delete it",
+            });
           }
         } else if (ledger.kind !== "category" || ledger.owner_id !== userId) {
-          throw new HTTPException(403, { message: "only the category owner can delete transactions" });
+          throw new HTTPException(403, {
+            message: "only the category owner can delete transactions",
+          });
         }
-        await trx.updateTable("entries").set({ deleted_at: new Date() }).where("id", "=", entryId).execute();
+        await trx
+          .updateTable("entries")
+          .set({ deleted_at: new Date() })
+          .where("id", "=", entryId)
+          .execute();
         let systemEntryId: string | null = null;
         if (sharedExpense) {
-          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: ledgerId,
-            kind: "system",
-            amount_minor: 0n,
-            currency: ledger.currency,
-            occurred_at: new Date(),
-            note: actor.name + " deleted " + (current.note ?? "an expense"),
-            created_by: userId,
-            idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
+          const actor = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: ledgerId,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note: actor.name + " deleted " + (current.note ?? "an expense"),
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
           systemEntryId = systemEntry.id;
         }
-        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({ last_entry_at: new Date() })
+          .where("id", "=", ledgerId)
+          .execute();
         return { entryId, systemEntryId };
       });
       if (result.systemEntryId) {
-        await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
-          .catch((err: unknown) => console.error("enqueue expense delete notification failed", err));
+        await jobs
+          .notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) =>
+            console.error("enqueue expense delete notification failed", err),
+          );
       }
       return c.json({ deleted: true, entryId: result.entryId }, 200);
     })
@@ -405,46 +438,83 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const result = await db.transaction().execute(async (trx) => {
         const membership = await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", ledgerId).executeTakeFirstOrThrow();
-        const current = await trx.selectFrom("entries").selectAll().where("id", "=", entryId)
-          .where("ledger_id", "=", ledgerId).where("deleted_at", "is not", null).forUpdate().executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id", "currency"])
+          .where("id", "=", ledgerId)
+          .executeTakeFirstOrThrow();
+        const current = await trx
+          .selectFrom("entries")
+          .selectAll()
+          .where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId)
+          .where("deleted_at", "is not", null)
+          .forUpdate()
+          .executeTakeFirst();
         if (!current) throw new HTTPException(404, { message: "deleted entry not found" });
         const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
         if (sharedExpense) {
-          if (membership.role !== "owner") throw new HTTPException(403, { message: "only group admins can restore deleted expenses" });
-          if (!current.deleted_at || current.deleted_at < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)) {
+          if (membership.role !== "owner")
+            throw new HTTPException(403, {
+              message: "only group admins can restore deleted expenses",
+            });
+          if (
+            !current.deleted_at ||
+            current.deleted_at < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+          ) {
             throw new HTTPException(410, { message: "the 30-day restore period has expired" });
           }
         } else {
           if (ledger.kind !== "category" || ledger.owner_id !== userId) {
-            throw new HTTPException(403, { message: "only the category owner can restore transactions" });
+            throw new HTTPException(403, {
+              message: "only the category owner can restore transactions",
+            });
           }
           if (!current.deleted_at || current.deleted_at < new Date(Date.now() - 5_000)) {
             throw new HTTPException(410, { message: "undo period has expired" });
           }
         }
-        await trx.updateTable("entries").set({ deleted_at: null }).where("id", "=", entryId).execute();
+        await trx
+          .updateTable("entries")
+          .set({ deleted_at: null })
+          .where("id", "=", entryId)
+          .execute();
         let systemEntryId: string | null = null;
         if (sharedExpense) {
-          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: ledgerId,
-            kind: "system",
-            amount_minor: 0n,
-            currency: ledger.currency,
-            occurred_at: new Date(),
-            note: actor.name + " restored " + (current.note ?? "an expense"),
-            created_by: userId,
-            idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
+          const actor = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: ledgerId,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note: actor.name + " restored " + (current.note ?? "an expense"),
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
           systemEntryId = systemEntry.id;
         }
-        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({ last_entry_at: new Date() })
+          .where("id", "=", ledgerId)
+          .execute();
         return { systemEntryId };
       });
       if (result.systemEntryId) {
-        await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
-          .catch((err: unknown) => console.error("enqueue expense restore notification failed", err));
+        await jobs
+          .notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) =>
+            console.error("enqueue expense restore notification failed", err),
+          );
       }
       return c.json({ restored: true }, 200);
     })
@@ -519,11 +589,17 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const rows = await db.transaction().execute(async (trx) => {
         const membership = await requireMember(trx, ledgerId, userId);
-        const ledger = await trx.selectFrom("ledgers").select("kind").where("id", "=", ledgerId).executeTakeFirstOrThrow();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select("kind")
+          .where("id", "=", ledgerId)
+          .executeTakeFirstOrThrow();
         if ((ledger.kind !== "group" && ledger.kind !== "friend") || membership.role !== "owner") {
           throw new HTTPException(403, { message: "only group admins can view deleted expenses" });
         }
-        return trx.selectFrom("entries").selectAll()
+        return trx
+          .selectFrom("entries")
+          .selectAll()
           .where("ledger_id", "=", ledgerId)
           .where("kind", "=", "expense")
           .where("deleted_at", ">=", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
@@ -539,24 +615,39 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
       const userId = c.get("user").id;
       const revisions = await db.transaction().execute(async (trx) => {
         await requireMember(trx, ledgerId, userId);
-        const exists = await trx.selectFrom("entries").select("id").where("id", "=", entryId).where("ledger_id", "=", ledgerId).executeTakeFirst();
+        const exists = await trx
+          .selectFrom("entries")
+          .select("id")
+          .where("id", "=", entryId)
+          .where("ledger_id", "=", ledgerId)
+          .executeTakeFirst();
         if (!exists) throw new HTTPException(404, { message: "entry not found" });
-        return trx.selectFrom("entry_revisions as r")
+        return trx
+          .selectFrom("entry_revisions as r")
           .innerJoin("profiles as p", "p.id", "r.edited_by")
-          .select(["r.version", "r.edited_by as editedBy", "p.name as editedByName", "r.edited_at as editedAt", "r.snapshot"])
+          .select([
+            "r.version",
+            "r.edited_by as editedBy",
+            "p.name as editedByName",
+            "r.edited_at as editedAt",
+            "r.snapshot",
+          ])
           .where("r.entry_id", "=", entryId)
           .orderBy("r.version", "desc")
           .execute();
       });
-      return c.json({
-        revisions: revisions.map((row) => ({
-          version: row.version,
-          editedBy: row.editedBy,
-          editedByName: row.editedByName,
-          editedAt: row.editedAt.toISOString(),
-          snapshot: row.snapshot,
-        })),
-      } satisfies z.input<typeof entryHistoryOutput>, 200);
+      return c.json(
+        {
+          revisions: revisions.map((row) => ({
+            version: row.version,
+            editedBy: row.editedBy,
+            editedByName: row.editedByName,
+            editedAt: row.editedAt.toISOString(),
+            snapshot: row.snapshot,
+          })),
+        } satisfies z.input<typeof entryHistoryOutput>,
+        200,
+      );
     })
     .patch(
       "/:id/entries/:entryId",
@@ -569,62 +660,97 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
         if (amount <= 0n) badRequest("amount must be greater than zero");
         const result = await db.transaction().execute(async (trx) => {
           const membership = await requireMember(trx, ledgerId, userId);
-          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", ledgerId).executeTakeFirstOrThrow();
-          const current = await trx.selectFrom("entries").selectAll()
-            .where("id", "=", entryId).where("ledger_id", "=", ledgerId)
-            .where("deleted_at", "is", null).forUpdate().executeTakeFirst();
+          const ledger = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "currency"])
+            .where("id", "=", ledgerId)
+            .executeTakeFirstOrThrow();
+          const current = await trx
+            .selectFrom("entries")
+            .selectAll()
+            .where("id", "=", entryId)
+            .where("ledger_id", "=", ledgerId)
+            .where("deleted_at", "is", null)
+            .forUpdate()
+            .executeTakeFirst();
           if (!current) throw new HTTPException(404, { message: "entry not found" });
           const sharedExpense = current.kind === "expense" && ledger.kind !== "category";
           if (sharedExpense) {
             if (current.created_by !== userId && membership.role !== "owner") {
-              throw new HTTPException(403, { message: "only the expense creator or a group admin can edit it" });
+              throw new HTTPException(403, {
+                message: "only the expense creator or a group admin can edit it",
+              });
             }
           } else {
-            if (current.created_by !== userId) throw new HTTPException(403, { message: "only the author can edit this entry" });
-            if (!["inflow", "outflow", "note"].includes(current.kind)) badRequest("this entry cannot be edited");
+            if (current.created_by !== userId)
+              throw new HTTPException(403, { message: "only the author can edit this entry" });
+            if (!["inflow", "outflow", "note"].includes(current.kind))
+              badRequest("this entry cannot be edited");
             if (Date.now() - current.created_at.getTime() > 24 * 60 * 60 * 1000) {
-              throw new HTTPException(403, { message: "entries can only be edited within 24 hours" });
+              throw new HTTPException(403, {
+                message: "entries can only be edited within 24 hours",
+              });
             }
           }
 
           const previousShares = sharedExpense
-            ? await trx.selectFrom("entry_shares").select(["profile_id", "paid_minor", "owed_minor"])
-                .where("entry_id", "=", entryId).orderBy("profile_id").execute()
+            ? await trx
+                .selectFrom("entry_shares")
+                .select(["profile_id", "paid_minor", "owed_minor"])
+                .where("entry_id", "=", entryId)
+                .orderBy("profile_id")
+                .execute()
             : [];
-          await trx.insertInto("entry_revisions").values({
-            entry_id: current.id,
-            version: current.version,
-            edited_by: userId,
-            snapshot: {
-              amount_minor: current.amount_minor,
-              note: current.note,
-              occurred_at: current.occurred_at.toISOString(),
-              kind: current.kind,
-              category_tag: current.category_tag,
-              shares: previousShares.map((share) => ({
-                user_id: share.profile_id,
-                paid_minor: share.paid_minor,
-                owed_minor: share.owed_minor,
-              })),
-            } as never,
-          }).execute();
+          await trx
+            .insertInto("entry_revisions")
+            .values({
+              entry_id: current.id,
+              version: current.version,
+              edited_by: userId,
+              snapshot: {
+                amount_minor: current.amount_minor,
+                note: current.note,
+                occurred_at: current.occurred_at.toISOString(),
+                kind: current.kind,
+                category_tag: current.category_tag,
+                shares: previousShares.map((share) => ({
+                  user_id: share.profile_id,
+                  paid_minor: share.paid_minor,
+                  owed_minor: share.owed_minor,
+                })),
+              } as never,
+            })
+            .execute();
 
-          const updated = await trx.updateTable("entries").set({
-            amount_minor: amount.toString(),
-            note,
-            ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}),
-            ...(categoryTag !== undefined ? { category_tag: categoryTag } : {}),
-            version: current.version + 1,
-          }).where("id", "=", entryId).returningAll().executeTakeFirstOrThrow();
+          const updated = await trx
+            .updateTable("entries")
+            .set({
+              amount_minor: amount.toString(),
+              note,
+              ...(occurredAt ? { occurred_at: new Date(occurredAt) } : {}),
+              ...(categoryTag !== undefined ? { category_tag: categoryTag } : {}),
+              version: current.version + 1,
+            })
+            .where("id", "=", entryId)
+            .returningAll()
+            .executeTakeFirstOrThrow();
 
           if (sharedExpense) {
             const allocate = (total: bigint, weights: bigint[]) => {
               const sum = weights.reduce((value, weight) => value + weight, 0n);
-              if (sum === 0n) throw new HTTPException(400, { message: "expense shares cannot be empty" });
+              if (sum === 0n)
+                throw new HTTPException(400, { message: "expense shares cannot be empty" });
               const parts = weights.map((weight) => (total * weight) / sum);
               let remainder = total - parts.reduce((value, part) => value + part, 0n);
-              const order = weights.map((weight, index) => ({ index, remainder: (total * weight) % sum }))
-                .sort((a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1);
+              const order = weights
+                .map((weight, index) => ({ index, remainder: (total * weight) % sum }))
+                .sort((a, b) =>
+                  a.remainder === b.remainder
+                    ? a.index - b.index
+                    : a.remainder > b.remainder
+                      ? -1
+                      : 1,
+                );
               for (const item of order) {
                 if (remainder === 0n) break;
                 parts[item.index] = parts[item.index]! + 1n;
@@ -634,11 +760,20 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
             };
             let nextShares: { profile_id: string; paid_minor: bigint; owed_minor: bigint }[];
             if (shares) {
-              const activeMembers = await trx.selectFrom("ledger_members").select("profile_id")
-                .where("ledger_id", "=", ledgerId).where("archived_at", "is", null).execute();
+              const activeMembers = await trx
+                .selectFrom("ledger_members")
+                .select("profile_id")
+                .where("ledger_id", "=", ledgerId)
+                .where("archived_at", "is", null)
+                .execute();
               const memberIds = new Set(activeMembers.map((member) => member.profile_id));
-              if (shares.some((share) => !memberIds.has(share.userId)) || new Set(shares.map((share) => share.userId)).size !== shares.length) {
-                throw new HTTPException(400, { message: "expense shares must reference unique active group members" });
+              if (
+                shares.some((share) => !memberIds.has(share.userId)) ||
+                new Set(shares.map((share) => share.userId)).size !== shares.length
+              ) {
+                throw new HTTPException(400, {
+                  message: "expense shares must reference unique active group members",
+                });
               }
               nextShares = shares.map((share) => ({
                 profile_id: share.userId,
@@ -646,8 +781,14 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
                 owed_minor: share.owed,
               }));
             } else {
-              const paid = allocate(amount, previousShares.map((share) => BigInt(share.paid_minor)));
-              const owed = allocate(amount, previousShares.map((share) => BigInt(share.owed_minor)));
+              const paid = allocate(
+                amount,
+                previousShares.map((share) => BigInt(share.paid_minor)),
+              );
+              const owed = allocate(
+                amount,
+                previousShares.map((share) => BigInt(share.owed_minor)),
+              );
               nextShares = previousShares.map((share, index) => ({
                 profile_id: share.profile_id,
                 paid_minor: paid[index]!,
@@ -655,36 +796,63 @@ export function entryRoutes({ db, jobs, storage }: AppDeps) {
               }));
             }
             await trx.deleteFrom("entry_shares").where("entry_id", "=", entryId).execute();
-            await trx.insertInto("entry_shares").values(nextShares.map((share) => ({
-              entry_id: entryId,
-              profile_id: share.profile_id,
-              paid_minor: share.paid_minor,
-              owed_minor: share.owed_minor,
-            }))).execute();
+            await trx
+              .insertInto("entry_shares")
+              .values(
+                nextShares.map((share) => ({
+                  entry_id: entryId,
+                  profile_id: share.profile_id,
+                  paid_minor: share.paid_minor,
+                  owed_minor: share.owed_minor,
+                })),
+              )
+              .execute();
           }
 
           let systemEntryId: string | null = null;
           if (sharedExpense) {
-            const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-            const systemEntry = await trx.insertInto("entries").values({
-              ledger_id: ledgerId,
-              kind: "system",
-              amount_minor: 0n,
-              currency: ledger.currency,
-              occurred_at: new Date(),
-              note: actor.name + " edited " + (current.note ?? "an expense") + ": " + money.format(BigInt(current.amount_minor), current.currency) + " → " + money.format(amount, current.currency),
-              created_by: userId,
-              idempotency_key: crypto.randomUUID(),
-            }).returning("id").executeTakeFirstOrThrow();
+            const actor = await trx
+              .selectFrom("profiles")
+              .select("name")
+              .where("id", "=", userId)
+              .executeTakeFirstOrThrow();
+            const systemEntry = await trx
+              .insertInto("entries")
+              .values({
+                ledger_id: ledgerId,
+                kind: "system",
+                amount_minor: 0n,
+                currency: ledger.currency,
+                occurred_at: new Date(),
+                note:
+                  actor.name +
+                  " edited " +
+                  (current.note ?? "an expense") +
+                  ": " +
+                  money.format(BigInt(current.amount_minor), current.currency) +
+                  " → " +
+                  money.format(amount, current.currency),
+                created_by: userId,
+                idempotency_key: crypto.randomUUID(),
+              })
+              .returning("id")
+              .executeTakeFirstOrThrow();
             systemEntryId = systemEntry.id;
-            await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", ledgerId).execute();
+            await trx
+              .updateTable("ledgers")
+              .set({ last_entry_at: new Date() })
+              .where("id", "=", ledgerId)
+              .execute();
           }
           const [serialized] = await serializeEntries(trx, [updated]);
           return { entry: serialized!, systemEntryId };
         });
         if (result.systemEntryId) {
-          await jobs.notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
-            .catch((err: unknown) => console.error("enqueue expense edit notification failed", err));
+          await jobs
+            .notifyMembers({ ledgerId, entryId: result.systemEntryId, actorId: userId })
+            .catch((err: unknown) =>
+              console.error("enqueue expense edit notification failed", err),
+            );
         }
         return c.json({ entry: result.entry } satisfies z.input<typeof updateEntryOutput>, 200);
       },

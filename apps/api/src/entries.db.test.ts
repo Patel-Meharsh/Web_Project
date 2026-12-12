@@ -469,11 +469,18 @@ describe.skipIf(!url)("entries against Postgres", () => {
     );
     expect(response.status).toBe(200);
     const updated = await parseResponse(response);
-    expect(updated.entry).toMatchObject({ amount: "1200", note: "Train tickets", categoryTag: "Travel", version: 2 });
-    expect(updated.entry.shares).toEqual(expect.arrayContaining([
-      { userId: alice, paid: "800", owed: "600" },
-      { userId: bob, paid: "400", owed: "600" },
-    ]));
+    expect(updated.entry).toMatchObject({
+      amount: "1200",
+      note: "Train tickets",
+      categoryTag: "Travel",
+      version: 2,
+    });
+    expect(updated.entry.shares).toEqual(
+      expect.arrayContaining([
+        { userId: alice, paid: "800", owed: "600" },
+        { userId: bob, paid: "400", owed: "600" },
+      ]),
+    );
     const history = await parseResponse(
       await client.api.ledgers[":id"].entries[":entryId"].history.$get(
         { param: { id: ledgerId, entryId: created.entry.id } },
@@ -512,5 +519,4 @@ describe.skipIf(!url)("entries against Postgres", () => {
     );
     expect(page.entries.map((entry) => entry.id)).toContain(created.entry.id);
   });
-
 });

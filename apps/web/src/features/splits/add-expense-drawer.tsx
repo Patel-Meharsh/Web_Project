@@ -99,7 +99,11 @@ export function AddExpenseDrawer({
 }) {
   const isDesktop = useIsDesktop();
   const api = useApi();
-  const profile = useQuery({ queryKey: ["profile"], queryFn: () => api.profile.get(), enabled: open });
+  const profile = useQuery({
+    queryKey: ["profile"],
+    queryFn: () => api.profile.get(),
+    enabled: open,
+  });
   const [attachments, setAttachments] = useState<AttachmentData[]>([]);
   const [uploading, setUploading] = useState(false);
   const [multiPayer, setMultiPayer] = useState(false);
@@ -136,10 +140,20 @@ export function AddExpenseDrawer({
       note: initialEntry?.note ?? "",
       paidBy: payers[0]?.userId ?? myId,
       payers: payers.length
-        ? payers.map((share) => ({ userId: share.userId, amount: money.toNumber(share.paid, currency).toString() }))
+        ? payers.map((share) => ({
+            userId: share.userId,
+            amount: money.toNumber(share.paid, currency).toString(),
+          }))
         : [{ userId: myId, amount: "" }],
       mode: initialEntry ? "exact" : "equal",
-      occurredAt: initialEntry ? new Date(new Date(initialEntry.occurredAt).getTime() - new Date(initialEntry.occurredAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : localDateTime(),
+      occurredAt: initialEntry
+        ? new Date(
+            new Date(initialEntry.occurredAt).getTime() -
+              new Date(initialEntry.occurredAt).getTimezoneOffset() * 60_000,
+          )
+            .toISOString()
+            .slice(0, 16)
+        : localDateTime(),
       categoryTag: initialEntry?.categoryTag ?? "",
       sourceCurrency: currency,
       sourceAmount: "",
@@ -166,25 +180,55 @@ export function AddExpenseDrawer({
 
   const submit = form.handleSubmit(async (values) => {
     if (split.problem || amount === null) return;
-    if (foreignCurrency && (values.sourceCurrency === currency || !money.parse(values.sourceAmount, values.sourceCurrency as typeof currency) || money.parse(values.sourceAmount, values.sourceCurrency as typeof currency)! <= 0n)) {
-      form.setError("root", { type: "manual", message: "Choose a different source currency and enter its original amount. Enter the converted amount above in " + currency + "." });
+    if (
+      foreignCurrency &&
+      (values.sourceCurrency === currency ||
+        !money.parse(values.sourceAmount, values.sourceCurrency as typeof currency) ||
+        money.parse(values.sourceAmount, values.sourceCurrency as typeof currency)! <= 0n)
+    ) {
+      form.setError("root", {
+        type: "manual",
+        message:
+          "Choose a different source currency and enter its original amount. Enter the converted amount above in " +
+          currency +
+          ".",
+      });
       return;
     }
     let shares = buildShares(values.paidBy, amount, split.owed);
     if (multiPayer) {
-      const allocations = values.payers.map((payer) => ({ userId: payer.userId, amount: money.parse(payer.amount, currency) }));
-      if (allocations.some((payer) => payer.amount === null || payer.amount <= 0n) || new Set(allocations.map((payer) => payer.userId)).size !== allocations.length) {
-        form.setError("payers", { type: "manual", message: "Choose each payer once and enter a positive amount." });
+      const allocations = values.payers.map((payer) => ({
+        userId: payer.userId,
+        amount: money.parse(payer.amount, currency),
+      }));
+      if (
+        allocations.some((payer) => payer.amount === null || payer.amount <= 0n) ||
+        new Set(allocations.map((payer) => payer.userId)).size !== allocations.length
+      ) {
+        form.setError("payers", {
+          type: "manual",
+          message: "Choose each payer once and enter a positive amount.",
+        });
         return;
       }
       const paidTotal = allocations.reduce((sum, payer) => sum + (payer.amount ?? 0n), 0n);
       if (paidTotal !== amount) {
-        form.setError("payers", { type: "manual", message: `${money.format(amount - paidTotal, currency)} remaining to allocate across payers.` });
+        form.setError("payers", {
+          type: "manual",
+          message: `${money.format(amount - paidTotal, currency)} remaining to allocate across payers.`,
+        });
         return;
       }
-      shares = buildMultiPayerShares(new Map(allocations.map((payer) => [payer.userId, payer.amount!])), split.owed);
+      shares = buildMultiPayerShares(
+        new Map(allocations.map((payer) => [payer.userId, payer.amount!])),
+        split.owed,
+      );
     }
-    if (upiId.trim() && !profile.data?.upiId && (multiPayer ? values.payers.some((payer) => payer.userId === myId) : values.paidBy === myId)) {
+    if (
+      upiId.trim() &&
+      !profile.data?.upiId &&
+      (multiPayer ? values.payers.some((payer) => payer.userId === myId) : values.paidBy === myId)
+    ) {
       try {
         const currentProfile = profile.data ?? (await profile.refetch()).data;
         if (!currentProfile) throw new Error("Your profile is still loading. Try again.");
@@ -197,7 +241,10 @@ export function AddExpenseDrawer({
         // Keep the just-saved UPI ID available to settle-up screens.
         await profile.refetch();
       } catch {
-        form.setError("root", { type: "manual", message: "Could not save your UPI ID. You can add it later in Account." });
+        form.setError("root", {
+          type: "manual",
+          message: "Could not save your UPI ID. You can add it later in Account.",
+        });
         return;
       }
     }
@@ -208,7 +255,16 @@ export function AddExpenseDrawer({
         amount: amount.toString(),
         currency,
         occurredAt: new Date(values.occurredAt).toISOString(),
-        note: foreignCurrency ? values.note + " (original " + values.sourceAmount + " " + values.sourceCurrency + "; converted manually to " + currency + ")" : values.note,
+        note: foreignCurrency
+          ? values.note +
+            " (original " +
+            values.sourceAmount +
+            " " +
+            values.sourceCurrency +
+            "; converted manually to " +
+            currency +
+            ")"
+          : values.note,
         categoryTag: values.categoryTag.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
         shares,
@@ -275,7 +331,11 @@ export function AddExpenseDrawer({
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <DrawerHeader className="sr-only">
             <DrawerTitle>{initialEntry ? "Edit expense" : "Add expense"}</DrawerTitle>
-            <DrawerDescription>{initialEntry ? "Update the details and split for this expense." : "Enter the amount, who paid, and how to split it."}</DrawerDescription>
+            <DrawerDescription>
+              {initialEntry
+                ? "Update the details and split for this expense."
+                : "Enter the amount, who paid, and how to split it."}
+            </DrawerDescription>
           </DrawerHeader>
 
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pt-5 pb-2">
@@ -284,13 +344,19 @@ export function AddExpenseDrawer({
               <div className="grid grid-cols-2 gap-2">
                 {!multiPayer && (
                   <Field>
-                    <FieldLabel htmlFor="expense-payer" className="sr-only">Paid by</FieldLabel>
+                    <FieldLabel htmlFor="expense-payer" className="sr-only">
+                      Paid by
+                    </FieldLabel>
                     <NativeSelect
                       id="expense-payer"
                       className="w-full *:data-[slot=native-select]:h-12.5 *:data-[slot=native-select]:rounded-input *:data-[slot=native-select]:border-none *:data-[slot=native-select]:bg-surface-raised *:data-[slot=native-select]:pl-4 *:data-[slot=native-select]:text-base"
                       {...form.register("paidBy")}
                     >
-                      {members.map((m) => <NativeSelectOption key={m.id} value={m.id}>{m.id === myId ? "Paid by you" : `Paid by ${memberName(m.id)}`}</NativeSelectOption>)}
+                      {members.map((m) => (
+                        <NativeSelectOption key={m.id} value={m.id}>
+                          {m.id === myId ? "Paid by you" : `Paid by ${memberName(m.id)}`}
+                        </NativeSelectOption>
+                      ))}
                     </NativeSelect>
                   </Field>
                 )}
@@ -300,7 +366,9 @@ export function AddExpenseDrawer({
                   </FieldLabel>
                   <InputGroup className={fieldClass}>
                     <InputGroupAddon>
-                      <InputGroupText className="text-base text-foreground">{currency === "INR" ? "₹" : currency}</InputGroupText>
+                      <InputGroupText className="text-base text-foreground">
+                        {currency === "INR" ? "₹" : currency}
+                      </InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       id="expense-amount"
@@ -316,54 +384,122 @@ export function AddExpenseDrawer({
                 </Field>
               </div>
               {amountInvalid && <FieldError>Enter a valid amount, up to 2 decimals.</FieldError>}
-              {((multiPayer && payers.some((payer) => payer.userId === myId)) || (!multiPayer && paidBy === myId)) && !profile.data?.upiId && (
-                <Field>
-                  <FieldLabel htmlFor="expense-payer-upi">Your UPI ID (optional)</FieldLabel>
-                  <InputGroup className="h-11">
-                    <InputGroupInput id="expense-payer-upi" value={upiId} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" autoComplete="off" />
-                  </InputGroup>
-                  <p className="text-xs text-muted-foreground">Saved to your profile for future settle-ups.</p>
-                </Field>
+              {((multiPayer && payers.some((payer) => payer.userId === myId)) ||
+                (!multiPayer && paidBy === myId)) &&
+                !profile.data?.upiId && (
+                  <Field>
+                    <FieldLabel htmlFor="expense-payer-upi">Your UPI ID (optional)</FieldLabel>
+                    <InputGroup className="h-11">
+                      <InputGroupInput
+                        id="expense-payer-upi"
+                        value={upiId}
+                        onChange={(event) => setUpiId(event.target.value)}
+                        placeholder="name@bank"
+                        autoComplete="off"
+                      />
+                    </InputGroup>
+                    <p className="text-xs text-muted-foreground">
+                      Saved to your profile for future settle-ups.
+                    </p>
+                  </Field>
+                )}
+              {form.formState.errors.root?.message && (
+                <FieldError>{form.formState.errors.root.message}</FieldError>
               )}
-              {form.formState.errors.root?.message && <FieldError>{form.formState.errors.root.message}</FieldError>}
 
               <div className="flex justify-end">
-                <Button type="button" variant="ghost" size="sm" onClick={() => {
-                  if (!multiPayer) {
-                    setMultiPayer(true);
-                    payerFields.replace([{ userId: form.getValues("paidBy"), amount: form.getValues("amount") }]);
-                  } else {
-                    setMultiPayer(false);
-                    form.setValue("paidBy", payerFields.fields[0]?.userId ?? myId);
-                  }
-                }}>{multiPayer ? "Use one payer" : "Split payment between people"}</Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (!multiPayer) {
+                      setMultiPayer(true);
+                      payerFields.replace([
+                        { userId: form.getValues("paidBy"), amount: form.getValues("amount") },
+                      ]);
+                    } else {
+                      setMultiPayer(false);
+                      form.setValue("paidBy", payerFields.fields[0]?.userId ?? myId);
+                    }
+                  }}
+                >
+                  {multiPayer ? "Use one payer" : "Split payment between people"}
+                </Button>
               </div>
               {multiPayer && (
                 <div className="grid gap-2 rounded-xl border border-border/70 p-3">
                   {payerFields.fields.map((payer, index) => (
-                    <div key={payer.id} className="grid grid-cols-[minmax(0,1fr)_minmax(96px,0.7fr)_auto] items-center gap-2">
-                      <NativeSelect className="min-w-0" {...form.register(`payers.${index}.userId`)}>
-                        {members.map((member) => <NativeSelectOption key={member.id} value={member.id}>{member.name}</NativeSelectOption>)}
+                    <div
+                      key={payer.id}
+                      className="grid grid-cols-[minmax(0,1fr)_minmax(96px,0.7fr)_auto] items-center gap-2"
+                    >
+                      <NativeSelect
+                        className="min-w-0"
+                        {...form.register(`payers.${index}.userId`)}
+                      >
+                        {members.map((member) => (
+                          <NativeSelectOption key={member.id} value={member.id}>
+                            {member.name}
+                          </NativeSelectOption>
+                        ))}
                       </NativeSelect>
                       <InputGroup className="h-11 min-w-0">
-                        <InputGroupAddon><InputGroupText>{currency}</InputGroupText></InputGroupAddon>
-                        <InputGroupInput inputMode="decimal" placeholder="Paid" {...form.register(`payers.${index}.amount`)} />
+                        <InputGroupAddon>
+                          <InputGroupText>{currency}</InputGroupText>
+                        </InputGroupAddon>
+                        <InputGroupInput
+                          inputMode="decimal"
+                          placeholder="Paid"
+                          {...form.register(`payers.${index}.amount`)}
+                        />
                       </InputGroup>
-                      {payerFields.fields.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove payer" onClick={() => payerFields.remove(index)}><XIcon className="size-4" /></Button>}
+                      {payerFields.fields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Remove payer"
+                          onClick={() => payerFields.remove(index)}
+                        >
+                          <XIcon className="size-4" />
+                        </Button>
+                      )}
                     </div>
                   ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => {
-                    const used = payerFields.fields.map((payer) => form.getValues("payers").find((row) => row.userId === payer.userId)?.userId);
-                    const next = members.find((member) => !used.includes(member.id));
-                    if (next) payerFields.append({ userId: next.id, amount: "" });
-                  }} disabled={payerFields.fields.length >= members.length}>+ Add payer</Button>
-                  {form.formState.errors.payers?.message && <FieldError>{form.formState.errors.payers.message}</FieldError>}
-                  <p className="text-xs text-muted-foreground">Payer amounts must add up exactly to the expense total.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const used = payerFields.fields.map(
+                        (payer) =>
+                          form.getValues("payers").find((row) => row.userId === payer.userId)
+                            ?.userId,
+                      );
+                      const next = members.find((member) => !used.includes(member.id));
+                      if (next) payerFields.append({ userId: next.id, amount: "" });
+                    }}
+                    disabled={payerFields.fields.length >= members.length}
+                  >
+                    + Add payer
+                  </Button>
+                  {form.formState.errors.payers?.message && (
+                    <FieldError>{form.formState.errors.payers.message}</FieldError>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Payer amounts must add up exactly to the expense total.
+                  </p>
                 </div>
               )}
 
               <div className="flex justify-end">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setForeignCurrency((value) => !value)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setForeignCurrency((value) => !value)}
+                >
                   {foreignCurrency ? "Remove foreign currency" : "Paid in another currency?"}
                 </Button>
               </div>
@@ -372,26 +508,50 @@ export function AddExpenseDrawer({
                   <Field>
                     <FieldLabel>Original currency</FieldLabel>
                     <NativeSelect {...form.register("sourceCurrency")}>
-                      {[currency, "INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"].filter((value, index, all) => all.indexOf(value) === index).map((value) => <NativeSelectOption key={value} value={value}>{value}</NativeSelectOption>)}
+                      {[currency, "INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"]
+                        .filter((value, index, all) => all.indexOf(value) === index)
+                        .map((value) => (
+                          <NativeSelectOption key={value} value={value}>
+                            {value}
+                          </NativeSelectOption>
+                        ))}
                     </NativeSelect>
                   </Field>
                   <Field>
                     <FieldLabel>Original amount</FieldLabel>
                     <InputGroup className="h-11">
-                      <InputGroupInput inputMode="decimal" placeholder="Amount paid" {...form.register("sourceAmount")} />
+                      <InputGroupInput
+                        inputMode="decimal"
+                        placeholder="Amount paid"
+                        {...form.register("sourceAmount")}
+                      />
                     </InputGroup>
                   </Field>
-                  <p className="col-span-2 text-xs text-muted-foreground">Enter the converted total in {currency} above. Cashflow does not fetch exchange rates or convert automatically.</p>
+                  <p className="col-span-2 text-xs text-muted-foreground">
+                    Enter the converted total in {currency} above. Cashflow does not fetch exchange
+                    rates or convert automatically.
+                  </p>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <Field>
                   <FieldLabel htmlFor="expense-date">Date and time</FieldLabel>
-                  <Input id="expense-date" type="datetime-local" className={fieldClass} {...form.register("occurredAt")} />
+                  <Input
+                    id="expense-date"
+                    type="datetime-local"
+                    className={fieldClass}
+                    {...form.register("occurredAt")}
+                  />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="expense-category-tag">Category tag (optional)</FieldLabel>
-                  <Input id="expense-category-tag" maxLength={40} placeholder="e.g. Food" className={fieldClass} {...form.register("categoryTag")} />
+                  <Input
+                    id="expense-category-tag"
+                    maxLength={40}
+                    placeholder="e.g. Food"
+                    className={fieldClass}
+                    {...form.register("categoryTag")}
+                  />
                 </Field>
               </div>
               <Field data-invalid={!!form.formState.errors.note || undefined}>
@@ -544,9 +704,13 @@ export function AddExpenseDrawer({
                               step={1}
                               aria-label={`Percentage for ${name}`}
                               className="tabular text-right"
-                              {...form.register(`participants.${index}.percent`, { valueAsNumber: true })}
+                              {...form.register(`participants.${index}.percent`, {
+                                valueAsNumber: true,
+                              })}
                             />
-                            <InputGroupAddon align="inline-end"><InputGroupText>%</InputGroupText></InputGroupAddon>
+                            <InputGroupAddon align="inline-end">
+                              <InputGroupText>%</InputGroupText>
+                            </InputGroupAddon>
                           </InputGroup>
                         )}
                         {mode === "shares" && (

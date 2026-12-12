@@ -1,7 +1,12 @@
 import { createEntryInput, money } from "@cashflow/shared";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildMultiPayerShares, buildShares, computeSplit, type SplitParticipant } from "./split-logic";
+import {
+  buildMultiPayerShares,
+  buildShares,
+  computeSplit,
+  type SplitParticipant,
+} from "./split-logic";
 
 const people = (ids: string[], patch: Partial<SplitParticipant> = {}): SplitParticipant[] =>
   ids.map((userId) => ({ userId, included: true, exact: "", shares: 1, percent: 0, ...patch }));
@@ -100,7 +105,17 @@ describe("buildShares", () => {
   });
 
   it("supports multiple payers while preserving the total paid and owed", () => {
-    const shares = buildMultiPayerShares(new Map([["a", 600n], ["b", 400n]]), new Map([["a", 500n], ["b", 300n], ["c", 200n]]));
+    const shares = buildMultiPayerShares(
+      new Map([
+        ["a", 600n],
+        ["b", 400n],
+      ]),
+      new Map([
+        ["a", 500n],
+        ["b", 300n],
+        ["c", 200n],
+      ]),
+    );
     expect(shares).toEqual([
       { userId: "a", paid: "600", owed: "500" },
       { userId: "b", paid: "400", owed: "300" },
@@ -114,10 +129,17 @@ describe("buildShares", () => {
       fc.property(
         fc.bigInt({ min: 1n, max: 10n ** 12n }),
         fc.constantFrom("equal" as const, "shares" as const),
-        fc.array(fc.record({ included: fc.boolean(), shares: fc.integer({ min: 0, max: 20 }), percent: fc.integer({ min: 0, max: 100 }) }), {
-          minLength: ids.length,
-          maxLength: ids.length,
-        }),
+        fc.array(
+          fc.record({
+            included: fc.boolean(),
+            shares: fc.integer({ min: 0, max: 20 }),
+            percent: fc.integer({ min: 0, max: 100 }),
+          }),
+          {
+            minLength: ids.length,
+            maxLength: ids.length,
+          },
+        ),
         fc.constantFrom(...ids),
         (amount, mode, flags, payer) => {
           const list = ids.map((userId, i) => ({ userId, exact: "", ...flags[i]! }));

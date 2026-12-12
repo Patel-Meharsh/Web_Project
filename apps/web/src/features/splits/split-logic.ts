@@ -10,7 +10,13 @@ export type SplitParticipant = {
   percent: number;
 };
 
-export type SplitProblem = "no-amount" | "no-participants" | "invalid-exact" | "exact-mismatch" | "invalid-percent" | "percent-mismatch";
+export type SplitProblem =
+  | "no-amount"
+  | "no-participants"
+  | "invalid-exact"
+  | "exact-mismatch"
+  | "invalid-percent"
+  | "percent-mismatch";
 
 export type SplitResult = {
   owed: Map<string, bigint>;
@@ -48,13 +54,18 @@ export function computeSplit(
 
   if (mode === "percent") {
     const selected = participants.filter((p) => p.included && p.percent > 0);
-    if (participants.some((p) => !Number.isInteger(p.percent) || p.percent < 0 || p.percent > 100)) {
+    if (
+      participants.some((p) => !Number.isInteger(p.percent) || p.percent < 0 || p.percent > 100)
+    ) {
       return fail("invalid-percent");
     }
     if (selected.length === 0) return fail("no-participants");
     if (selected.reduce((sum, p) => sum + p.percent, 0) !== 100) return fail("percent-mismatch");
     if (amount === null || amount <= 0n) return fail("no-amount");
-    const parts = money.splitByWeights(total, selected.map((p) => p.percent));
+    const parts = money.splitByWeights(
+      total,
+      selected.map((p) => p.percent),
+    );
     selected.forEach((p, i) => owed.set(p.userId, parts[i]!));
     return { owed, remaining: 0n, problem: null };
   }

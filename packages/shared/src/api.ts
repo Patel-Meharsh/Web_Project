@@ -117,13 +117,15 @@ export const deletedEntriesOutput = z.object({ entries: z.array(entry) });
 export type DeletedEntriesOutput = z.output<typeof deletedEntriesOutput>;
 
 export const entryHistoryOutput = z.object({
-  revisions: z.array(z.object({
-    version: z.number().int(),
-    editedBy: z.string(),
-    editedByName: z.string(),
-    editedAt: timestamp,
-    snapshot: z.unknown(),
-  })),
+  revisions: z.array(
+    z.object({
+      version: z.number().int(),
+      editedBy: z.string(),
+      editedByName: z.string(),
+      editedAt: timestamp,
+      snapshot: z.unknown(),
+    }),
+  ),
 });
 
 export const updateEntryOutput = z.object({ entry });

@@ -31,7 +31,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, FileTextIcon, HistoryIcon } from "lucide-react";
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  FileTextIcon,
+  HistoryIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Tail path from crafter-station/whatsapp-components (MIT). */
@@ -248,14 +254,21 @@ function ChatBody({
     case "expense": {
       const owingShares = entry.shares.filter((s) => s.owed > 0n);
       const owing = owingShares.length;
-      const equal = owingShares.length > 0 && owingShares.every((share) => share.owed === owingShares[0]!.owed);
+      const equal =
+        owingShares.length > 0 && owingShares.every((share) => share.owed === owingShares[0]!.owed);
       const payers = entry.shares.filter((share) => share.paid > 0n);
       return (
         <>
           <p>paid {amount}</p>
-          {payers.length > 1 && <p className="text-xs text-muted-foreground">Paid by {payers.map((share) => nameOf(share.userId)).join(", ")}</p>}
+          {payers.length > 1 && (
+            <p className="text-xs text-muted-foreground">
+              Paid by {payers.map((share) => nameOf(share.userId)).join(", ")}
+            </p>
+          )}
           {entry.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
-          <span className="text-xs text-timestamp">{equal ? "Split equally between" : "Custom split between"} {owing}</span>
+          <span className="text-xs text-timestamp">
+            {equal ? "Split equally between" : "Custom split between"} {owing}
+          </span>
           <MyPosition entry={entry} myId={myId} />
         </>
       );
@@ -330,12 +343,43 @@ function ChatBubble({
       <MessageContent className="min-w-0">
         {entry.kind === "expense" && (onEdit || onDelete || onDetails || onHistory) && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Expense options" className="mb-1 size-8 rounded-full"><MoreHorizontalIcon className="size-4" /></Button>} />
-            <DropdownMenuContent align="start" sideOffset={4} className="min-w-[180px] rounded-xl border border-border bg-popover p-1.5 shadow-lg">
-              {onDetails && <DropdownMenuItem onClick={() => onDetails(entry)}><FileTextIcon className="size-4" /> Expense details</DropdownMenuItem>}
-              {onHistory && <DropdownMenuItem onClick={() => onHistory(entry)}><HistoryIcon className="size-4" /> Edit history</DropdownMenuItem>}
-              {onEdit && <DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon className="size-4" /> Edit expense</DropdownMenuItem>}
-              {onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive"><Trash2Icon className="size-4" /> Delete expense</DropdownMenuItem>}
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Expense options"
+                  className="mb-1 size-8 rounded-full"
+                >
+                  <MoreHorizontalIcon className="size-4" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent
+              align="start"
+              sideOffset={4}
+              className="min-w-[180px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+            >
+              {onDetails && (
+                <DropdownMenuItem onClick={() => onDetails(entry)}>
+                  <FileTextIcon className="size-4" /> Expense details
+                </DropdownMenuItem>
+              )}
+              {onHistory && (
+                <DropdownMenuItem onClick={() => onHistory(entry)}>
+                  <HistoryIcon className="size-4" /> Edit history
+                </DropdownMenuItem>
+              )}
+              {onEdit && (
+                <DropdownMenuItem onClick={() => onEdit(entry)}>
+                  <PencilIcon className="size-4" /> Edit expense
+                </DropdownMenuItem>
+              )}
+              {onDelete && (
+                <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive">
+                  <Trash2Icon className="size-4" /> Delete expense
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -347,7 +391,16 @@ function ChatBubble({
           role={onDetails ? "button" : undefined}
           tabIndex={onDetails ? 0 : undefined}
           onClick={onDetails ? () => onDetails(entry) : undefined}
-          onKeyDown={onDetails ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onDetails(entry); } } : undefined}
+          onKeyDown={
+            onDetails
+              ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onDetails(entry);
+                  }
+                }
+              : undefined
+          }
         >
           {firstOfRun && <BubbleTail />}
           <BubbleContent

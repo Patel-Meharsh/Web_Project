@@ -114,7 +114,9 @@ async function ledgerDetailOf(
         "l.category_type",
         "l.description",
         "l.monthly_budget_minor",
-        sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as("budget_spent_minor"),
+        sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as(
+          "budget_spent_minor",
+        ),
         "l.currency",
         "l.created_at",
         "m.muted",
@@ -315,7 +317,9 @@ export function ledgerRoutes({ db }: AppDeps) {
           >`case when exists (select 1 from category_budget_history h where h.ledger_id = l.id) then (select h.monthly_budget_minor::text from category_budget_history h where h.ledger_id = l.id and h.effective_from <= ${range.start.toISOString().slice(0, 10)}::date order by h.effective_from desc limit 1) else l.monthly_budget_minor::text end`.as(
             "monthly_budget_minor",
           ),
-          sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as("budget_spent_minor"),
+          sql<string>`coalesce((select sum(e.amount_minor) from entries e where e.ledger_id = l.id and e.kind = 'expense' and e.deleted_at is null and e.occurred_at >= date_trunc('month', now()) and e.occurred_at < date_trunc('month', now()) + interval '1 month'), 0)::text`.as(
+            "budget_spent_minor",
+          ),
           "l.currency",
           "last.occurred_at as last_entry_at",
           "m.muted",
@@ -451,7 +455,10 @@ export function ledgerRoutes({ db }: AppDeps) {
                 .where("profile_id", "=", others[0]!)
                 .execute();
             }
-            return { ledger: await ledgerDetailOf(trx, existing.id, userId), systemEntryId: null as string | null };
+            return {
+              ledger: await ledgerDetailOf(trx, existing.id, userId),
+              systemEntryId: null as string | null,
+            };
           }
         }
         if (input.kind === "category") {
@@ -475,9 +482,14 @@ export function ledgerRoutes({ db }: AppDeps) {
             icon: input.icon ?? null,
             color: input.color ?? null,
             category_type: input.kind === "category" ? (input.categoryType ?? "outflow") : null,
-            description: input.kind === "category" || input.kind === "group" ? (input.description ?? null) : null,
+            description:
+              input.kind === "category" || input.kind === "group"
+                ? (input.description ?? null)
+                : null,
             monthly_budget_minor:
-              (input.kind === "group" || (input.kind === "category" && input.categoryType === "outflow")) && input.monthlyBudgetMinor
+              (input.kind === "group" ||
+                (input.kind === "category" && input.categoryType === "outflow")) &&
+              input.monthlyBudgetMinor
                 ? BigInt(input.monthlyBudgetMinor)
                 : null,
             owner_id: userId,
@@ -511,25 +523,42 @@ export function ledgerRoutes({ db }: AppDeps) {
           .execute();
         let systemEntryId: string | null = null;
         if (input.kind === "group") {
-          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: created.id,
-            kind: "system",
-            amount_minor: 0n,
-            currency: input.currency,
-            occurred_at: new Date(),
-            note: `${actor.name} created the group`,
-            created_by: userId,
-            idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
+          const actor = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: created.id,
+              kind: "system",
+              amount_minor: 0n,
+              currency: input.currency,
+              occurred_at: new Date(),
+              note: `${actor.name} created the group`,
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
           systemEntryId = systemEntry.id;
-          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", created.id).execute();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: new Date() })
+            .where("id", "=", created.id)
+            .execute();
         }
         return { ledger: await ledgerDetailOf(trx, created.id, userId), systemEntryId };
       });
 
       if (result.systemEntryId) {
-        await jobs.notifyMembers({ ledgerId: result.ledger.id, entryId: result.systemEntryId, actorId: userId })
+        await jobs
+          .notifyMembers({
+            ledgerId: result.ledger.id,
+            entryId: result.systemEntryId,
+            actorId: userId,
+          })
           .catch((err: unknown) => console.error("enqueue group-created notification failed", err));
       }
       return c.json({ ledger: result.ledger }, 201);
@@ -687,29 +716,79 @@ export function ledgerRoutes({ db }: AppDeps) {
         const userId = c.get("user").id;
         const systemEntryId = await db.transaction().execute(async (trx) => {
           const actor = await requireMember(trx, id, userId);
-          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
-          if (ledger.kind !== "group") throw new HTTPException(400, { message: "member roles are only available for groups" });
-          if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can change roles" });
-          const target = await trx.selectFrom("ledger_members").select(["role"])
-            .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).where("invite_pending", "=", false).forUpdate().executeTakeFirst();
+          const ledger = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "currency"])
+            .where("id", "=", id)
+            .executeTakeFirstOrThrow();
+          if (ledger.kind !== "group")
+            throw new HTTPException(400, { message: "member roles are only available for groups" });
+          if (actor.role !== "owner")
+            throw new HTTPException(403, { message: "only group admins can change roles" });
+          const target = await trx
+            .selectFrom("ledger_members")
+            .select(["role"])
+            .where("ledger_id", "=", id)
+            .where("profile_id", "=", memberId)
+            .where("archived_at", "is", null)
+            .where("invite_pending", "=", false)
+            .forUpdate()
+            .executeTakeFirst();
           if (!target) throw new HTTPException(404, { message: "member not found" });
           if (target.role === "owner" && role === "member") {
-            const admins = await trx.selectFrom("ledger_members").select("profile_id")
-              .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
-            if (admins.length <= 1) throw new HTTPException(409, { message: "the group must keep at least one admin" });
+            const admins = await trx
+              .selectFrom("ledger_members")
+              .select("profile_id")
+              .where("ledger_id", "=", id)
+              .where("role", "=", "owner")
+              .where("archived_at", "is", null)
+              .execute();
+            if (admins.length <= 1)
+              throw new HTTPException(409, { message: "the group must keep at least one admin" });
           }
-          await trx.updateTable("ledger_members").set({ role }).where("ledger_id", "=", id).where("profile_id", "=", memberId).execute();
-          const actorProfile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const targetProfile = await trx.selectFrom("profiles").select("name").where("id", "=", memberId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-            note: actorProfile.name + (role === "owner" ? " made " : " removed admin role from ") + targetProfile.name,
-            created_by: userId, idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
-          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+          await trx
+            .updateTable("ledger_members")
+            .set({ role })
+            .where("ledger_id", "=", id)
+            .where("profile_id", "=", memberId)
+            .execute();
+          const actorProfile = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const targetProfile = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", memberId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: id,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note:
+                actorProfile.name +
+                (role === "owner" ? " made " : " removed admin role from ") +
+                targetProfile.name,
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: new Date() })
+            .where("id", "=", id)
+            .execute();
           return systemEntry.id;
         });
-        await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue role notification failed", err));
+        await jobs
+          .notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue role notification failed", err));
         return c.json({ updated: true }, 200);
       },
     )
@@ -718,34 +797,89 @@ export function ledgerRoutes({ db }: AppDeps) {
       const userId = c.get("user").id;
       const systemEntryId = await db.transaction().execute(async (trx) => {
         const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
-        if (ledger.kind !== "group") throw new HTTPException(400, { message: "members can only be removed from groups" });
-        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can remove members" });
-        const target = await trx.selectFrom("ledger_members").select(["role"])
-          .where("ledger_id", "=", id).where("profile_id", "=", memberId).where("archived_at", "is", null).forUpdate().executeTakeFirst();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "currency"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+        if (ledger.kind !== "group")
+          throw new HTTPException(400, { message: "members can only be removed from groups" });
+        if (actor.role !== "owner")
+          throw new HTTPException(403, { message: "only group admins can remove members" });
+        const target = await trx
+          .selectFrom("ledger_members")
+          .select(["role"])
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", memberId)
+          .where("archived_at", "is", null)
+          .forUpdate()
+          .executeTakeFirst();
         if (!target) throw new HTTPException(404, { message: "member not found" });
-        const balance = await trx.selectFrom("ledger_balances").select("balance_minor")
-          .where("ledger_id", "=", id).where("profile_id", "=", memberId).executeTakeFirst();
-        if (BigInt(balance?.balance_minor ?? "0") !== 0n) throw new HTTPException(409, { message: "settle this member's balance before removing them" });
+        const balance = await trx
+          .selectFrom("ledger_balances")
+          .select("balance_minor")
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", memberId)
+          .executeTakeFirst();
+        if (BigInt(balance?.balance_minor ?? "0") !== 0n)
+          throw new HTTPException(409, {
+            message: "settle this member's balance before removing them",
+          });
         if (target.role === "owner") {
-          const admins = await trx.selectFrom("ledger_members").select("profile_id")
-            .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
-          if (admins.length <= 1) throw new HTTPException(409, { message: "promote another admin before removing the last admin" });
+          const admins = await trx
+            .selectFrom("ledger_members")
+            .select("profile_id")
+            .where("ledger_id", "=", id)
+            .where("role", "=", "owner")
+            .where("archived_at", "is", null)
+            .execute();
+          if (admins.length <= 1)
+            throw new HTTPException(409, {
+              message: "promote another admin before removing the last admin",
+            });
         }
-        await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", memberId).execute();
+        await trx
+          .updateTable("ledger_members")
+          .set({ archived_at: new Date() })
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", memberId)
+          .execute();
         const [actorProfile, targetProfile] = await Promise.all([
-          trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow(),
-          trx.selectFrom("profiles").select("name").where("id", "=", memberId).executeTakeFirstOrThrow(),
+          trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow(),
+          trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", memberId)
+            .executeTakeFirstOrThrow(),
         ]);
-        const entry = await trx.insertInto("entries").values({
-          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-          note: actorProfile.name + " removed " + targetProfile.name + " from the group",
-          created_by: userId, idempotency_key: crypto.randomUUID(),
-        }).returning("id").executeTakeFirstOrThrow();
-        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+        const entry = await trx
+          .insertInto("entries")
+          .values({
+            ledger_id: id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: actorProfile.name + " removed " + targetProfile.name + " from the group",
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .updateTable("ledgers")
+          .set({ last_entry_at: new Date() })
+          .where("id", "=", id)
+          .execute();
         return entry.id;
       });
-      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue member removal notification failed", err));
+      await jobs
+        .notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId })
+        .catch((err: unknown) => console.error("enqueue member removal notification failed", err));
       return c.json({ removed: true }, 200);
     })
     .post("/:id/leave", validate("param", ledgerParam), async (c) => {
@@ -753,32 +887,93 @@ export function ledgerRoutes({ db }: AppDeps) {
       const userId = c.get("user").id;
       const systemEntryId = await db.transaction().execute(async (trx) => {
         const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "owner_id", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
-        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only group members can leave a group" });
-        const balance = await trx.selectFrom("ledger_balances").select("balance_minor").where("ledger_id", "=", id).where("profile_id", "=", userId).executeTakeFirst();
-        if (BigInt(balance?.balance_minor ?? "0") !== 0n) throw new HTTPException(409, { message: "settle your group balance before leaving" });
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "owner_id", "currency"])
+          .where("id", "=", id)
+          .forUpdate()
+          .executeTakeFirstOrThrow();
+        if (ledger.kind !== "group")
+          throw new HTTPException(400, { message: "only group members can leave a group" });
+        const balance = await trx
+          .selectFrom("ledger_balances")
+          .select("balance_minor")
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", userId)
+          .executeTakeFirst();
+        if (BigInt(balance?.balance_minor ?? "0") !== 0n)
+          throw new HTTPException(409, { message: "settle your group balance before leaving" });
         if (actor.role === "owner") {
-          const admins = await trx.selectFrom("ledger_members").select("profile_id")
-            .where("ledger_id", "=", id).where("role", "=", "owner").where("archived_at", "is", null).execute();
+          const admins = await trx
+            .selectFrom("ledger_members")
+            .select("profile_id")
+            .where("ledger_id", "=", id)
+            .where("role", "=", "owner")
+            .where("archived_at", "is", null)
+            .execute();
           if (admins.length <= 1) {
-            const successor = await trx.selectFrom("ledger_members").select("profile_id")
-              .where("ledger_id", "=", id).where("profile_id", "!=", userId).where("archived_at", "is", null).where("invite_pending", "=", false)
-              .orderBy("joined_at", "asc").executeTakeFirst();
-            if (!successor) throw new HTTPException(409, { message: "you cannot leave as the last group member" });
-            await trx.updateTable("ledger_members").set({ role: "owner" }).where("ledger_id", "=", id).where("profile_id", "=", successor.profile_id).execute();
-            if (ledger.owner_id === userId) await trx.updateTable("ledgers").set({ owner_id: successor.profile_id }).where("id", "=", id).execute();
+            const successor = await trx
+              .selectFrom("ledger_members")
+              .select("profile_id")
+              .where("ledger_id", "=", id)
+              .where("profile_id", "!=", userId)
+              .where("archived_at", "is", null)
+              .where("invite_pending", "=", false)
+              .orderBy("joined_at", "asc")
+              .executeTakeFirst();
+            if (!successor)
+              throw new HTTPException(409, {
+                message: "you cannot leave as the last group member",
+              });
+            await trx
+              .updateTable("ledger_members")
+              .set({ role: "owner" })
+              .where("ledger_id", "=", id)
+              .where("profile_id", "=", successor.profile_id)
+              .execute();
+            if (ledger.owner_id === userId)
+              await trx
+                .updateTable("ledgers")
+                .set({ owner_id: successor.profile_id })
+                .where("id", "=", id)
+                .execute();
           }
         }
-        await trx.updateTable("ledger_members").set({ archived_at: new Date() }).where("ledger_id", "=", id).where("profile_id", "=", userId).execute();
-        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-        const entry = await trx.insertInto("entries").values({
-          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-          note: profile.name + " left the group", created_by: userId, idempotency_key: crypto.randomUUID(),
-        }).returning("id").executeTakeFirstOrThrow();
-        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+        await trx
+          .updateTable("ledger_members")
+          .set({ archived_at: new Date() })
+          .where("ledger_id", "=", id)
+          .where("profile_id", "=", userId)
+          .execute();
+        const profile = await trx
+          .selectFrom("profiles")
+          .select("name")
+          .where("id", "=", userId)
+          .executeTakeFirstOrThrow();
+        const entry = await trx
+          .insertInto("entries")
+          .values({
+            ledger_id: id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: profile.name + " left the group",
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await trx
+          .updateTable("ledgers")
+          .set({ last_entry_at: new Date() })
+          .where("id", "=", id)
+          .execute();
         return entry.id;
       });
-      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue member leave notification failed", err));
+      await jobs
+        .notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId })
+        .catch((err: unknown) => console.error("enqueue member leave notification failed", err));
       return c.json({ left: true }, 200);
     })
     .delete("/:id/group", validate("param", ledgerParam), async (c) => {
@@ -786,45 +981,117 @@ export function ledgerRoutes({ db }: AppDeps) {
       const userId = c.get("user").id;
       const systemEntryId = await db.transaction().execute(async (trx) => {
         const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
-        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only groups can be deleted here" });
-        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can delete a group" });
-        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-        const entry = await trx.insertInto("entries").values({
-          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-          note: profile.name + " deleted the group", created_by: userId, idempotency_key: crypto.randomUUID(),
-        }).returning("id").executeTakeFirstOrThrow();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "currency"])
+          .where("id", "=", id)
+          .forUpdate()
+          .executeTakeFirstOrThrow();
+        if (ledger.kind !== "group")
+          throw new HTTPException(400, { message: "only groups can be deleted here" });
+        if (actor.role !== "owner")
+          throw new HTTPException(403, { message: "only group admins can delete a group" });
+        const profile = await trx
+          .selectFrom("profiles")
+          .select("name")
+          .where("id", "=", userId)
+          .executeTakeFirstOrThrow();
+        const entry = await trx
+          .insertInto("entries")
+          .values({
+            ledger_id: id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: ledger.currency,
+            occurred_at: new Date(),
+            note: profile.name + " deleted the group",
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
         await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
-        await trx.updateTable("ledgers").set({ archived_at: new Date() }).where("id", "=", id).execute();
+        await trx
+          .updateTable("ledgers")
+          .set({ archived_at: new Date() })
+          .where("id", "=", id)
+          .execute();
         return entry.id;
       });
-      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue group deletion notification failed", err));
+      await jobs
+        .notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId })
+        .catch((err: unknown) => console.error("enqueue group deletion notification failed", err));
       return c.json({ deleted: true }, 200);
     })
-    .post("/:id/clear-group", validate("param", ledgerParam), validate("json", z.object({ confirmBalanceLoss: z.boolean().default(false) })), async (c) => {
-      const { id } = c.req.valid("param");
-      const { confirmBalanceLoss } = c.req.valid("json");
-      const userId = c.get("user").id;
-      const systemEntryId = await db.transaction().execute(async (trx) => {
-        const actor = await requireMember(trx, id, userId);
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirstOrThrow();
-        if (ledger.kind !== "group") throw new HTTPException(400, { message: "only groups can be cleared here" });
-        if (actor.role !== "owner") throw new HTTPException(403, { message: "only group admins can clear group data" });
-        const balances = await trx.selectFrom("ledger_balances").select("balance_minor").where("ledger_id", "=", id).execute();
-        const nonZero = balances.some((row) => BigInt(row.balance_minor ?? "0") !== 0n);
-        if (nonZero && !confirmBalanceLoss) throw new HTTPException(409, { message: "group balances are not zero; explicit balance-loss confirmation is required" });
-        await trx.updateTable("entries").set({ deleted_at: new Date() }).where("ledger_id", "=", id).where("deleted_at", "is", null).execute();
-        const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-        const entry = await trx.insertInto("entries").values({
-          ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-          note: profile.name + " cleared group data", created_by: userId, idempotency_key: crypto.randomUUID(),
-        }).returning("id").executeTakeFirstOrThrow();
-        await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
-        return entry.id;
-      });
-      await jobs.notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId }).catch((err: unknown) => console.error("enqueue group clear notification failed", err));
-      return c.json({ cleared: true }, 200);
-    })
+    .post(
+      "/:id/clear-group",
+      validate("param", ledgerParam),
+      validate("json", z.object({ confirmBalanceLoss: z.boolean().default(false) })),
+      async (c) => {
+        const { id } = c.req.valid("param");
+        const { confirmBalanceLoss } = c.req.valid("json");
+        const userId = c.get("user").id;
+        const systemEntryId = await db.transaction().execute(async (trx) => {
+          const actor = await requireMember(trx, id, userId);
+          const ledger = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "currency"])
+            .where("id", "=", id)
+            .forUpdate()
+            .executeTakeFirstOrThrow();
+          if (ledger.kind !== "group")
+            throw new HTTPException(400, { message: "only groups can be cleared here" });
+          if (actor.role !== "owner")
+            throw new HTTPException(403, { message: "only group admins can clear group data" });
+          const balances = await trx
+            .selectFrom("ledger_balances")
+            .select("balance_minor")
+            .where("ledger_id", "=", id)
+            .execute();
+          const nonZero = balances.some((row) => BigInt(row.balance_minor ?? "0") !== 0n);
+          if (nonZero && !confirmBalanceLoss)
+            throw new HTTPException(409, {
+              message:
+                "group balances are not zero; explicit balance-loss confirmation is required",
+            });
+          await trx
+            .updateTable("entries")
+            .set({ deleted_at: new Date() })
+            .where("ledger_id", "=", id)
+            .where("deleted_at", "is", null)
+            .execute();
+          const profile = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const entry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: id,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note: profile.name + " cleared group data",
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: new Date() })
+            .where("id", "=", id)
+            .execute();
+          return entry.id;
+        });
+        await jobs
+          .notifyMembers({ ledgerId: id, entryId: systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue group clear notification failed", err));
+        return c.json({ cleared: true }, 200);
+      },
+    )
 
     .patch(
       "/:id/group",
@@ -836,31 +1103,57 @@ export function ledgerRoutes({ db }: AppDeps) {
         const userId = c.get("user").id;
         const result = await db.transaction().execute(async (trx) => {
           const membership = await requireMember(trx, id, userId);
-          const group = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).forUpdate().executeTakeFirst();
-          if (!group || group.kind !== "group") throw new HTTPException(404, { message: "group not found" });
-          if (membership.role !== "owner") throw new HTTPException(403, { message: "only group admins can edit group details" });
-          await trx.updateTable("ledgers").set({
-            name: input.name,
-            description: input.description,
-            monthly_budget_minor: input.monthlyBudgetMinor ? BigInt(input.monthlyBudgetMinor) : null,
-            icon: input.icon,
-            color: input.color,
-          }).where("id", "=", id).execute();
-          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: id,
-            kind: "system",
-            amount_minor: 0n,
-            currency: group.currency,
-            occurred_at: new Date(),
-            note: actor.name + " updated group details",
-            created_by: userId,
-            idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
-          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+          const group = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "currency"])
+            .where("id", "=", id)
+            .forUpdate()
+            .executeTakeFirst();
+          if (!group || group.kind !== "group")
+            throw new HTTPException(404, { message: "group not found" });
+          if (membership.role !== "owner")
+            throw new HTTPException(403, { message: "only group admins can edit group details" });
+          await trx
+            .updateTable("ledgers")
+            .set({
+              name: input.name,
+              description: input.description,
+              monthly_budget_minor: input.monthlyBudgetMinor
+                ? BigInt(input.monthlyBudgetMinor)
+                : null,
+              icon: input.icon,
+              color: input.color,
+            })
+            .where("id", "=", id)
+            .execute();
+          const actor = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: id,
+              kind: "system",
+              amount_minor: 0n,
+              currency: group.currency,
+              occurred_at: new Date(),
+              note: actor.name + " updated group details",
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: new Date() })
+            .where("id", "=", id)
+            .execute();
           return { ledger: await ledgerDetailOf(trx, id, userId), systemEntryId: systemEntry.id };
         });
-        await jobs.notifyMembers({ ledgerId: id, entryId: result.systemEntryId, actorId: userId })
+        await jobs
+          .notifyMembers({ ledgerId: id, entryId: result.systemEntryId, actorId: userId })
           .catch((err: unknown) => console.error("enqueue group update notification failed", err));
         return c.json({ ledger: result.ledger }, 200);
       },

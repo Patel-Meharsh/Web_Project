@@ -15,7 +15,13 @@ const DESKTOP_LINKS = [
   { to: "/account", label: "Account", icon: UserIcon },
 ] as const;
 
-function DesktopNav({ activeSection, unreadCount }: { activeSection?: "money" | "splitshare"; unreadCount: number }) {
+function DesktopNav({
+  activeSection,
+  unreadCount,
+}: {
+  activeSection?: "money" | "splitshare";
+  unreadCount: number;
+}) {
   const pathname = useLocation({ select: (location) => location.pathname });
 
   return (
@@ -39,7 +45,11 @@ function DesktopNav({ activeSection, unreadCount }: { activeSection?: "money" | 
           >
             <span className="relative grid place-items-center">
               <Icon className="size-5 shrink-0" strokeWidth={1.8} aria-hidden />
-              {to === "/splitshare" && unreadCount > 0 && <span className="absolute -right-2 -top-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+              {to === "/splitshare" && unreadCount > 0 && (
+                <span className="absolute -right-2 -top-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </span>
             <span className="truncate">{label}</span>
           </Link>
@@ -54,7 +64,9 @@ export function AppLayout() {
   const isDesktop = useIsDesktop();
   const pathname = useLocation({ select: (location) => location.pathname });
   const ledgers = useLedgers();
-  const unreadCount = (ledgers.data ?? []).filter((ledger) => ledger.kind !== "category").reduce((sum, ledger) => sum + ledger.unreadCount, 0);
+  const unreadCount = (ledgers.data ?? [])
+    .filter((ledger) => ledger.kind !== "category")
+    .reduce((sum, ledger) => sum + ledger.unreadCount, 0);
 
   if (!session) return <Navigate to="/login" />;
 

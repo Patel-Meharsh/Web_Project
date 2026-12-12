@@ -389,23 +389,51 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
               })
               .execute();
           }
-          const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", id).executeTakeFirstOrThrow();
+          const ledger = await trx
+            .selectFrom("ledgers")
+            .select(["kind", "currency"])
+            .where("id", "=", id)
+            .executeTakeFirstOrThrow();
           let systemEntryId: string | null = null;
           if (ledger.kind === "group") {
-            const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-            const entry = await trx.insertInto("entries").values({
-              ledger_id: id, kind: "system", amount_minor: 0n, currency: ledger.currency, occurred_at: new Date(),
-              note: actor.name + " invited " + (input.name ?? input.phone ?? "a member"),
-              created_by: userId, idempotency_key: crypto.randomUUID(),
-            }).returning("id").executeTakeFirstOrThrow();
+            const actor = await trx
+              .selectFrom("profiles")
+              .select("name")
+              .where("id", "=", userId)
+              .executeTakeFirstOrThrow();
+            const entry = await trx
+              .insertInto("entries")
+              .values({
+                ledger_id: id,
+                kind: "system",
+                amount_minor: 0n,
+                currency: ledger.currency,
+                occurred_at: new Date(),
+                note: actor.name + " invited " + (input.name ?? input.phone ?? "a member"),
+                created_by: userId,
+                idempotency_key: crypto.randomUUID(),
+              })
+              .returning("id")
+              .executeTakeFirstOrThrow();
             systemEntryId = entry.id;
-            await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", id).execute();
+            await trx
+              .updateTable("ledgers")
+              .set({ last_entry_at: new Date() })
+              .where("id", "=", id)
+              .execute();
           }
           return { code, expiresAt: expiresAt.toISOString(), ledgerId: id, systemEntryId };
         });
         if (invite.systemEntryId) {
-          await jobs.notifyMembers({ ledgerId: invite.ledgerId, entryId: invite.systemEntryId, actorId: userId })
-            .catch((err: unknown) => console.error("enqueue group invite notification failed", err));
+          await jobs
+            .notifyMembers({
+              ledgerId: invite.ledgerId,
+              entryId: invite.systemEntryId,
+              actorId: userId,
+            })
+            .catch((err: unknown) =>
+              console.error("enqueue group invite notification failed", err),
+            );
         }
         return c.json(
           {
@@ -433,7 +461,9 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
           "l.name as ledgerName",
           "l.kind as ledgerKind",
           "l.icon as ledgerIcon",
-          sql<number>`(select count(*)::int from ledger_members lm where lm.ledger_id = l.id and lm.archived_at is null)`.as("memberCount"),
+          sql<number>`(select count(*)::int from ledger_members lm where lm.ledger_id = l.id and lm.archived_at is null)`.as(
+            "memberCount",
+          ),
           "p.name as inviterName",
         ])
         .where("i.code", "=", code)
@@ -479,8 +509,13 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
         if (!invite || invite.expires_at <= new Date()) {
           throw new HTTPException(404, { message: "invite expired or unavailable" });
         }
-        const activeLedger = await trx.selectFrom("ledgers").select("archived_at").where("id", "=", invite.ledger_id).executeTakeFirst();
-        if (!activeLedger || activeLedger.archived_at) throw new HTTPException(404, { message: "invite expired or unavailable" });
+        const activeLedger = await trx
+          .selectFrom("ledgers")
+          .select("archived_at")
+          .where("id", "=", invite.ledger_id)
+          .executeTakeFirst();
+        if (!activeLedger || activeLedger.archived_at)
+          throw new HTTPException(404, { message: "invite expired or unavailable" });
         const phone = await trx
           .selectFrom("user")
           .select("phoneNumber")
@@ -502,28 +537,49 @@ export function inviteRoutes({ db, webOrigin, jobs }: AppDeps) {
         if (invite.invitee_phone) {
           await mergePhonePlaceholders(trx, invite.invitee_phone, userId);
         }
-        const ledger = await trx.selectFrom("ledgers").select(["kind", "currency"]).where("id", "=", invite.ledger_id).executeTakeFirstOrThrow();
+        const ledger = await trx
+          .selectFrom("ledgers")
+          .select(["kind", "currency"])
+          .where("id", "=", invite.ledger_id)
+          .executeTakeFirstOrThrow();
         let systemEntryId: string | null = null;
         if (ledger.kind === "group") {
-          const profile = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
-          const systemEntry = await trx.insertInto("entries").values({
-            ledger_id: invite.ledger_id,
-            kind: "system",
-            amount_minor: 0n,
-            currency: ledger.currency,
-            occurred_at: new Date(),
-            note: profile.name + " joined the group",
-            created_by: userId,
-            idempotency_key: crypto.randomUUID(),
-          }).returning("id").executeTakeFirstOrThrow();
+          const profile = await trx
+            .selectFrom("profiles")
+            .select("name")
+            .where("id", "=", userId)
+            .executeTakeFirstOrThrow();
+          const systemEntry = await trx
+            .insertInto("entries")
+            .values({
+              ledger_id: invite.ledger_id,
+              kind: "system",
+              amount_minor: 0n,
+              currency: ledger.currency,
+              occurred_at: new Date(),
+              note: profile.name + " joined the group",
+              created_by: userId,
+              idempotency_key: crypto.randomUUID(),
+            })
+            .returning("id")
+            .executeTakeFirstOrThrow();
           systemEntryId = systemEntry.id;
-          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", invite.ledger_id).execute();
+          await trx
+            .updateTable("ledgers")
+            .set({ last_entry_at: new Date() })
+            .where("id", "=", invite.ledger_id)
+            .execute();
         }
         await trx.deleteFrom("invites").where("id", "=", invite.id).execute();
         return { ledgerId: invite.ledger_id, systemEntryId };
       });
       if (result.systemEntryId) {
-        await jobs.notifyMembers({ ledgerId: result.ledgerId, entryId: result.systemEntryId, actorId: userId })
+        await jobs
+          .notifyMembers({
+            ledgerId: result.ledgerId,
+            entryId: result.systemEntryId,
+            actorId: userId,
+          })
           .catch((err: unknown) => console.error("enqueue group join notification failed", err));
       }
       return c.json({ accepted: true, ledgerId: result.ledgerId }, 200);

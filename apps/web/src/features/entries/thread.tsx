@@ -169,18 +169,40 @@ function BalanceStrip({ ledger }: { ledger: LedgerDetail }) {
   }
   if (ledger.kind === "group") {
     return (
-      <Link to="/l/$ledgerId/balances" params={{ ledgerId: ledger.id }} aria-label="Group summary and balances" className="grid grid-cols-3 divide-x divide-border/70 border-t bg-surface px-4 py-3 transition-colors active:bg-surface-raised sm:px-5">
+      <Link
+        to="/l/$ledgerId/balances"
+        params={{ ledgerId: ledger.id }}
+        aria-label="Group summary and balances"
+        className="grid grid-cols-3 divide-x divide-border/70 border-t bg-surface px-4 py-3 transition-colors active:bg-surface-raised sm:px-5"
+      >
         <div className="flex min-w-0 flex-col gap-1 pr-3">
           <span className="text-2xs text-muted-foreground">Budget</span>
-          {ledger.monthlyBudgetMinor ? <Money amount={ledger.monthlyBudgetMinor} currency={ledger.currency} className="truncate text-sm font-semibold" /> : <span className="text-sm text-muted-foreground">Not set</span>}
+          {ledger.monthlyBudgetMinor ? (
+            <Money
+              amount={ledger.monthlyBudgetMinor}
+              currency={ledger.currency}
+              className="truncate text-sm font-semibold"
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">Not set</span>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-1 px-3">
           <span className="text-2xs text-muted-foreground">Spent</span>
-          <Money amount={ledger.budgetSpentMinor} currency={ledger.currency} className="truncate text-sm font-semibold text-amber-500" />
+          <Money
+            amount={ledger.budgetSpentMinor}
+            currency={ledger.currency}
+            className="truncate text-sm font-semibold text-amber-500"
+          />
         </div>
         <div className="flex min-w-0 flex-col gap-1 pl-3">
           <span className="text-2xs text-muted-foreground">Your balance</span>
-          <Money amount={ledger.myBalance} currency={ledger.currency} signed className={cn("truncate text-sm font-semibold", balanceTone(ledger.myBalance))} />
+          <Money
+            amount={ledger.myBalance}
+            currency={ledger.currency}
+            signed
+            className={cn("truncate text-sm font-semibold", balanceTone(ledger.myBalance))}
+          />
         </div>
       </Link>
     );
@@ -227,12 +249,15 @@ function ThreadHeader({
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const [deletedOpen, setDeletedOpen] = useState(false);
   const queryClient = useQueryClient();
-  const deletedShared = useQuery({ queryKey: ["ledger", ledger.id, "deleted-expenses"], queryFn: () => api.entries.deleted(ledger.id), enabled: deletedOpen && ledger.kind === "friend" && isGroupAdmin });
+  const deletedShared = useQuery({
+    queryKey: ["ledger", ledger.id, "deleted-expenses"],
+    queryFn: () => api.entries.deleted(ledger.id),
+    enabled: deletedOpen && ledger.kind === "friend" && isGroupAdmin,
+  });
   const invitee = ledger.members.find((member) => member.id !== myId);
   // A friend conversation is always named from the signed-in member's perspective.
   // Derive it from the membership list instead of trusting the ledger's stored name.
-  const displayName =
-    ledger.kind === "friend" ? (invitee?.name ?? ledger.name) : ledger.name;
+  const displayName = ledger.kind === "friend" ? (invitee?.name ?? ledger.name) : ledger.name;
   const inviteInput =
     ledger.kind === "friend" &&
     invitee &&
@@ -309,7 +334,7 @@ function ThreadHeader({
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {(
+        {
           <Button
             variant="ghost"
             size="icon-lg"
@@ -319,7 +344,7 @@ function ThreadHeader({
           >
             <SearchIcon className="size-5" />
           </Button>
-        )}
+        }
         {ledger.kind === "category" && (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -364,7 +389,13 @@ function ThreadHeader({
           </DropdownMenu>
         )}
         {ledger.kind === "group" && (
-          <Button variant="ghost" size="icon-lg" aria-label="Group info" onClick={() => setGroupInfoOpen(true)} className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary">
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Group info"
+            onClick={() => setGroupInfoOpen(true)}
+            className="shrink-0 rounded-full transition-colors hover:bg-primary/15 hover:text-primary"
+          >
             <InfoIcon className="size-5" />
           </Button>
         )}
@@ -388,20 +419,34 @@ function ThreadHeader({
               className="w-max min-w-[208px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-menu"
             >
               {ledger.kind === "group" && (
-                <DropdownMenuItem onClick={() => void navigate({ to: "/l/$ledgerId/balances", params: { ledgerId: ledger.id } })} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                <DropdownMenuItem
+                  onClick={() =>
+                    void navigate({ to: "/l/$ledgerId/balances", params: { ledgerId: ledger.id } })
+                  }
+                  className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+                >
                   <span className="size-4" /> Summary
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={onSearch} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+              <DropdownMenuItem
+                onClick={onSearch}
+                className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+              >
                 <SearchIcon className="size-4 shrink-0" /> Search
               </DropdownMenuItem>
               {ledger.kind === "friend" && isGroupAdmin && (
-                <DropdownMenuItem onClick={() => setDeletedOpen(true)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                <DropdownMenuItem
+                  onClick={() => setDeletedOpen(true)}
+                  className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+                >
                   <HistoryIcon className="size-4 shrink-0" /> Recently deleted
                 </DropdownMenuItem>
               )}
               {ledger.kind === "group" && (
-                <DropdownMenuItem onClick={() => setGroupInfoOpen(true)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm">
+                <DropdownMenuItem
+                  onClick={() => setGroupInfoOpen(true)}
+                  className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm"
+                >
                   <InfoIcon className="size-4 shrink-0" /> Group info
                 </DropdownMenuItem>
               )}
@@ -487,28 +532,47 @@ function ThreadHeader({
               <DialogTitle>Recently deleted expenses</DialogTitle>
               <DialogDescription>Shared expenses can be restored for 30 days.</DialogDescription>
             </DialogHeader>
-            {deletedShared.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : deletedShared.data?.length ? deletedShared.data.map((entry) => (
-              <div key={entry.id} className="flex items-center gap-3 rounded-xl border border-border/70 p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{entry.note || "Shared expense"}</p>
-                  <p className="text-xs text-muted-foreground">{entry.deletedAt ? new Date(entry.deletedAt).toLocaleDateString("en-IN") : ""}</p>
+            {deletedShared.isPending ? (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            ) : deletedShared.data?.length ? (
+              deletedShared.data.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center gap-3 rounded-xl border border-border/70 p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{entry.note || "Shared expense"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {entry.deletedAt ? new Date(entry.deletedAt).toLocaleDateString("en-IN") : ""}
+                    </p>
+                  </div>
+                  <Money amount={entry.amount} currency={entry.currency} />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        await api.entries.restore(ledger.id, entry.id);
+                        await Promise.all([
+                          queryClient.invalidateQueries({ queryKey: ["entries", ledger.id] }),
+                          queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
+                          deletedShared.refetch(),
+                        ]);
+                        toast.success("Expense restored");
+                      } catch (error) {
+                        toast.error(
+                          error instanceof Error ? error.message : "Could not restore expense",
+                        );
+                      }
+                    }}
+                  >
+                    Restore
+                  </Button>
                 </div>
-                <Money amount={entry.amount} currency={entry.currency} />
-                <Button size="sm" variant="outline" onClick={async () => {
-                  try {
-                    await api.entries.restore(ledger.id, entry.id);
-                    await Promise.all([
-                      queryClient.invalidateQueries({ queryKey: ["entries", ledger.id] }),
-                      queryClient.invalidateQueries({ queryKey: ["ledgers"] }),
-                      deletedShared.refetch(),
-                    ]);
-                    toast.success("Expense restored");
-                  } catch (error) {
-                    toast.error(error instanceof Error ? error.message : "Could not restore expense");
-                  }
-                }}>Restore</Button>
-              </div>
-            )) : <p className="text-sm text-muted-foreground">No recently deleted expenses.</p>}
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">No recently deleted expenses.</p>
+            )}
           </DialogContent>
         </Dialog>
       )}
@@ -517,7 +581,10 @@ function ThreadHeader({
           open={groupInfoOpen}
           onOpenChange={setGroupInfoOpen}
           ledger={ledger}
-          onAddMembers={() => { setGroupInfoOpen(false); setAddMemberOpen(true); }}
+          onAddMembers={() => {
+            setGroupInfoOpen(false);
+            setAddMemberOpen(true);
+          }}
         />
       )}
     </header>
@@ -806,7 +873,11 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                   firstOfRun={row.firstOfRun}
                   pending={pending.has(row.entry.id)}
                   onEdit={
-                    (row.entry.kind === "expense" && (row.entry.createdBy === myId || ledger.data.members.some((member) => member.id === myId && member.role === "owner"))) ||
+                    (row.entry.kind === "expense" &&
+                      (row.entry.createdBy === myId ||
+                        ledger.data.members.some(
+                          (member) => member.id === myId && member.role === "owner",
+                        ))) ||
                     (layout === "transactions" && row.entry.createdBy === myId)
                       ? (entry) => {
                           if (entry.kind === "expense" && ledger.data.kind !== "category") {
@@ -814,7 +885,9 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                             setExpenseOpen(true);
                           } else {
                             setEditingEntry(entry);
-                            setEditAmount(money.toNumber(entry.amount, ledger.data.currency).toString());
+                            setEditAmount(
+                              money.toNumber(entry.amount, ledger.data.currency).toString(),
+                            );
                             setEditNote(entry.note ?? "");
                             setEditOccurredAt(toDateTimeLocal(entry.occurredAt));
                           }
@@ -822,12 +895,17 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
                       : undefined
                   }
                   onDelete={
-                    (row.entry.kind === "expense" && (row.entry.createdBy === myId || ledger.data.members.some((member) => member.id === myId && member.role === "owner"))) ||
+                    (row.entry.kind === "expense" &&
+                      (row.entry.createdBy === myId ||
+                        ledger.data.members.some(
+                          (member) => member.id === myId && member.role === "owner",
+                        ))) ||
                     (layout === "transactions" && ledger.data.kind === "category")
                       ? (entry) => {
-                          const message = entry.kind === "expense"
-                            ? "Delete this expense? Group admins can restore it for 30 days from its history."
-                            : "Delete this transaction? You can undo for 5 seconds.";
+                          const message =
+                            entry.kind === "expense"
+                              ? "Delete this expense? Group admins can restore it for 30 days from its history."
+                              : "Delete this transaction? You can undo for 5 seconds.";
                           if (window.confirm(message)) deleteEntry.mutate(entry.id);
                         }
                       : undefined
@@ -856,7 +934,14 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
         )}
       </div>
 
-      <Composer ledger={ledger.data} onSend={send} onAddExpense={() => { setEditingExpense(null); setExpenseOpen(true); }} />
+      <Composer
+        ledger={ledger.data}
+        onSend={send}
+        onAddExpense={() => {
+          setEditingExpense(null);
+          setExpenseOpen(true);
+        }}
+      />
       {ledger.data.kind === "category" && (
         <NewLedgerDialog
           open={categoryEditOpen}
@@ -939,7 +1024,12 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!detailEntry} onOpenChange={(open) => { if (!open) setDetailEntry(null); }}>
+      <Dialog
+        open={!!detailEntry}
+        onOpenChange={(open) => {
+          if (!open) setDetailEntry(null);
+        }}
+      >
         <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Expense details</DialogTitle>
@@ -948,33 +1038,69 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
           {detailEntry && (
             <div className="grid gap-4">
               <div className="rounded-xl bg-surface-raised p-4">
-                <p className="text-sm text-muted-foreground">{detailEntry.note || "Shared expense"}</p>
-                <p className="mt-1 text-2xl font-bold tabular"><Money amount={detailEntry.amount} currency={detailEntry.currency} /></p>
-                <p className="mt-1 text-xs text-muted-foreground">{new Date(detailEntry.occurredAt).toLocaleString("en-IN")}</p>
+                <p className="text-sm text-muted-foreground">
+                  {detailEntry.note || "Shared expense"}
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular">
+                  <Money amount={detailEntry.amount} currency={detailEntry.currency} />
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {new Date(detailEntry.occurredAt).toLocaleString("en-IN")}
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><p className="text-xs text-muted-foreground">Created by</p><p className="font-medium">{ledger.data.members.find((member) => member.id === detailEntry.createdBy)?.name ?? "Former member"}</p></div>
-                <div><p className="text-xs text-muted-foreground">Created on</p><p className="font-medium">{new Date(detailEntry.createdAt).toLocaleDateString("en-IN")}</p></div>
-                <div><p className="text-xs text-muted-foreground">Category</p><p className="font-medium">{detailEntry.categoryTag || "Uncategorised"}</p></div>
-                <div><p className="text-xs text-muted-foreground">Version</p><p className="font-medium">{detailEntry.version}</p></div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Created by</p>
+                  <p className="font-medium">
+                    {ledger.data.members.find((member) => member.id === detailEntry.createdBy)
+                      ?.name ?? "Former member"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Created on</p>
+                  <p className="font-medium">
+                    {new Date(detailEntry.createdAt).toLocaleDateString("en-IN")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Category</p>
+                  <p className="font-medium">{detailEntry.categoryTag || "Uncategorised"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Version</p>
+                  <p className="font-medium">{detailEntry.version}</p>
+                </div>
               </div>
               <section className="grid gap-2">
                 <h3 className="text-sm font-semibold">Paid by</h3>
-                {detailEntry.shares.filter((share) => share.paid > 0n).map((share) => (
-                  <div key={share.userId} className="flex items-center justify-between text-sm">
-                    <span>{ledger.data.members.find((member) => member.id === share.userId)?.name ?? "Former member"}</span>
-                    <Money amount={share.paid} currency={detailEntry.currency} />
-                  </div>
-                ))}
+                {detailEntry.shares
+                  .filter((share) => share.paid > 0n)
+                  .map((share) => (
+                    <div key={share.userId} className="flex items-center justify-between text-sm">
+                      <span>
+                        {ledger.data.members.find((member) => member.id === share.userId)?.name ??
+                          "Former member"}
+                      </span>
+                      <Money amount={share.paid} currency={detailEntry.currency} />
+                    </div>
+                  ))}
               </section>
               <section className="grid gap-2">
                 <h3 className="text-sm font-semibold">Member shares</h3>
                 <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-border pb-2 text-xs font-semibold text-muted-foreground">
-                  <span>Member</span><span>Paid</span><span>Owes</span>
+                  <span>Member</span>
+                  <span>Paid</span>
+                  <span>Owes</span>
                 </div>
                 {detailEntry.shares.map((share) => (
-                  <div key={share.userId} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 text-sm">
-                    <span className="truncate">{ledger.data.members.find((member) => member.id === share.userId)?.name ?? "Former member"}</span>
+                  <div
+                    key={share.userId}
+                    className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 text-sm"
+                  >
+                    <span className="truncate">
+                      {ledger.data.members.find((member) => member.id === share.userId)?.name ??
+                        "Former member"}
+                    </span>
                     <Money amount={share.paid} currency={detailEntry.currency} />
                     <Money amount={share.owed} currency={detailEntry.currency} />
                   </div>
@@ -983,42 +1109,97 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
               {detailEntry.attachments.length > 0 && (
                 <section className="grid gap-2">
                   <h3 className="text-sm font-semibold">Attachments</h3>
-                  {detailEntry.attachments.map((attachment) => <p key={attachment.id} className="rounded-lg bg-surface-raised px-3 py-2 text-sm">{attachment.name}</p>)}
+                  {detailEntry.attachments.map((attachment) => (
+                    <p
+                      key={attachment.id}
+                      className="rounded-lg bg-surface-raised px-3 py-2 text-sm"
+                    >
+                      {attachment.name}
+                    </p>
+                  ))}
                 </section>
               )}
-              <Button variant="outline" onClick={() => { setHistoryEntry(detailEntry); setDetailEntry(null); }}>View edit history</Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setHistoryEntry(detailEntry);
+                  setDetailEntry(null);
+                }}
+              >
+                View edit history
+              </Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
-      <Dialog open={!!historyEntry} onOpenChange={(open) => { if (!open) setHistoryEntry(null); }}>
+      <Dialog
+        open={!!historyEntry}
+        onOpenChange={(open) => {
+          if (!open) setHistoryEntry(null);
+        }}
+      >
         <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Expense edit history</DialogTitle>
-            <DialogDescription>{historyEntry?.note || "Shared expense"} · version history</DialogDescription>
+            <DialogDescription>
+              {historyEntry?.note || "Shared expense"} · version history
+            </DialogDescription>
           </DialogHeader>
           {historyEntry && (
             <div className="grid gap-3">
               <div className="rounded-xl border border-border/70 p-3">
-                <p className="text-xs text-muted-foreground">Current · Version {historyEntry.version}</p>
-                <p className="mt-1 font-semibold"><Money amount={historyEntry.amount} currency={historyEntry.currency} /></p>
-                <p className="text-xs text-muted-foreground">{new Date(historyEntry.occurredAt).toLocaleString("en-IN")}</p>
+                <p className="text-xs text-muted-foreground">
+                  Current · Version {historyEntry.version}
+                </p>
+                <p className="mt-1 font-semibold">
+                  <Money amount={historyEntry.amount} currency={historyEntry.currency} />
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(historyEntry.occurredAt).toLocaleString("en-IN")}
+                </p>
               </div>
-              {history.isPending ? <p className="text-sm text-muted-foreground">Loading history…</p> : history.isError ? <p className="text-sm text-destructive">Could not load edit history.</p> : history.data?.length ? history.data.map((revision) => {
-                const snapshot = revision.snapshot && typeof revision.snapshot === "object" ? revision.snapshot as Record<string, unknown> : {};
-                const oldAmount = snapshot.amount_minor === undefined ? null : BigInt(String(snapshot.amount_minor));
-                return (
-                  <div key={revision.version} className="rounded-xl border border-border/70 p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold">Version {revision.version}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(revision.editedAt).toLocaleString("en-IN")}</p>
+              {history.isPending ? (
+                <p className="text-sm text-muted-foreground">Loading history…</p>
+              ) : history.isError ? (
+                <p className="text-sm text-destructive">Could not load edit history.</p>
+              ) : history.data?.length ? (
+                history.data.map((revision) => {
+                  const snapshot =
+                    revision.snapshot && typeof revision.snapshot === "object"
+                      ? (revision.snapshot as Record<string, unknown>)
+                      : {};
+                  const oldAmount =
+                    snapshot.amount_minor === undefined
+                      ? null
+                      : BigInt(String(snapshot.amount_minor));
+                  return (
+                    <div key={revision.version} className="rounded-xl border border-border/70 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-semibold">Version {revision.version}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(revision.editedAt).toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Edited by {revision.editedByName}
+                      </p>
+                      {oldAmount !== null && (
+                        <p className="mt-2 text-sm">
+                          Previous amount:{" "}
+                          <Money amount={oldAmount} currency={historyEntry.currency} />
+                        </p>
+                      )}
+                      {typeof snapshot.note === "string" && (
+                        <p className="text-sm text-muted-foreground">{snapshot.note}</p>
+                      )}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">Edited by {revision.editedByName}</p>
-                    {oldAmount !== null && <p className="mt-2 text-sm">Previous amount: <Money amount={oldAmount} currency={historyEntry.currency} /></p>}
-                    {typeof snapshot.note === "string" && <p className="text-sm text-muted-foreground">{snapshot.note}</p>}
-                  </div>
-                );
-              }) : <p className="text-sm text-muted-foreground">No edits have been made to this expense.</p>}
+                  );
+                })
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No edits have been made to this expense.
+                </p>
+              )}
             </div>
           )}
         </DialogContent>
@@ -1026,7 +1207,10 @@ export function Thread({ ledgerId }: { ledgerId: string }) {
       {ledger.data.kind !== "category" && (
         <AddExpenseDrawer
           open={expenseOpen}
-          onOpenChange={(open) => { setExpenseOpen(open); if (!open) setEditingExpense(null); }}
+          onOpenChange={(open) => {
+            setExpenseOpen(open);
+            if (!open) setEditingExpense(null);
+          }}
           ledgerId={ledgerId}
           currency={ledger.data.currency}
           members={ledger.data.members}
