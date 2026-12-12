@@ -1,7 +1,7 @@
 import { createEntryInput, money } from "@cashflow/shared";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildShares, computeSplit, type SplitParticipant } from "./split-logic";
+import { buildMultiPayerShares, buildShares, computeSplit, type SplitParticipant } from "./split-logic";
 
 const people = (ids: string[], patch: Partial<SplitParticipant> = {}): SplitParticipant[] =>
   ids.map((userId) => ({ userId, included: true, exact: "", shares: 1, percent: 0, ...patch }));
@@ -96,6 +96,15 @@ describe("buildShares", () => {
     expect(shares).toEqual([
       { userId: "p", paid: "300", owed: "0" },
       { userId: "a", paid: "0", owed: "300" },
+    ]);
+  });
+
+  it("supports multiple payers while preserving the total paid and owed", () => {
+    const shares = buildMultiPayerShares(new Map([["a", 600n], ["b", 400n]]), new Map([["a", 500n], ["b", 300n], ["c", 200n]]));
+    expect(shares).toEqual([
+      { userId: "a", paid: "600", owed: "500" },
+      { userId: "b", paid: "400", owed: "300" },
+      { userId: "c", paid: "0", owed: "200" },
     ]);
   });
 
