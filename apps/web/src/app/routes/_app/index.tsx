@@ -268,9 +268,9 @@ function Home() {
         ...rows.map((row) =>
           [row.date, row.category, row.type, row.note, row.amount].map(quote).join(","),
         ),
-      ].join("\\r\\n");
+      ].join("\r\n");
       const url = URL.createObjectURL(
-        new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
+        new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
       );
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -846,6 +846,11 @@ function Home() {
             </div>
             <div className="mt-5 space-y-2">
               <p className="text-sm font-medium">File format</p>
+              <p className="text-xs text-muted-foreground">
+                {reportFormat === "pdf"
+                  ? "Your browser's print window will open. Choose Save as PDF to save the report to your computer."
+                  : "The CSV downloads as a spreadsheet file with separate columns and rows."}
+              </p>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
