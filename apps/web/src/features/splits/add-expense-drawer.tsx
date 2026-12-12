@@ -195,7 +195,7 @@ export function AddExpenseDrawer({
           upiId: upiId.trim(),
         });
         // Keep the just-saved UPI ID available to settle-up screens.
-        profile.refetch();
+        await profile.refetch();
       } catch {
         form.setError("root", { type: "manual", message: "Could not save your UPI ID. You can add it later in Account." });
         return;
