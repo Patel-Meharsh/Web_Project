@@ -7,6 +7,7 @@ import {
   minorAmount,
   MAX_ATTACHMENT_SIZE_BYTES,
   recurringSchedule,
+  contactMatchInput,
 } from "./schemas";
 
 /*
@@ -278,6 +279,8 @@ export const inviteOutput = z.object({
   }),
 });
 
+export { contactMatchInput };
+export type ContactMatchInput = z.input<typeof contactMatchInput>;
 export type ContactSearchPerson = z.output<typeof contactSearchOutput>["people"][number];
 export type ContactPreview = z.output<typeof contactPreviewOutput>["profile"];
 export type InviteDetails = z.output<typeof inviteOutput>["invite"];
