@@ -94,7 +94,8 @@ export function GroupInfoDialog({
       void navigate({ to: "/splitshare" });
       toast.success("You left the group");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not leave group");
+      const message = error instanceof Error ? error.message : "Could not leave group";
+      toast.error(message, message.toLowerCase().includes("settle") ? { action: { label: "Settle up", onClick: () => void navigate({ to: "/l/$ledgerId/balances", params: { ledgerId: ledger.id } }) } } : undefined);
     }
   };
 
@@ -193,7 +194,8 @@ export function GroupInfoDialog({
                           await refresh();
                           toast.success("Member removed");
                         } catch (error) {
-                          toast.error(error instanceof Error ? error.message : "Could not remove member");
+                          const message = error instanceof Error ? error.message : "Could not remove member";
+                          toast.error(message, message.toLowerCase().includes("settle") ? { action: { label: "View balances", onClick: () => void navigate({ to: "/l/$ledgerId/balances", params: { ledgerId: ledger.id } }) } } : undefined);
                         }
                       }}>Remove</Button>
                     </div>
@@ -229,7 +231,7 @@ export function GroupInfoDialog({
             </section>
           )}
           <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
-            {!isAdmin && <Button type="button" variant="outline" className="text-destructive" onClick={() => void leave()}>Leave group</Button>}
+            <Button type="button" variant="outline" className="text-destructive" onClick={() => void leave()}>Leave group</Button>
             {isAdmin && <>
               <Button type="button" variant="outline" className="text-destructive" onClick={() => void deleteGroup()}>Delete group</Button>
               <Button type="button" variant="outline" onClick={() => void clearGroup()}>Clear data</Button>
