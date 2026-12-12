@@ -53,6 +53,8 @@ const formSchema = z.object({
   mode: z.enum(["equal", "exact", "shares", "percent"]),
   occurredAt: z.string().min(1),
   categoryTag: z.string().max(40),
+  sourceCurrency: z.string().length(3),
+  sourceAmount: z.string(),
   participants: z.array(
     z.object({
       userId: z.string(),
@@ -100,6 +102,7 @@ export function AddExpenseDrawer({
   const [uploading, setUploading] = useState(false);
   const [multiPayer, setMultiPayer] = useState(false);
   const [upiId, setUpiId] = useState("");
+  const [foreignCurrency, setForeignCurrency] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -110,6 +113,8 @@ export function AddExpenseDrawer({
       mode: "equal",
       occurredAt: localDateTime(),
       categoryTag: "",
+      sourceCurrency: currency,
+      sourceAmount: "",
       participants: [],
     },
   });
@@ -119,6 +124,8 @@ export function AddExpenseDrawer({
   useEffect(() => {
     if (!open) return;
     setMultiPayer(false);
+    setForeignCurrency(false);
+    setUpiId("");
     form.reset({
       amount: "",
       note: "",
@@ -127,6 +134,8 @@ export function AddExpenseDrawer({
       mode: "equal",
       occurredAt: localDateTime(),
       categoryTag: "",
+      sourceCurrency: currency,
+      sourceAmount: "",
       participants: members.map((m) => ({ userId: m.id, included: true, exact: "", shares: 1, percent: 0 })),
     });
   }, [open, members, myId, form]);
@@ -141,6 +150,10 @@ export function AddExpenseDrawer({
 
   const submit = form.handleSubmit(async (values) => {
     if (split.problem || amount === null) return;
+    if (foreignCurrency && (values.sourceCurrency === currency || !money.parse(values.sourceAmount, values.sourceCurrency) || money.parse(values.sourceAmount, values.sourceCurrency)! <= 0n)) {
+      form.setError("root", { type: "manual", message: "Choose a different source currency and enter its original amount. Enter the converted amount above in " + currency + "." });
+      return;
+    }
     let shares = buildShares(values.paidBy, amount, split.owed);
     if (multiPayer) {
       const allocations = values.payers.map((payer) => ({ userId: payer.userId, amount: money.parse(payer.amount, currency) }));
@@ -177,7 +190,7 @@ export function AddExpenseDrawer({
         amount: amount.toString(),
         currency,
         occurredAt: new Date(values.occurredAt).toISOString(),
-        note: values.note,
+        note: foreignCurrency ? values.note + " (original " + values.sourceAmount + " " + values.sourceCurrency + "; converted manually to " + currency + ")" : values.note,
         categoryTag: values.categoryTag.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
         shares,
@@ -187,6 +200,7 @@ export function AddExpenseDrawer({
     );
     setAttachments([]);
     setUpiId("");
+    setForeignCurrency(false);
     onOpenChange(false);
   });
 
@@ -330,6 +344,28 @@ export function AddExpenseDrawer({
                 </div>
               )}
 
+              <div className="flex justify-end">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setForeignCurrency((value) => !value)}>
+                  {foreignCurrency ? "Remove foreign currency" : "Paid in another currency?"}
+                </Button>
+              </div>
+              {foreignCurrency && (
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/70 p-3">
+                  <Field>
+                    <FieldLabel>Original currency</FieldLabel>
+                    <NativeSelect {...form.register("sourceCurrency")}>
+                      {[currency, "INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"].filter((value, index, all) => all.indexOf(value) === index).map((value) => <NativeSelectOption key={value} value={value}>{value}</NativeSelectOption>)}
+                    </NativeSelect>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Original amount</FieldLabel>
+                    <InputGroup className="h-11">
+                      <InputGroupInput inputMode="decimal" placeholder="Amount paid" {...form.register("sourceAmount")} />
+                    </InputGroup>
+                  </Field>
+                  <p className="col-span-2 text-xs text-muted-foreground">Enter the converted total in {currency} above. Cashflow does not fetch exchange rates or convert automatically.</p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <Field>
                   <FieldLabel htmlFor="expense-date">Date and time</FieldLabel>
