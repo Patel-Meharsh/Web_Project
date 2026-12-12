@@ -398,7 +398,11 @@ export function ledgerRoutes({ db }: AppDeps) {
             if (existing.mineArchivedAt) {
               await trx
                 .updateTable("ledger_members")
-                .set({ archived_at: null, cleared_at: new Date(), invite_pending: false })
+                .set({
+                  archived_at: null,
+                  cleared_at: new Date(),
+                  invite_pending: false,
+                })
                 .where("ledger_id", "=", existing.id)
                 .where("profile_id", "=", userId)
                 .execute();
@@ -598,9 +602,14 @@ export function ledgerRoutes({ db }: AppDeps) {
           .forUpdate()
           .executeTakeFirst();
         if (!ledger || ledger.kind !== "friend") {
-          throw new HTTPException(400, { message: "only a friend conversation can be removed" });
+          throw new HTTPException(400, {
+            message: "only a friend conversation can be removed",
+          });
         }
-        await trx.deleteFrom("invites").where("ledger_id", "=", id).execute();
+        await trx
+          .deleteFrom("invites")
+          .where("ledger_id", "=", id)
+          .execute();
         await trx
           .updateTable("ledger_members")
           .set({ archived_at: new Date() })
