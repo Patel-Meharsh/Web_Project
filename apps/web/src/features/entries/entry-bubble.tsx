@@ -31,7 +31,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, FileTextIcon, HistoryIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Tail path from crafter-station/whatsapp-components (MIT). */
@@ -134,12 +134,16 @@ function TransactionBubble({
   onEdit,
   onDelete,
   onManageRepeat,
+  onDetails,
+  onHistory,
 }: {
   entry: Entry;
   pending: boolean;
   onEdit?: (entry: Entry) => void;
   onDelete?: (entry: Entry) => void;
   onManageRepeat?: (ruleId: string) => void;
+  onDetails?: (entry: Entry) => void;
+  onHistory?: (entry: Entry) => void;
 }) {
   const inflow = entry.kind === "inflow";
   const saving = entry.kind === "saving";
@@ -290,12 +294,20 @@ function ChatBubble({
   members,
   firstOfRun,
   pending,
+  onEdit,
+  onDelete,
+  onDetails,
+  onHistory,
 }: {
   entry: Entry;
   myId: string;
   members: Member[];
   firstOfRun: boolean;
   pending: boolean;
+  onEdit?: (entry: Entry) => void;
+  onDelete?: (entry: Entry) => void;
+  onDetails?: (entry: Entry) => void;
+  onHistory?: (entry: Entry) => void;
 }) {
   const nameOf = (id: string) =>
     id === myId ? "You" : (members.find((m) => m.id === id)?.name ?? "Someone");
@@ -316,6 +328,17 @@ function ChatBubble({
         <span aria-hidden className="w-7.5 shrink-0" />
       )}
       <MessageContent className="min-w-0">
+        {entry.kind === "expense" && (onEdit || onDelete || onDetails || onHistory) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Expense options" className="mb-1 size-8 rounded-full"><MoreHorizontalIcon className="size-4" /></Button>} />
+            <DropdownMenuContent align="start" sideOffset={4} className="min-w-[180px] rounded-xl border border-border bg-popover p-1.5 shadow-lg">
+              {onDetails && <DropdownMenuItem onClick={() => onDetails(entry)}><FileTextIcon className="size-4" /> Expense details</DropdownMenuItem>}
+              {onHistory && <DropdownMenuItem onClick={() => onHistory(entry)}><HistoryIcon className="size-4" /> Edit history</DropdownMenuItem>}
+              {onEdit && <DropdownMenuItem onClick={() => onEdit(entry)}><PencilIcon className="size-4" /> Edit expense</DropdownMenuItem>}
+              {onDelete && <DropdownMenuItem onClick={() => onDelete(entry)} className="text-destructive"><Trash2Icon className="size-4" /> Delete expense</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <Bubble
           variant="incoming"
           align="start"
@@ -397,6 +420,10 @@ export function EntryBubble({
           members={members}
           firstOfRun={firstOfRun}
           pending={pending}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onDetails={onDetails}
+          onHistory={onHistory}
         />
       )}
     </motion.div>
