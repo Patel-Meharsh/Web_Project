@@ -278,7 +278,19 @@ export function ledgerRoutes({ db }: AppDeps) {
           "l.currency",
           "l.last_entry_at",
           "m.muted",
-          sql<boolean>`l.kind = 'friend' and exists (select 1 from ledger_members pending_member inner join profiles pending_profile on pending_profile.id = pending_member.profile_id where pending_member.ledger_id = l.id and pending_member.profile_id <> m.profile_id and pending_profile.is_placeholder = true)`.as("pending_invite"),
+          sql<boolean>`l.kind = 'friend' and exists (
+            select 1
+            from ledger_members pending_member
+            inner join profiles pending_profile on pending_profile.id = pending_member.profile_id
+            inner join "user" pending_user on pending_user.id = pending_profile.id
+            left join invites pending_invite
+              on pending_invite.ledger_id = l.id
+              and pending_invite.invitee_phone = regexp_replace(coalesce(pending_profile.phone, pending_user."phoneNumber", ''), '[^0-9]', '', 'g')
+              and pending_invite.expires_at > now()
+            where pending_member.ledger_id = l.id
+              and pending_member.profile_id <> m.profile_id
+              and (pending_profile.is_placeholder = true or pending_invite.id is not null)
+          )`.as("pending_invite"),
           "last.id as last_id",
           "last.kind as last_kind",
           "last.amount_minor as last_amount",
