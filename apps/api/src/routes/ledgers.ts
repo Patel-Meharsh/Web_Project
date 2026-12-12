@@ -390,8 +390,11 @@ export function ledgerRoutes({ db }: AppDeps) {
       if (input.kind === "friend" && others.length !== 1) {
         badRequest("friend ledgers need exactly one other member");
       }
+      if (input.kind === "group" && others.length < 1) {
+        badRequest("groups need at least one other member");
+      }
 
-      const ledger = await db.transaction().execute(async (trx) => {
+      const result = await db.transaction().execute(async (trx) => {
         if (others.length > 0) {
           const found = await trx
             .selectFrom("profiles")
@@ -435,7 +438,7 @@ export function ledgerRoutes({ db }: AppDeps) {
                 .where("profile_id", "=", others[0]!)
                 .execute();
             }
-            return ledgerDetailOf(trx, existing.id, userId);
+            return { ledger: await ledgerDetailOf(trx, existing.id, userId), systemEntryId: null as string | null };
           }
         }
         if (input.kind === "category") {
@@ -459,11 +462,9 @@ export function ledgerRoutes({ db }: AppDeps) {
             icon: input.icon ?? null,
             color: input.color ?? null,
             category_type: input.kind === "category" ? (input.categoryType ?? "outflow") : null,
-            description: input.kind === "category" ? (input.description ?? null) : null,
+            description: input.kind === "category" || input.kind === "group" ? (input.description ?? null) : null,
             monthly_budget_minor:
-              input.kind === "category" &&
-              input.categoryType === "outflow" &&
-              input.monthlyBudgetMinor
+              (input.kind === "group" || (input.kind === "category" && input.categoryType === "outflow")) && input.monthlyBudgetMinor
                 ? BigInt(input.monthlyBudgetMinor)
                 : null,
             owner_id: userId,
@@ -495,10 +496,30 @@ export function ledgerRoutes({ db }: AppDeps) {
             ...others.map((id) => ({ ledger_id: created.id, profile_id: id })),
           ])
           .execute();
-        return ledgerDetailOf(trx, created.id, userId);
+        let systemEntryId: string | null = null;
+        if (input.kind === "group") {
+          const actor = await trx.selectFrom("profiles").select("name").where("id", "=", userId).executeTakeFirstOrThrow();
+          const systemEntry = await trx.insertInto("entries").values({
+            ledger_id: created.id,
+            kind: "system",
+            amount_minor: 0n,
+            currency: input.currency,
+            occurred_at: new Date(),
+            note: `${actor.name} created the group`,
+            created_by: userId,
+            idempotency_key: crypto.randomUUID(),
+          }).returning("id").executeTakeFirstOrThrow();
+          systemEntryId = systemEntry.id;
+          await trx.updateTable("ledgers").set({ last_entry_at: new Date() }).where("id", "=", created.id).execute();
+        }
+        return { ledger: await ledgerDetailOf(trx, created.id, userId), systemEntryId };
       });
 
-      return c.json({ ledger }, 201);
+      if (result.systemEntryId) {
+        await jobs.notifyMembers({ ledgerId: result.ledger.id, entryId: result.systemEntryId, actorId: userId })
+          .catch((err: unknown) => console.error("enqueue group-created notification failed", err));
+      }
+      return c.json({ ledger: result.ledger }, 201);
     })
 
     .patch(
