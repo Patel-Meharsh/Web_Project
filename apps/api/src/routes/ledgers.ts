@@ -130,6 +130,7 @@ async function ledgerDetailOf(
         "p.avatar_url",
         "p.is_placeholder as isPlaceholder",
         "m.invite_pending as invitePending",
+        "m.role",
         sql<string | null>`case
           when m.profile_id = ${userId} or exists (
             select 1 from contacts saved
@@ -200,6 +201,7 @@ async function ledgerDetailOf(
       avatarUrl: m.avatar_url,
       isPlaceholder: m.isPlaceholder,
       invitePending: m.invitePending,
+      role: m.role,
     })),
   };
 }
