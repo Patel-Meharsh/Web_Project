@@ -322,6 +322,7 @@ export function ledgerRoutes({ db }: AppDeps) {
         ])
         .where("m.profile_id", "=", userId)
         .where("m.archived_at", "is", null)
+        .where("m.invite_pending", "=", false)
         .where("l.archived_at", "is", null)
         .orderBy(sql`last.occurred_at desc nulls last`)
         .orderBy("l.created_at", "desc")
@@ -663,6 +664,7 @@ export function ledgerRoutes({ db }: AppDeps) {
         .where("ledger_id", "=", id)
         .where("profile_id", "=", c.get("user").id)
         .where("archived_at", "is", null)
+        .where("invite_pending", "=", false)
         .returning("last_read_at")
         .executeTakeFirst();
       if (!updated) throw new HTTPException(404, { message: "ledger not found" });
