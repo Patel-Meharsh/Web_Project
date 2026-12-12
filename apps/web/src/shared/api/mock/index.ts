@@ -448,6 +448,25 @@ export function createMockApi({
           })),
         );
       },
+      async match(phones) {
+        requireSession();
+        const normalize = (phone: string) => {
+          const digits = phone.replace(/\D/g, "");
+          return digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits;
+        };
+        const requested = new Set(phones.map(normalize));
+        return wait(
+          [...db.people.values()]
+            .filter((person) => person.id !== db.me.id && person.phone && requested.has(normalize(person.phone)))
+            .map((person) => ({
+              id: person.id,
+              name: person.name,
+              avatarUrl: person.avatarUrl,
+              phone: person.phone,
+              isContact: true,
+            })),
+        );
+      },
       async get(profileId) {
         requireSession();
         const person = db.people.get(profileId);
