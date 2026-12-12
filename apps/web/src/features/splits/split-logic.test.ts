@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildShares, computeSplit, type SplitParticipant } from "./split-logic";
 
 const people = (ids: string[], patch: Partial<SplitParticipant> = {}): SplitParticipant[] =>
-  ids.map((userId) => ({ userId, included: true, exact: "", shares: 1, ...patch }));
+  ids.map((userId) => ({ userId, included: true, exact: "", shares: 1, percent: 0, ...patch }));
 
 const validEntry = (amount: bigint, shares: ReturnType<typeof buildShares>) =>
   createEntryInput.safeParse({
@@ -50,6 +50,20 @@ describe("computeSplit — shares", () => {
   });
 });
 
+describe("computeSplit — percent", () => {
+  it("requires exactly 100 percent and allocates remainder by largest remainder", () => {
+    const list = people(["a", "b", "c"]);
+    list[0]!.percent = 34;
+    list[1]!.percent = 33;
+    list[2]!.percent = 33;
+    const result = computeSplit(100n, "percent", list, "INR");
+    expect(result.problem).toBeNull();
+    expect([...result.owed.values()]).toEqual([34n, 33n, 33n]);
+    list[2]!.percent = 32;
+    expect(computeSplit(100n, "percent", list, "INR").problem).toBe("percent-mismatch");
+  });
+});
+
 describe("computeSplit — exact", () => {
   it("reports what is left to assign", () => {
     const list = people(["a", "b"]);
@@ -90,8 +104,8 @@ describe("buildShares", () => {
     fc.assert(
       fc.property(
         fc.bigInt({ min: 1n, max: 10n ** 12n }),
-        fc.constantFrom("equal" as const, "shares" as const),
-        fc.array(fc.record({ included: fc.boolean(), shares: fc.integer({ min: 0, max: 20 }) }), {
+        fc.constantFrom("equal" as const, "shares" as const, "percent" as const),
+        fc.array(fc.record({ included: fc.boolean(), shares: fc.integer({ min: 0, max: 20 }), percent: fc.integer({ min: 0, max: 100 }) }), {
           minLength: ids.length,
           maxLength: ids.length,
         }),
