@@ -230,7 +230,7 @@ function balanceForPeriod(start: Date, end: Date) {
   end`;
 }
 
-export function ledgerRoutes({ db }: AppDeps) {
+export function ledgerRoutes({ db, jobs }: AppDeps) {
   return new Hono<AppEnv>()
     .get("/", validate("query", ledgerListQuery), async (c) => {
       const userId = c.get("user").id;
