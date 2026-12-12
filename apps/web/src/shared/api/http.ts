@@ -130,6 +130,26 @@ export function createHttpApi(origin = window.location.origin): ApiClient {
         ).ledger,
       updateGroup: async (id, input) =>
         (await read(ledgerDetailOutput, api.ledgers[":id"].group.$patch({ param: { id }, json: updateGroupInput.parse(input) }))).ledger,
+      async setMemberRole(id, memberId, role) {
+        const response = await api.ledgers[":id"].members[":memberId"].role.$patch({ param: { id, memberId }, json: { role } });
+        if (!response.ok) throw await failure(response);
+      },
+      async removeGroupMember(id, memberId) {
+        const response = await api.ledgers[":id"].members[":memberId"].$delete({ param: { id, memberId } });
+        if (!response.ok) throw await failure(response);
+      },
+      async leaveGroup(id) {
+        const response = await api.ledgers[":id"].leave.$post({ param: { id } });
+        if (!response.ok) throw await failure(response);
+      },
+      async deleteGroup(id) {
+        const response = await api.ledgers[":id"].group.$delete({ param: { id } });
+        if (!response.ok) throw await failure(response);
+      },
+      async clearGroup(id, confirmBalanceLoss) {
+        const response = await api.ledgers[":id"]["clear-group"].$post({ param: { id }, json: { confirmBalanceLoss } });
+        if (!response.ok) throw await failure(response);
+      },
       archiveCategory: async (id) => {
         const response = await api.ledgers[":id"].$delete({ param: { id } });
         if (!response.ok) throw await failure(response);
