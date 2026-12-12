@@ -111,6 +111,9 @@ export const entriesPage = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export const deletedEntriesOutput = z.object({ entries: z.array(entry) });
+export type DeletedEntriesOutput = z.output<typeof deletedEntriesOutput>;
+
 export const entryHistoryOutput = z.object({
   revisions: z.array(z.object({
     version: z.number().int(),
