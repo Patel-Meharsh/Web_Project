@@ -348,7 +348,10 @@ function ChatBubble({
           align="start"
           className={cn("max-w-72 lg:max-w-bubble", onDetails && "cursor-pointer")}
           data-entry-kind={entry.kind}
+          role={onDetails ? "button" : undefined}
+          tabIndex={onDetails ? 0 : undefined}
           onClick={onDetails ? () => onDetails(entry) : undefined}
+          onKeyDown={onDetails ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onDetails(entry); } } : undefined}
         >
           {firstOfRun && <BubbleTail />}
           <BubbleContent
