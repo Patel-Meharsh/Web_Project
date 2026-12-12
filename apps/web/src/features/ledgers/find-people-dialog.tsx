@@ -1,5 +1,5 @@
 import { useApi } from "@/shared/api";
-import { canPickContacts, pickContacts } from "@/shared/bridge";
+import { canPickContacts, canShare, pickContacts, share } from "@/shared/bridge";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -99,9 +99,9 @@ export function FindPeopleDialog({
       });
       const ledgerId = invite.ledgerId;
       const message = `Join me on Cashflow — I've started a shared ledger called ${inviteName.trim()}. Open this invite: ${invite.url}`;
-      if (navigator.share) {
+      if (canShare()) {
         try {
-          await navigator.share({ title: "Cashflow invitation", text: message, url: invite.url });
+          await share({ text: message, url: invite.url });
         } catch (error) {
           if (error instanceof Error && error.name === "AbortError") {
             await queryClient.invalidateQueries({ queryKey: ["ledgers"] });
