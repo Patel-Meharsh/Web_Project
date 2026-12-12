@@ -134,16 +134,12 @@ function TransactionBubble({
   onEdit,
   onDelete,
   onManageRepeat,
-  onDetails,
-  onHistory,
 }: {
   entry: Entry;
   pending: boolean;
   onEdit?: (entry: Entry) => void;
   onDelete?: (entry: Entry) => void;
   onManageRepeat?: (ruleId: string) => void;
-  onDetails?: (entry: Entry) => void;
-  onHistory?: (entry: Entry) => void;
 }) {
   const inflow = entry.kind === "inflow";
   const saving = entry.kind === "saving";
